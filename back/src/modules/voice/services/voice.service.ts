@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { VoiceCrudService } from './voice-crud.service';
 import { Voice } from '../../../entities/voice.entity';
 import { VoiceRepository } from '../repositories/voice.repository';
 import { UserRepository } from '../../auth/repositories/user.repository';
+import { SHARED_VOICES } from './shared-speech.service';
 
 @Injectable()
 export class VoiceService {
@@ -17,6 +18,13 @@ export class VoiceService {
   }
 
   async setPreferredVoice(userId: string, voiceKey: string) {
+    if (typeof voiceKey !== 'string' || !voiceKey.trim()) {
+      throw new BadRequestException('Invalid voice');
+    }
+    if (!SHARED_VOICES.some(voice => voice.key === voiceKey)) {
+      const legacyVoice = await this.voiceRepository.findByKey(voiceKey);
+      if (!legacyVoice?.isActive) throw new BadRequestException('Invalid voice');
+    }
     // Lưu preferredVoiceKey vào user record (per-user)
     await this.userRepository.update(userId, { preferredVoiceKey: voiceKey });
     return { success: true };

@@ -6,6 +6,7 @@ export type HistoryAction =
   | 'practice_multiple_choice'
   | 'practice_typing'
   | 'practice_listening'
+  | 'practice_pronunciation'
 
 export interface History {
   id: string

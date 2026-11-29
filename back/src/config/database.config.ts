@@ -15,6 +15,7 @@ import { AddVocabularySelectedSynonym1796000000000 } from '../migrations/1796000
 
 import { AddSeasonalThemesPreference1796100000000 } from '../migrations/1796100000000-AddSeasonalThemesPreference';
 import { CreateSeasonalEventStates1796200000000 } from '../migrations/1796200000000-CreateSeasonalEventStates';
+import { RegisterGoogleBrowserVoices1796300000000 } from '../migrations/1796300000000-RegisterGoogleBrowserVoices';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
@@ -36,6 +37,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     AddVocabularySelectedSynonym1796000000000,
     AddSeasonalThemesPreference1796100000000,
     CreateSeasonalEventStates1796200000000,
+    RegisterGoogleBrowserVoices1796300000000,
   ],
   migrationsRun: process.env.NODE_ENV === 'production',
   logging: process.env.NODE_ENV !== 'production',

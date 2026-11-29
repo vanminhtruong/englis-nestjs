@@ -220,6 +220,8 @@ export default {
 
   // Voice endpoints
   voice: {
+    getShared: () => apiClient.get<{ voices: { key: string; name: string; languageCode: string; gender: string; provider: string; isDefault: boolean }[]; preferredKey: string; effectiveKey: string }>("/voice/shared", { timeout: 8000 }),
+    speak: (text: string, voiceKey?: string, signal?: AbortSignal, rate?: number, prefetch?: boolean, cachedKey?: string) => apiClient.post<ArrayBuffer>("/voice/speak", { text, voiceKey, rate, prefetch, cachedKey }, { responseType: "arraybuffer", timeout: 25000, signal }),
     getAll: () => apiClient.get("/voice"),
     setPreferred: (voiceKey: string) => apiClient.post("/voice/preferred", { voiceKey }),
   },

@@ -5,6 +5,10 @@
   </div>
 </template>
 
+<script lang="ts">
+let sharedStarSprites: HTMLCanvasElement[] | undefined;
+</script>
+
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
@@ -35,6 +39,8 @@ let context: CanvasRenderingContext2D | null = null;
 let observer: ResizeObserver | undefined;
 let width = 0;
 let height = 0;
+let paintHeight = 0;
+let pixelRatio = 0;
 let frame = 0;
 let elapsed = 0;
 let previousTime: number | undefined;
@@ -65,7 +71,7 @@ function buildSprites() {
 
 function draw() {
   if (!context || !width || !height) return;
-  context.clearRect(0, 0, width, height);
+  context.clearRect(0, 0, width, paintHeight);
   for (const star of stars) {
     const cycle = (Math.max(0, elapsed - star.delay) % star.duration) / star.duration;
     const pulse = 1 - Math.abs(2 * cycle - 1);
@@ -93,12 +99,20 @@ function syncMotion() {
 
 function resize() {
   const canvas = surface.value;
-  if (!canvas || !context) return;
-  width = canvas.clientWidth;
-  height = canvas.clientHeight;
+  const scene = canvas?.parentElement;
+  if (!canvas || !scene || !context) return;
+  const nextWidth = scene.clientWidth;
+  const nextHeight = scene.clientHeight;
+  const nextPaintHeight = canvas.clientHeight;
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
+  if (width === nextWidth && height === nextHeight && paintHeight === nextPaintHeight && ratio === pixelRatio) return;
+
+  width = nextWidth;
+  height = nextHeight;
+  paintHeight = nextPaintHeight;
+  pixelRatio = ratio;
+  canvas.width = Math.ceil(width * ratio);
+  canvas.height = Math.ceil(paintHeight * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   draw();
 }
@@ -106,11 +120,11 @@ function resize() {
 onMounted(() => {
   context = surface.value?.getContext("2d") ?? null;
   if (!context || !surface.value) return;
-  sprites = buildSprites();
+  sprites = sharedStarSprites ??= buildSprites();
   ready.value = true;
   if (typeof ResizeObserver !== "undefined") {
     observer = new ResizeObserver(resize);
-    observer.observe(surface.value);
+    observer.observe(surface.value.parentElement ?? surface.value);
   }
   window.addEventListener("resize", resize, { passive: true });
 });
@@ -134,6 +148,13 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* Stars are in the upper 60%. Keep 24px for the largest glowing sprite at
+   peak scale so the smaller raster surface clips only transparent pixels. */
+canvas.stars-layer {
+  height: min(100%, calc(60% + 24px));
+  bottom: auto;
 }
 
 .star {

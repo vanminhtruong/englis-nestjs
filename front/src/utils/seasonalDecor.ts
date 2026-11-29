@@ -40,6 +40,7 @@ interface SeasonalUiArtwork {
   menu?: string
   brand?: string
   actions?: string
+  spinner?: string
   languageSelection?: { src: string; position: string }
 }
 
@@ -59,6 +60,12 @@ const brandArtwork = import.meta.glob('../assets/seasonal/brand/*-brand.webp', {
 }) as Record<string, string>
 
 const actionArtwork = import.meta.glob('../assets/seasonal/actions/*-actions.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>
+
+const spinnerArtwork = import.meta.glob('../assets/seasonal/spinners/*.webp', {
   eager: true,
   import: 'default',
   query: '?url',
@@ -87,6 +94,7 @@ export function seasonalUiArtwork(id: SeasonalEvent['id']): SeasonalUiArtwork {
     menu: headerIcons[`../assets/seasonal/header/${id}-menu.webp`],
     brand: brandArtwork[`../assets/seasonal/brand/${id}-brand.webp`],
     actions: actionArtwork[`../assets/seasonal/actions/${id}-actions.webp`],
+    spinner: spinnerArtwork[`../assets/seasonal/spinners/${id}.webp`],
     languageSelection: motif ? { src: motif, position: `${position}% center` } : undefined,
   }
 }

@@ -1,5 +1,5 @@
 <template>
-  <div v-scroll-reveal.paint class="p-2.5 sm:p-3 rounded-lg bg-black/5 dark:bg-white/5">
+  <div v-scroll-reveal.paint.list class="p-2.5 sm:p-3 rounded-lg bg-black/5 dark:bg-white/5">
     <div class="flex flex-col gap-3 xs:flex-row xs:gap-4">
       <!-- Media Display -->
       <div v-if="vocabulary.image || vocabulary.video" class="w-full xs:w-auto xs:flex-shrink-0">
@@ -10,7 +10,7 @@
           class="w-full h-36 xs:w-20 xs:h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden group focus:outline-none focus:ring-2 focus:ring-primary-400"
           @click="$emit('open-image', { src: vocabulary.image.startsWith('data:') ? vocabulary.image : resolveAssetUrl(vocabulary.image), alt: vocabulary.word })"
         >
-          <img 
+          <img loading="lazy" decoding="async"
             :src="vocabulary.image.startsWith('data:') ? vocabulary.image : resolveAssetUrl(vocabulary.image)" 
             :alt="vocabulary.word" 
             class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105" 

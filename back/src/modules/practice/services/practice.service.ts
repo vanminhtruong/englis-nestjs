@@ -1,30 +1,45 @@
-import { Injectable, Inject, forwardRef } from '@nestjs/common';
+import { BadRequestException, Injectable, Inject, NotFoundException, forwardRef } from '@nestjs/common';
 import { PracticeHistoryRepository } from '../repositories/practice-history.repository';
 import { VocabularyRepository } from '../../vocabulary/repositories/vocabulary.repository';
 import { SubmitPracticeDto } from '../dto/submit-practice.dto';
 import { SaveIncompletePracticeDto } from '../dto/save-incomplete-practice.dto';
 import { VocabularyWebSocketGateway } from '../../websocket/websocket.gateway';
 import { HistoryService } from '../../history/services/history.service';
-import { HistoryAction } from '../../../entities/history.entity';
+import { DataSource } from 'typeorm';
+import { History, HistoryAction } from '../../../entities/history.entity';
+import { PracticeHistory, PracticeType } from '../../../entities/practice-history.entity';
+import { Vocabulary } from '../../../entities/vocabulary.entity';
+
+function comparableSpeech(text: string): string {
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+}
 
 @Injectable()
 export class PracticeService {
+  // Serialize pronunciation transactions on the shared SQLite connection.
+  private pronunciationWrites: Promise<unknown> = Promise.resolve();
+
   constructor(
     private readonly practiceHistoryRepository: PracticeHistoryRepository,
     private readonly vocabularyRepository: VocabularyRepository,
     private readonly websocketGateway: VocabularyWebSocketGateway,
     @Inject(forwardRef(() => HistoryService))
     private readonly historyService: HistoryService,
+    private readonly dataSource: DataSource,
   ) { }
 
   async submitPractice(userId: string, submitDto: SubmitPracticeDto) {
-    // Check if time exceeded 30 seconds
-    const currentTime = Date.now();
-    const timeElapsed = (currentTime - submitDto.questionStartTime) / 1000;
-    const isTimeExceeded = timeElapsed > 30;
+    if (submitDto.practiceType === PracticeType.PRONUNCIATION) {
+      const write = this.pronunciationWrites.then(() => this.submitPronunciation(userId, submitDto));
+      this.pronunciationWrites = write.catch(() => undefined);
+      return write;
+    }
 
-    // If time exceeded, mark as incorrect
-    const finalIsCorrect = isTimeExceeded ? false : submitDto.isCorrect;
+    const isTimeExceeded = Date.now() - submitDto.questionStartTime > 30_000;
+    const finalIsCorrect = !isTimeExceeded && submitDto.isCorrect;
     const finalScore = isTimeExceeded ? 0 : submitDto.score;
 
     // Create practice history
@@ -91,7 +106,54 @@ export class PracticeService {
     return history;
   }
 
+  private async submitPronunciation(userId: string, dto: SubmitPracticeDto) {
+    const { attemptId, vocabularyId, userAnswer } = dto;
+    const transcript = comparableSpeech(userAnswer);
+    if (!attemptId || !transcript) {
+      throw new BadRequestException('An attempt ID and speech transcript are required');
+    }
+
+    const result = await this.dataSource.transaction(async manager => {
+      const history = await manager.findOneBy(PracticeHistory, { id: attemptId });
+      if (history) {
+        if (history.userId !== userId || history.vocabularyId !== vocabularyId ||
+          history.practiceType !== PracticeType.PRONUNCIATION) {
+          throw new BadRequestException('Invalid pronunciation attempt');
+        }
+        return { practice: history };
+      }
+
+      const vocabulary = await manager.findOneBy(Vocabulary, { id: vocabularyId, userId });
+      if (!vocabulary) throw new NotFoundException('Vocabulary not found');
+
+      const isCorrect = transcript === comparableSpeech(vocabulary.word);
+      const score = isCorrect ? 10 : 0;
+      const timeSpent = Math.max(0, Math.floor(dto.timeSpent));
+      const practiceType = PracticeType.PRONUNCIATION;
+      const practice = await manager.save(PracticeHistory, {
+        id: attemptId, userId, vocabularyId, practiceType, isCorrect, userAnswer, timeSpent, score,
+      });
+      // Speaking contributes to practice statistics without rescheduling the vocabulary review.
+      const activity = await manager.save(History, {
+        userId,
+        vocabularyId,
+        action: HistoryAction.PRACTICE_PRONUNCIATION,
+        metadata: { practiceType, isCorrect, score, timeSpent, userAnswer },
+      });
+      return { practice, activity };
+    });
+
+    if (result.activity) {
+      this.websocketGateway.emitPracticeSubmitted(result.practice);
+      this.websocketGateway.emitHistoryCreated(result.activity);
+    }
+    return result.practice;
+  }
+
   async saveIncompletePractice(userId: string, dto: SaveIncompletePracticeDto) {
+    if (dto.practiceType === PracticeType.PRONUNCIATION) {
+      throw new BadRequestException('Pronunciation attempts are submitted individually');
+    }
     console.log('=== Saving Incomplete Practice ===');
     console.log('User ID:', userId);
     console.log('Practice Type:', dto.practiceType);

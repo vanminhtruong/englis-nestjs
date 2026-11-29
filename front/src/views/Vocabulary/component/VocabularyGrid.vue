@@ -1,7 +1,7 @@
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+  <VocabularyCollection :items="vocabularies" layout="grid" v-slot="{ items }">
     <VocabularyCardWrapper
-      v-for="vocab in vocabularies"
+      v-for="vocab in items"
       :key="vocab.id"
       :item-id="`vocab-${vocab.id}`"
       :vocab-id="vocab.id"
@@ -271,10 +271,11 @@
         </div>
       </template>
     </VocabularyCardWrapper>
-  </div>
+  </VocabularyCollection>
 </template>
 
 <script setup lang="ts">
+import VocabularyCollection from '@/components/common/VocabularyCollection.vue'
 import { displayedMeaning } from '@/views/Vocabulary/utils/synonyms';
 import VocabularyWordSwitcher from "@/components/common/VocabularyWordSwitcher.vue";
 import { resolveAssetUrl } from "@/utils/assetUrl";

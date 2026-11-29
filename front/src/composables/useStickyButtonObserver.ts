@@ -8,6 +8,11 @@ export function useStickyButtonObserver(targetRef: Ref<HTMLElement | null>) {
   let frame = 0
   let observer: ResizeObserver | undefined
   let header: HTMLElement | null = null
+  let visibility: IntersectionObserver | undefined
+  let farAbove = false
+  let resumeScrollY = Infinity
+  // Keep using the exact header and button geometry near the transition.
+  const observationMargin = 128
 
   function update() {
     frame = 0
@@ -31,6 +36,7 @@ export function useStickyButtonObserver(targetRef: Ref<HTMLElement | null>) {
     const mobile = window.innerWidth < 768
     const viewportBottom = (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? window.innerHeight)
     const distance = window.scrollY
+    resumeScrollY = distance + Math.max(controlRect.bottom, actionRect.bottom) + observationMargin
     const actionHidden = actionRect.bottom <= top || (mobile && actionRect.top >= viewportBottom)
     // If the original button is outside the usable viewport, show the
     // replacement promptly after a short mobile scroll.
@@ -40,9 +46,24 @@ export function useStickyButtonObserver(targetRef: Ref<HTMLElement | null>) {
   function queue() {
     if (!frame) frame = requestAnimationFrame(update)
   }
+  function onScroll() {
+    if (
+      farAbove && controlsAbove.value && showStickyAddButton.value &&
+      targetRef.value?.closest('[data-seasonal-event="christmas"]') &&
+      window.scrollY > resumeScrollY
+    ) return
+    queue()
+  }
   watch(targetRef, (next, previous) => {
-    if (previous) observer?.unobserve(previous)
-    if (next) observer?.observe(next)
+    farAbove = false
+    if (previous) {
+      observer?.unobserve(previous)
+      visibility?.unobserve(previous)
+    }
+    if (next) {
+      observer?.observe(next)
+      visibility?.observe(next)
+    }
     queue()
   }, { flush: 'post' })
   onMounted(() => {
@@ -51,18 +72,30 @@ export function useStickyButtonObserver(targetRef: Ref<HTMLElement | null>) {
       if (targetRef.value) observer.observe(targetRef.value)
       observer.observe(document.body)
     }
-    window.addEventListener('scroll', queue, { passive: true })
+    if (typeof IntersectionObserver !== 'undefined') {
+      visibility = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.target !== targetRef.value) continue
+          farAbove = !entry.isIntersecting &&
+            entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0)
+          queue()
+        }
+      }, { rootMargin: `${observationMargin}px 0px 0px` })
+      if (targetRef.value) visibility.observe(targetRef.value)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', queue, { passive: true })
     window.visualViewport?.addEventListener('resize', queue)
     window.visualViewport?.addEventListener('scroll', queue)
     queue()
   })
   onBeforeUnmount(() => {
-    window.removeEventListener('scroll', queue)
+    window.removeEventListener('scroll', onScroll)
     window.removeEventListener('resize', queue)
     window.visualViewport?.removeEventListener('resize', queue)
     window.visualViewport?.removeEventListener('scroll', queue)
     observer?.disconnect()
+    visibility?.disconnect()
     if (frame) cancelAnimationFrame(frame)
   })
   return { showStickyAddButton, controlsAbove }

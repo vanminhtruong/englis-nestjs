@@ -66,6 +66,7 @@ export class LearningProgressRepository {
             HistoryAction.PRACTICE_MULTIPLE_CHOICE,
             HistoryAction.PRACTICE_TYPING,
             HistoryAction.PRACTICE_LISTENING,
+            HistoryAction.PRACTICE_PRONUNCIATION,
             HistoryAction.PRACTICE_BALL_SHOOTING,
             HistoryAction.PRACTICE_SNAKE,
         ];
@@ -85,6 +86,9 @@ export class LearningProgressRepository {
         ).length;
         const listeningCount = practiceHistories.filter(
             h => h.action === HistoryAction.PRACTICE_LISTENING
+        ).length;
+        const pronunciationCount = practiceHistories.filter(
+            h => h.action === HistoryAction.PRACTICE_PRONUNCIATION
         ).length;
         const snakeCount = practiceHistories.filter(
             h => h.action === HistoryAction.PRACTICE_SNAKE
@@ -112,6 +116,7 @@ export class LearningProgressRepository {
             multipleChoiceCount,
             typingCount,
             listeningCount,
+            pronunciationCount,
             snakeCount,
             correctAnswers,
             wrongAnswers,
@@ -140,6 +145,7 @@ export class LearningProgressRepository {
             HistoryAction.PRACTICE_MULTIPLE_CHOICE,
             HistoryAction.PRACTICE_TYPING,
             HistoryAction.PRACTICE_LISTENING,
+            HistoryAction.PRACTICE_PRONUNCIATION,
             HistoryAction.PRACTICE_BALL_SHOOTING,
             HistoryAction.PRACTICE_SNAKE,
         ];
@@ -239,6 +245,7 @@ export class LearningProgressRepository {
                 HistoryAction.PRACTICE_MULTIPLE_CHOICE,
                 HistoryAction.PRACTICE_TYPING,
                 HistoryAction.PRACTICE_LISTENING,
+                HistoryAction.PRACTICE_PRONUNCIATION,
                 HistoryAction.PRACTICE_BALL_SHOOTING,
                 HistoryAction.PRACTICE_SNAKE,
             ];
@@ -282,6 +289,7 @@ export class LearningProgressRepository {
             HistoryAction.PRACTICE_MULTIPLE_CHOICE,
             HistoryAction.PRACTICE_TYPING,
             HistoryAction.PRACTICE_LISTENING,
+            HistoryAction.PRACTICE_PRONUNCIATION,
             HistoryAction.PRACTICE_BALL_SHOOTING,
             HistoryAction.PRACTICE_SNAKE,
         ];

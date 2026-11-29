@@ -18,6 +18,60 @@
 [data-scroll-reveal='outside'] :is(.scroll-reveal-decoration, .card-bg, .bg-glow, .bg-pattern) {
   animation-play-state: paused !important;
 }
+/* A decorative scene must not animate or reserve a compositor layer while
+   its enclosing footer is hidden or its own reveal is still waiting. */
+.footer-feature:is([data-scroll-reveal='pending'], [data-scroll-reveal='outside']) .seasonal-footer-animation .moving,
+.seasonal-footer-animation:is([data-scroll-reveal='pending'], [data-scroll-reveal='outside'], [data-scroll-reveal='entering']) .moving {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+/* Keep the exact holiday colors/shadows at rest and on hover. Only animate
+   compositor-friendly properties in dense vocabulary cards, on every list
+   route (not just VocabularyView). A stationary pointer otherwise starts
+   costly shadow/color tweens as successive cards scroll beneath it. */
+[data-seasonal-event] [data-reveal-paint-list],
+[data-seasonal-event] [data-reveal-paint-list] :is(button, a, img, svg) {
+  transition-property: opacity, transform, translate, rotate, scale;
+}
+/* Rasterize the next row before its entrance, then release it beyond the
+   observer margin. Open menus keep their normal stacking order. */
+@media (min-width: 1024px) {
+  [data-seasonal-event='christmas'] [data-reveal-near]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+    will-change: opacity;
+  }
+}
+/* Secondary vocabulary pages use the same compositor-only transitions for
+   inner content, not just button elements. Keep all final colors/shadows. */
+@media (min-width: 1024px) {
+  [data-seasonal-event='christmas'] [data-vocabulary-dense] [data-reveal-paint-list] :is([class*='transition-all'],[class*='transition-colors']),
+  [data-seasonal-event='christmas'] .date-group-scroll-surface {
+    transition-property: opacity, transform, translate, rotate, scale;
+  }
+
+}
+/* Date groups may contain hundreds of rows. Avoid a single rounded clipping
+   surface spanning the full expanded group; its background already clips to
+   its own radius. Keep each compact batch independently paint-contained.
+   Extra clip margin accommodates the existing 88px entry motion and shadows.
+   Focused controls and expanded menus retain their normal overflow. */
+@media (min-width: 1024px) {
+  [data-seasonal-event='christmas'] .vocabulary-by-date-page .date-group-scroll-surface {
+    overflow: visible;
+  }
+  [data-seasonal-event='christmas'] .vocabulary-by-date-page [data-vocabulary-batch]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+    contain: paint;
+    overflow-clip-margin: 100px;
+  }
+  [data-seasonal-event='christmas'] .vocabulary-by-date-page .date-group-scroll-surface :is([class*='transition-all'],[class*='transition-colors']) {
+    transition-property: opacity, transform, translate, rotate, scale;
+  }
+}
+/* A date group rises as one bar, frame included. Its header only rises on its
+   own when an expanded group is already on screen, never on top of the group. */
+.date-group-scroll-surface:is([data-collapsed], [data-scroll-reveal='pending'], [data-scroll-reveal='outside'], [data-scroll-reveal='entering']) [data-date-header] {
+  opacity: 1 !important;
+  translate: none !important;
+}
 @media print {
   [data-scroll-reveal] { opacity: 1 !important; translate: none !important; content-visibility: visible !important; }
 }

@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import { useVisibleRows } from '../../composables/useVisibleRows';
 import { getIconComponent } from "../../utils/iconRenderer";
 
@@ -268,18 +268,19 @@ function onScroll(event: Event) {
 }
 function onResize() { if (open.value) place(); }
 watch(() => props.options.length, onResize);
-onMounted(() => {
+watch(open, (isOpen, _, onCleanup) => {
+  if (!isOpen) return;
   document.addEventListener("pointerdown", outside);
   document.addEventListener("keydown", keyboard, true);
-  window.addEventListener("scroll", onScroll, true);
+  window.addEventListener("scroll", onScroll, { capture: true, passive: true });
   window.addEventListener("resize", onResize);
   window.visualViewport?.addEventListener("resize", onResize);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", outside);
-  document.removeEventListener("keydown", keyboard, true);
-  window.removeEventListener("scroll", onScroll, true);
-  window.removeEventListener("resize", onResize);
-  window.visualViewport?.removeEventListener("resize", onResize);
+  onCleanup(() => {
+    document.removeEventListener("pointerdown", outside);
+    document.removeEventListener("keydown", keyboard, true);
+    window.removeEventListener("scroll", onScroll, true);
+    window.removeEventListener("resize", onResize);
+    window.visualViewport?.removeEventListener("resize", onResize);
+  });
 });
 </script>

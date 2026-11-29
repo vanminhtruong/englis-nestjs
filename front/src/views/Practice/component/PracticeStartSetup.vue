@@ -279,6 +279,7 @@ const { t } = useI18n();
 const modeNames: Record<string, string> = {
   flashcard: "practice.flashcard",
   typing: "practice.typing",
+  pronunciation: "practice.pronunciationTraining",
   practice_by_date: "practice.practiceByDateMode",
   image_guess: "practice.imageGuess",
   ball_shooting: "practice.ballShooting",
@@ -287,6 +288,7 @@ const modeNames: Record<string, string> = {
 const modeDescriptions: Record<string, string> = {
   flashcard: "practice.modeDescriptions.flashcard",
   typing: "practice.modeDescriptions.typing",
+  pronunciation: "practice.modeDescriptions.pronunciation",
   practice_by_date: "practice.modeDescriptions.practiceByDate",
   image_guess: "practice.modeDescriptions.imageGuess",
   ball_shooting: "practice.modeDescriptions.ballShooting",

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsBoolean, IsNumber, IsEnum } from 'class-validator';
+import { IsNotEmpty, IsString, IsBoolean, IsNumber, IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { PracticeType } from '../../../entities/practice-history.entity';
 
 export class SubmitPracticeDto {
@@ -9,6 +9,10 @@ export class SubmitPracticeDto {
   @IsEnum(PracticeType)
   @IsNotEmpty()
   practiceType: PracticeType;
+
+  @IsOptional()
+  @IsUUID('4')
+  attemptId?: string;
 
   @IsBoolean()
   @IsNotEmpty()

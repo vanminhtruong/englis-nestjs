@@ -15,6 +15,7 @@ export enum PracticeType {
   MULTIPLE_CHOICE = 'multiple_choice',
   TYPING = 'typing',
   LISTENING = 'listening',
+  PRONUNCIATION = 'pronunciation',
   IMAGE_GUESS = 'image_guess',
   BALL_SHOOTING = 'ball_shooting',
   SNAKE = 'snake',

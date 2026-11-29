@@ -77,6 +77,14 @@
         @complete="handleSnakeComplete"
       />
 
+      <PronunciationSession
+        v-else-if="practiceState.session.mode === 'pronunciation' && practiceState.isStarted.value"
+        :questions="practiceState.session.questions"
+        :paused="practiceState.showExitConfirmModal.value"
+        @exit="practiceState.showExitConfirmModal.value = true"
+        @finish="backToModes"
+      />
+
       <!-- Practice Session (for other modes) -->
       <PracticeSession
         v-else-if="!isBallShootingMode && !isSnakeMode"
@@ -112,6 +120,7 @@
       <ExitConfirmationModal
         v-if="!isBallShootingMode"
         :show="practiceState.showExitConfirmModal.value"
+        :pronunciation="practiceState.session.mode === 'pronunciation'"
         @confirm="confirmExit"
         @cancel="practiceState.showExitConfirmModal.value = false"
       />
@@ -138,6 +147,7 @@ const PracticeModeSelection = defineAsyncComponent(
 const DateSelection = defineAsyncComponent(() => import("./component/DateSelection.vue"));
 const PracticeStartSetup = defineAsyncComponent(() => import("./component/PracticeStartSetup.vue"));
 const PracticeSession = defineAsyncComponent(() => import("./component/PracticeSession.vue"));
+const PronunciationSession = defineAsyncComponent(() => import("./component/PronunciationSession.vue"));
 const AnswerEffect = defineAsyncComponent(() => import("../../components/AnswerEffect.vue"));
 const ExitConfirmationModal = defineAsyncComponent(
   () => import("./component/ExitConfirmationModal.vue"),
@@ -258,12 +268,12 @@ async function beginSelectedPractice() {
     practiceHandle.showDateSelectionMode(selectedTabId.value);
     return;
   }
-  if (!["flashcard", "typing", "image_guess", "ball_shooting", "snake"].includes(mode)) return;
+  if (!["flashcard", "typing", "image_guess", "ball_shooting", "snake", "pronunciation"].includes(mode)) return;
   const started = await practiceHandle.handleStartPractice(
     mode as PracticeMode,
     selectedTabId.value,
   );
-  if (started && mode !== "ball_shooting" && mode !== "snake") {
+  if (started && mode !== "ball_shooting" && mode !== "snake" && mode !== "pronunciation") {
     practiceHandle.startPracticeSession();
   }
 }
@@ -287,6 +297,11 @@ function backToModes() {
 }
 
 async function confirmExit() {
+  if (practiceState.session.mode === "pronunciation") {
+    practiceState.showExitConfirmModal.value = false;
+    backToModes();
+    return;
+  }
   await practiceHandle.handleConfirmExit();
   selectedMode.value = null;
   practiceHandle.practiceError.value = "";

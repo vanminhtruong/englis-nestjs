@@ -1,8 +1,9 @@
 <template>
-  <div v-scroll-reveal
+  <div
+    v-scroll-reveal.list
     ref="cardRef"
     data-seasonal-card
-    class="rounded-2xl border shadow-lg transition-all duration-500 overflow-hidden relative"
+    class="date-group-scroll-surface rounded-2xl border shadow-lg transition-all duration-500 overflow-hidden relative"
     :class="[
       hasBackground
         ? 'border-white/20 dark:border-white/10'
@@ -13,13 +14,13 @@
     <!-- Background Overlay -->
     <div
       v-if="hasBackground"
-      class="absolute inset-0 bg-gradient-to-br from-black/40 via-black/20 to-black/50 pointer-events-none z-0"
+      class="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-black/40 via-black/20 to-black/50 pointer-events-none z-0"
     ></div>
 
     <!-- Content Container -->
     <div class="relative z-10">
       <!-- Header with Background Picker -->
-      <div class="relative flex items-center hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+      <div v-scroll-reveal.list data-date-header class="relative flex items-center rounded-t-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
         <div class="min-w-0 flex-1">
           <slot name="header" :has-background="hasBackground"></slot>
         </div>
@@ -259,7 +260,7 @@
 
 <script setup lang="ts">
 import { resolveAssetUrl } from "@/utils/assetUrl";
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch } from "vue";
 import api from "../../../services/api.service";
 import CustomBackgroundsTab from "../../../components/common/CustomBackgroundsTab.vue";
 import { useItemBackground } from "../../../composables/useBackgroundState";
@@ -312,12 +313,24 @@ const updatePickerPosition = () => {
   };
 };
 
-// Handle scroll - close picker when scrolling
-const handleScroll = () => {
-  if (showPicker.value) {
-    requestAnimationFrame(updatePickerPosition);
-  }
-};
+watch(showPicker, (isOpen, _wasOpen, onCleanup) => {
+  if (!isOpen) return;
+  let frame = 0;
+  const queuePosition = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      updatePickerPosition();
+    });
+  };
+  window.addEventListener("scroll", queuePosition, { capture: true, passive: true });
+  window.addEventListener("resize", closePicker, { passive: true });
+  onCleanup(() => {
+    window.removeEventListener("scroll", queuePosition, true);
+    window.removeEventListener("resize", closePicker);
+    if (frame) cancelAnimationFrame(frame);
+  });
+});
 
 // Drag to scroll
 const categoryTabsRef = ref<HTMLElement | null>(null);
@@ -365,7 +378,7 @@ const togglePicker = () => {
   showPicker.value = !showPicker.value;
   if (showPicker.value) {
     updatePickerPosition();
-    if (backgrounds.value.length === 0) {
+    if (backgrounds.value.length === 0 && !loading.value) {
       loadData();
     }
   }
@@ -406,19 +419,6 @@ const clearBackground = () => {
   closePicker();
 };
 
-onMounted(() => {
-  if (backgroundUrl.value) {
-    loadData();
-  }
-  // Add scroll listener to parent scrollable elements
-  window.addEventListener("scroll", handleScroll, true);
-  window.addEventListener("resize", closePicker);
-});
-
-onUnmounted(() => {
-  window.removeEventListener("scroll", handleScroll, true);
-  window.removeEventListener("resize", closePicker);
-});
 </script>
 
 

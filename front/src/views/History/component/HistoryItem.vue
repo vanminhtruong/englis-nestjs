@@ -86,7 +86,10 @@
                     : 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400',
                 ]"
               >
-                {{ history.action.replace("_", " ") }}
+                {{ history.action === "practice_pronunciation"
+                  ? $t("practice.pronunciationTraining")
+                  : history.action.replace("_", " ") }}
+
               </span>
               <span
                 v-if="history.metadata?.isCorrect !== undefined"

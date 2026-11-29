@@ -14,6 +14,7 @@ export interface VoiceViewModel {
   id: string
   key: string
   displayName: string
+  gender?: string
   languageCode: string
   provider: string
 }

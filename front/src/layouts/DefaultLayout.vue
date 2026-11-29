@@ -7,11 +7,12 @@
     :data-seasonal-preview="previewing ? 'true' : undefined"
   >
     <SeasonalFrame v-if="activeEvent" />
-    <AppHeader class="seasonal-header" :seasonal-event-id="activeEvent?.id" />
+    <AppHeader ref="header" class="seasonal-header" :seasonal-event-id="activeEvent?.id" :data-desktop-fixed="headerHeight > 0 || undefined" />
+    <div v-if="headerHeight > 0" class="seasonal-header-spacer" aria-hidden="true" :style="{ height: headerHeight + 'px' }"></div>
     <div v-if="activeEvent" class="seasonal-garland" aria-hidden="true"><SeasonalMotifStrip :event-id="activeEvent.id" /></div>
     <SeasonalParticles v-if="activeEvent" :event-id="activeEvent.id" />
     <div id="app-floating-actions" class="app-floating-actions app-visible-viewport"></div>
-    <main class="seasonal-content flex-1">
+    <main ref="mainContent" class="seasonal-content flex-1">
       <SeasonalEventBanner
         v-if="activeEvent && !isAuthPage"
         :event="activeEvent"
@@ -36,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, provide, watchEffect } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, provide, ref, watchEffect, watchPostEffect, type ComponentPublicInstance } from "vue";
 import { RouterView, useRoute } from "vue-router";
 import SeasonalFrame from "../components/layout/SeasonalFrame.vue";
 import SeasonalMotifStrip from "../components/layout/SeasonalMotifStrip.vue";
@@ -74,6 +75,48 @@ provide(
   seasonalUiArtworkKey,
   computed(() => activeEvent.value ? seasonalUiArtwork(activeEvent.value.id) : undefined)
 );
+
+const mainContent = ref<HTMLElement | null>(null)
+const wordListRoutes = new Set(['vocabulary', 'vocabulary-by-date', 'favorites', 'category-detail', 'tag-detail'])
+
+// These routes have an opaque page below the banner. Once the banner is well
+// above the viewport the main backdrop is completely covered by that page.
+watchPostEffect(onCleanup => {
+  const main = mainContent.value
+  if (!main || activeEvent.value?.id !== 'christmas' || !wordListRoutes.has(String(route.name)) ||
+      typeof IntersectionObserver === 'undefined') return
+  const banner = main.querySelector(':scope > [aria-labelledby="seasonal-event-title"]')
+  if (!banner) return
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry) return
+    const above = !entry.isIntersecting && entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0)
+    main.toggleAttribute('data-wall-covered', above && !!main.querySelector(':scope > .bg-white'))
+  }, { rootMargin: '320px 0px' })
+  observer.observe(banner)
+  onCleanup(() => {
+    observer.disconnect()
+    main.removeAttribute('data-wall-covered')
+  })
+})
+
+const header = ref<ComponentPublicInstance | null>(null)
+const headerHeight = ref(0)
+
+// A sticky header on a tall scrolling surface changes Chrome's paint bounds
+// on every scroll. Reserve its actual border box before fixing it on desktop.
+watchPostEffect(onCleanup => {
+  const el = header.value?.$el
+  if (activeEvent.value?.id !== 'christmas' || !(el instanceof HTMLElement) ||
+      typeof ResizeObserver === 'undefined') return
+  const size = new ResizeObserver(([entry]) => {
+    if (entry) headerHeight.value = entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight
+  })
+  size.observe(el, { box: 'border-box' })
+  onCleanup(() => {
+    size.disconnect()
+    headerHeight.value = 0
+  })
+})
 
 const eventArt = computed(() => activeEvent.value ? seasonalScene(activeEvent.value.id) ?? seasonalIllustration(activeEvent.value.id) : undefined);
 const eventStyles = computed(() => {

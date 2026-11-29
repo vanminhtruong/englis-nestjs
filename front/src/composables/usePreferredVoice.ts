@@ -1,48 +1,45 @@
 import { useAuthStore } from '../stores/auth.store'
 import { useToast } from './useToast'
+import apiService from '../services/api.service'
 
 let sequence = 0
-let active: SpeechSynthesisUtterance | null = null
+let context: AudioContext | undefined
+let active: AudioBufferSourceNode | undefined
+let pending: AbortController | undefined
 let finishActive: (() => void) | undefined
-let selection: { token: string | null; key: string } | null = null
 
 export function getPreferredVoiceKey(): string {
-  const auth = useAuthStore()
-  if (selection && selection.token === auth.token) return selection.key
-  return auth.user?.preferredVoiceKey ?? ''
+  return useAuthStore().user?.preferredVoiceKey ?? ''
 }
 
 export function setPreferredVoiceKey(key: string) {
   const auth = useAuthStore()
-  selection = { token: auth.token, key }
   if (auth.user?.id) auth.updateUser({ preferredVoiceKey: key })
   stopSpeech()
 }
 
 export function stopSpeech() {
   sequence++
+  pending?.abort()
+  pending = undefined
+  const source = active
+  active = undefined
+  if (source) {
+    source.onended = null
+    try { source.stop() } catch { /* already ended */ }
+    source.disconnect()
+  }
   const finish = finishActive
   finishActive = undefined
-  active = null
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
   finish?.()
 }
 
 function unavailableMessage() {
   const locale = localStorage.getItem('locale') || document.documentElement.lang || 'en'
-  if (locale.startsWith('vi')) return 'Giọng đọc đã chọn chưa sẵn sàng. Hãy thử lại hoặc chọn giọng khác trong cài đặt.'
-  if (locale.startsWith('ko')) return '선택한 음성을 사용할 수 없습니다. 다시 시도하거나 다른 음성을 선택하세요.'
-  if (locale.startsWith('zh')) return '所选语音暂不可用，请重试或在设置中选择其他语音。'
-  return 'The selected voice is not available. Try again or choose another voice in settings.'
-}
-
-function getVoice(voices: SpeechSynthesisVoice[], key: string, lang: string) {
-  if (key) return voices.find(voice => voice.voiceURI === key)
-  return voices.find(voice => voice.lang === lang && voice.default)
-    ?? voices.find(voice => voice.lang === lang)
-    ?? voices.find(voice => voice.lang.split('-')[0] === lang.split('-')[0])
-    ?? voices.find(voice => voice.default)
-    ?? voices[0]
+  if (locale.startsWith('vi')) return 'Gi?ng ??c d?ng chung ch?a s?n s?ng. H?y ki?m tra k?t n?i m?y ch? v? th? l?i.'
+  if (locale.startsWith('ko')) return '?? ??? ??? ? ????. ?? ??? ???? ?? ?????.'
+  if (locale.startsWith('zh')) return '?????????????????????'
+  return 'Shared voice is unavailable. Check the server connection and try again.'
 }
 
 interface SpeakOptions {
@@ -52,67 +49,128 @@ interface SpeakOptions {
   onDone?: () => void
 }
 
-/** Every word and preview goes through one queue. Never fall back to another
- * voice when an explicit selection is temporarily absent from getVoices(). */
-export async function speakPreferred(text: string, options: SpeakOptions = {}): Promise<void> {
-  if (!text.trim() || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    options.onDone?.()
-    return
+// Decoded audio and prefetched WAV share a bounded per-account LRU.
+// Implicit voices are always validated by the server before using cached sound.
+type AudioEntry = { identity?: string; raw?: ArrayBuffer; buffer?: AudioBuffer }
+const audioCache = new Map<string, AudioEntry>()
+let cacheBytes = 0
+let cachedToken: string | null | undefined
+let preload: { key: string; token: string; task: Promise<void> } | undefined
+let warmTimer: ReturnType<typeof setTimeout> | undefined
+
+function audioKey(text: string, options: SpeakOptions, token: string | null) {
+  if (cachedToken !== token) {
+    audioCache.clear()
+    cacheBytes = 0
+    cachedToken = token
   }
+  return JSON.stringify([options.voiceKey ?? null, options.rate ?? .8, text])
+}
+function sizeOf(entry?: AudioEntry) {
+  return (entry?.raw?.byteLength ?? 0) + (entry?.buffer ? entry.buffer.length * entry.buffer.numberOfChannels * 4 : 0)
+}
+function remember(key: string, entry: AudioEntry) {
+  const size = sizeOf(entry)
+  if (!size || size > 12 * 1024 * 1024) return
+  cacheBytes -= sizeOf(audioCache.get(key))
+  audioCache.delete(key)
+  audioCache.set(key, entry)
+  cacheBytes += size
+  while (cacheBytes > 12 * 1024 * 1024 || audioCache.size > 80) {
+    const first = audioCache.keys().next().value
+    if (first === undefined) break
+    cacheBytes -= sizeOf(audioCache.get(first))
+    audioCache.delete(first)
+  }
+}
+function cacheIdentity(value: unknown) {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) ? value : undefined
+}
+
+/** One low-priority request at a time; completed prefetch is retained in RAM. */
+export function prepareSpeech(text: string, options: Pick<SpeakOptions, 'voiceKey' | 'rate'> = {}) {
+  if (warmTimer) clearTimeout(warmTimer)
+  if (!text?.trim() || typeof window === 'undefined') return
+  const auth = useAuthStore()
+  const token = auth.token
+  if (!token) return
+  const word = text.trim()
+  const key = audioKey(word, options, token)
+  if (audioCache.has(key) || preload || pending || active) return
+  warmTimer = setTimeout(() => {
+    if (auth.token !== token || preload || pending || active || document.hidden) return
+    const task = apiService.voice.speak(word, options.voiceKey, undefined, options.rate, true).then(response => {
+      if (auth.token !== token || cachedToken !== token || audioCache.get(key)?.buffer) return
+      if (response.data instanceof ArrayBuffer && response.data.byteLength > 44)
+        remember(key, { raw: response.data, identity: cacheIdentity(response.headers['x-speech-cache-key']) })
+    }).catch(() => undefined)
+    const entry = { key, token, task }
+    preload = entry
+    void task.finally(() => { if (preload === entry) preload = undefined })
+  }, 160)
+}
+
+/** All devices decode identical server-generated WAV audio. No local TTS
+ * fallback: a failed request must not silently switch accent or voice. */
+export async function speakPreferred(text: string, options: SpeakOptions = {}): Promise<void> {
+  if (!text.trim() || typeof window === 'undefined') { options.onDone?.(); return }
   stopSpeech()
   const request = sequence
   finishActive = options.onDone
-  const synth = window.speechSynthesis
   const auth = useAuthStore()
   const token = auth.token
-  const lang = options.lang ?? 'en-US'
-  const deadline = Date.now() + 2500
-  let voice: SpeechSynthesisVoice | undefined
-  let key = options.voiceKey ?? getPreferredVoiceKey()
-  do {
-    if (request !== sequence) return
-    if (token !== auth.token) { stopSpeech(); return }
-    // On refresh, wait until the account profile has supplied the saved preference.
-    if (options.voiceKey !== undefined || !auth.isAuthenticated || auth.user?.id || (selection && selection.token === token)) {
-      key = options.voiceKey ?? getPreferredVoiceKey()
-      voice = getVoice(synth.getVoices(), key, lang)
-      if (voice) break
-    }
-    await new Promise(resolve => setTimeout(resolve, 80))
-  } while (Date.now() < deadline)
-
-  if (request !== sequence) return
-    if (token !== auth.token) { stopSpeech(); return }
-  if (!voice) {
-    useToast().showWarning(unavailableMessage())
-    finishActive = undefined
-    options.onDone?.()
-    return
-  }
-
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.voice = voice
-  utterance.lang = voice.lang
-  utterance.rate = options.rate ?? 0.8
-  active = utterance
-  finishActive = options.onDone
+  const abort = new AbortController()
+  pending = abort
   const done = () => {
-    if (active !== utterance) return
-    active = null
+    if (request !== sequence) return
+    pending = undefined
+    active?.disconnect()
+    active = undefined
+    const finish = finishActive
     finishActive = undefined
-    options.onDone?.()
-  }
-  utterance.onend = done
-  utterance.onerror = event => {
-    if (active === utterance && event.error !== 'canceled' && event.error !== 'interrupted') {
-      useToast().showWarning(unavailableMessage())
-    }
-    done()
+    finish?.()
   }
   try {
-    synth.speak(utterance)
+    // Resume during the initiating tap/click, before any network await.
+    const AudioClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioClass) throw new Error('Audio unavailable')
+    if (!context || context.state === 'closed') context = new AudioClass()
+    const audioContext = context
+    const resume = audioContext.state === 'running' ? Promise.resolve() : audioContext.resume()
+    // Handle both promises immediately; no unhandled rejection on interrupted taps.
+    const key = audioKey(text.trim(), options, token)
+    let entry = audioCache.get(key)
+    let buffer: AudioBuffer | undefined
+    // Explicit previews have a fixed voice. Implicit playback still resolves
+    // the latest saved preference in the same authenticated /voice/speak call.
+    if (options.voiceKey && entry) {
+      await resume
+    } else {
+      const [response] = await Promise.all([
+        apiService.voice.speak(text.trim(), options.voiceKey, abort.signal, options.rate, false, entry?.identity),
+        resume,
+      ])
+      if (request !== sequence || token !== auth.token) { done(); return }
+      if (response.status === 204) {
+        if (!entry || !entry.identity) throw new Error('Missing cached speech')
+      } else {
+        entry = { raw: response.data, identity: cacheIdentity(response.headers['x-speech-cache-key']) }
+      }
+    }
+    if (!entry || request !== sequence || token !== auth.token) { done(); return }
+    buffer = entry.buffer || (entry.raw ? await audioContext.decodeAudioData(entry.raw.slice(0)) : undefined)
+    if (!buffer) throw new Error('Invalid speech audio')
+    if (request !== sequence || token !== auth.token) { done(); return }
+    remember(key, { buffer, identity: entry.identity })
+    const source = audioContext.createBufferSource()
+    source.buffer = buffer
+    source.connect(audioContext.destination)
+    active = source
+    source.onended = done
+    source.start()
   } catch {
-    done()
+    if (request !== sequence) return
     useToast().showWarning(unavailableMessage())
+    done()
   }
 }

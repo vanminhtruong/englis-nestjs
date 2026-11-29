@@ -92,6 +92,17 @@
 }
 .seasonal-frame-left::before { left: 0; top: 100%; transform: rotate(-90deg); }
 .seasonal-frame-right::before { left: 100%; top: 0; transform: rotate(90deg); }
+.seasonal-header-spacer { display: none; }
+@media (min-width: 1024px) {
+  .app-shell[data-seasonal-event='christmas'] > .seasonal-header[data-desktop-fixed] {
+    position: fixed;
+    inset-inline: 0;
+  }
+  .app-shell[data-seasonal-event='christmas'] > .seasonal-header-spacer {
+    display: block;
+    flex: none;
+  }
+}
 /* Keep the header/footer surfaces flush to the viewport. Reserve space only
    INSIDE their existing backgrounds, not on the app shell or around the page.
    The extra top clearance also protects the brand's protruding holiday hat. */
@@ -449,6 +460,10 @@
   --practice-card-start: var(--practice-four, var(--seasonal-accent));
   --practice-card-end: var(--practice-one, var(--seasonal-highlight));
 }
+[data-seasonal-event] [data-practice-mode='pronunciation'] {
+  --practice-card-start: var(--practice-four, var(--seasonal-accent));
+  --practice-card-end: var(--practice-three, var(--seasonal-highlight));
+}
 [data-seasonal-event] [data-practice-mode='listening'] {
   --practice-card-start: var(--practice-three, var(--seasonal-accent));
   --practice-card-end: var(--practice-two, var(--seasonal-highlight));
@@ -499,6 +514,11 @@
     radial-gradient(ellipse at 0 75%, color-mix(in srgb, var(--seasonal-highlight) 13%, transparent), transparent 42rem),
     var(--seasonal-pattern);
   background-size: auto, auto, auto, auto, 180px 180px;
+}
+@media (min-width: 1024px) {
+  [data-seasonal-event='christmas'] .seasonal-content[data-wall-covered] {
+    background-image: none;
+  }
 }
 [data-seasonal-event='christmas'] .seasonal-banner.seasonal-hero {
   background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--seasonal-highlight) 24%, transparent), transparent 60%),

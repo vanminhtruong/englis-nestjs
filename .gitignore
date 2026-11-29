@@ -19,3 +19,9 @@ front/dist/
 back/dist/
 **/.vite/
 *.log
+
+# Private generated speech cache
+back/database/.speech-cache-v1/
+
+# Locally derived ONNX duration output
+back/database/.speech-model-cache/

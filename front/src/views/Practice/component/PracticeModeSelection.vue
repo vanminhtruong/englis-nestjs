@@ -12,11 +12,11 @@
 
     <!-- Loading State -->
     <div v-if="loadingModes" class="loading-container">
-      <div class="loading-spinner">
+      <SeasonalSpinner class="loading-spinner">
         <div class="spinner-ring"></div>
         <div class="spinner-ring"></div>
         <div class="spinner-ring"></div>
-      </div>
+      </SeasonalSpinner>
       <p class="loading-text">
         {{ t("practice.loadingModes") || "Preparing your practice modes..." }}
       </p>
@@ -101,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import SeasonalSpinner from '../../../components/common/SeasonalSpinner.vue';
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PracticeMode as PracticeModeItem } from "../service/practice.service";
@@ -133,6 +134,7 @@ const MODE_ICONS: Record<string, string> = {
   practice_by_date: "📅",
   multiple_choice: "📝",
   listening: "🎧",
+  pronunciation: "🎙️",
   ball_shooting: "🎯",
   snake: "🐍",
 };
@@ -149,6 +151,7 @@ const MODE_NAME_KEYS: Record<string, string> = {
   imageGuess: "practice.imageGuess",
   multipleChoice: "practice.multipleChoice",
   listening: "practice.listening",
+  pronunciationTraining: "practice.pronunciationTraining",
   ballShooting: "practice.ballShooting",
   snake: "practice.snakeGame",
 };
@@ -161,6 +164,7 @@ const MODE_DESC_KEYS: Record<string, string> = {
   imageGuess: "practice.modeDescriptions.imageGuess",
   multipleChoice: "practice.modeDescriptions.multipleChoice",
   listening: "practice.modeDescriptions.listening",
+  pronunciation: "practice.modeDescriptions.pronunciation",
   ballShooting: "practice.modeDescriptions.ballShooting",
   snake: "practice.modeDescriptions.snakeGame",
 };
@@ -397,6 +401,9 @@ function getModeDescription(descKey: string): string {
 }
 
 /* Mode-specific gradients */
+.mode-pronunciation .bg-gradient {
+  @apply bg-gradient-to-br from-primary-700 to-secondary-700;
+}
 .mode-flashcard .bg-gradient {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }

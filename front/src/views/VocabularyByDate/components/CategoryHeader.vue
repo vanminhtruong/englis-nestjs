@@ -1,5 +1,5 @@
 <template>
-  <button
+  <button v-scroll-reveal.list
     @click="$emit('toggle')"
     class="w-full flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
   >

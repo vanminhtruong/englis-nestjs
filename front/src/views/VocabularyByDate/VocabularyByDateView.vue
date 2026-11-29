@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen py-4 sm:py-8 bg-white dark:bg-black">
+  <div class="vocabulary-by-date-page min-h-screen py-4 sm:py-8 bg-white dark:bg-black">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
       <!-- Header -->
       <div v-scroll-reveal class="mb-5 sm:mb-8">
@@ -29,18 +29,7 @@
       </div>
 
       <!-- Loading State -->
-      <div v-if="state.loading.value" class="flex items-center justify-center py-12 sm:py-24">
-        <div class="relative">
-          <div
-            class="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"
-          ></div>
-          <div
-            class="absolute inset-0 flex items-center justify-center font-bold text-xs text-primary-600"
-          >
-            ...
-          </div>
-        </div>
-      </div>
+      <AppLoading v-if="state.loading.value" />
 
       <!-- No Data State -->
       <div v-scroll-reveal v-else-if="handle.filteredVocabularies.value.length === 0" class="text-center py-12 sm:py-20">
@@ -57,6 +46,7 @@
           v-for="group in handle.paginatedVocabularies.value"
           :key="group.date"
           :item-id="group.date"
+          :data-collapsed="!handle.isDateExpanded(group.date) || undefined"
           :class="{ 'z-50 relative': currentEditingDate === group.date }"
         >
           <!-- Date Header Slot -->
@@ -81,10 +71,10 @@
 
           <!-- Vocabularies List -->
           <Transition
-            enter-active-class="transition-all duration-300 ease-out"
+            enter-active-class="transition-[max-height,opacity] duration-300 ease-out"
             enter-from-class="opacity-0 max-h-0"
             enter-to-class="opacity-100 max-h-[10000px]"
-            leave-active-class="transition-all duration-300 ease-in"
+            leave-active-class="transition-[max-height,opacity] duration-300 ease-in"
             leave-from-class="opacity-100 max-h-[10000px]"
             leave-to-class="opacity-0 max-h-0"
           >
@@ -108,12 +98,15 @@
                     )
                   "
                 />
-                <div
+                <VocabularyCollection dense
                   v-if="handle.isCategoryExpanded(group.date, catGroup.category.id)"
-                  class="pl-1 xs:pl-3 sm:pl-8 pt-2 space-y-2"
+                  :items="catGroup.vocabularies"
+                  layout="compact"
+                  class="pl-1 xs:pl-3 sm:pl-8 pt-2"
+                  v-slot="{ items }"
                 >
                   <VocabularyCard
-                    v-for="vocab in catGroup.vocabularies"
+                    v-for="vocab in items"
                     :key="vocab.id"
                     :vocabulary="vocab"
                     :difficulty-text="tr(vocab.difficulty)"
@@ -123,7 +116,7 @@
                     @speak="handle.handleSpeak"
                     @view-detail="modalState.openDetailModal(vocab)"
                   />
-                </div>
+                </VocabularyCollection>
               </div>
             </div>
           </Transition>
@@ -207,6 +200,8 @@
 </template>
 
 <script setup lang="ts">
+import VocabularyCollection from '@/components/common/VocabularyCollection.vue'
+import AppLoading from '../../components/AppLoading.vue';
 import { defineAsyncComponent } from "vue";
 import { useI18n } from "vue-i18n";
 import { useVocabularyByDateState } from "./composable/manager-state/useVocabularyByDateState";

@@ -31,6 +31,16 @@ const HARDCODED_PRACTICE_MODES: PracticeModeEntity[] = [
     sortOrder: 2,
   },
   {
+    id: "pronunciation",
+    key: "pronunciation",
+    name: "pronunciationTraining",
+    description: "pronunciation",
+    icon: "🎙️",
+    color: "from-primary-700 to-secondary-700",
+    isActive: true,
+    sortOrder: 7,
+  },
+  {
     id: "practice_by_date",
     key: "practice_by_date",
     name: "practiceByDateMode", // translation key: practice.practiceByDateMode

@@ -11,7 +11,7 @@
           <p v-if="synonymMeaning(item,source)" data-synonym-review-meaning class="mt-1 text-sm break-words text-black/70 dark:text-white/70 [overflow-wrap:anywhere]">{{ synonymMeaning(item,source) }}</p>
           <p v-if="item.pronunciation" class="mt-0.5 break-words text-xs text-black/50 dark:text-white/50">{{ item.pronunciation }}</p>
         </div>
-        <button type="button" :aria-label="t('vocabulary.speak')+': '+item.word" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-600 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300" @click.stop="speakPreferred(item.word)">
+        <button type="button" :aria-label="t('vocabulary.speak')+': '+item.word" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-primary-600 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300" @pointerenter="prepareSpeech(item.word)" @focus="prepareSpeech(item.word)" @click.stop="speakPreferred(item.word)">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 3a6 6 0 0 1 0 8"/></svg>
         </button>
       </div>
@@ -24,7 +24,7 @@ import { useVisibleRows } from '../../composables/useVisibleRows'
 import { useI18n } from 'vue-i18n'
 import CollapsibleFormSection from './CollapsibleFormSection.vue'
 import PartOfSpeechLabel from './PartOfSpeechLabel.vue'
-import { speakPreferred } from '../../composables/usePreferredVoice'
+import { speakPreferred, prepareSpeech } from '../../composables/usePreferredVoice'
 import { synonymEntries, synonymMeaning, type SynonymSource } from '../../views/Vocabulary/utils/synonyms'
 const props=defineProps<{source?:SynonymSource|null}>()
 const {t}=useI18n()

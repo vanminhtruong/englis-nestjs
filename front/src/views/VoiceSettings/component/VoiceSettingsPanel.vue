@@ -52,7 +52,8 @@
           <button
             type="button"
             class="dropdown-trigger"
-            @click="langDropdownOpen = !langDropdownOpen"
+            :aria-expanded="langDropdownOpen"
+            @click="langDropdownOpen = !langDropdownOpen; voiceDropdownOpen = false"
           >
             <span class="dropdown-selected-text">{{
               languages.find((l) => l.code === selectedLanguage)?.label ||
@@ -72,7 +73,8 @@
           <Transition name="dropdown-fade">
             <div v-if="langDropdownOpen" class="dropdown-menu">
               <div class="dropdown-menu-inner scrollbar-thin">
-                <div
+                <button
+                  type="button"
                   v-for="lang in languages"
                   :key="lang.code"
                   class="dropdown-option"
@@ -98,7 +100,7 @@
                   </span>
                   <span class="option-check placeholder" v-else></span>
                   {{ lang.label }}
-                </div>
+                </button>
               </div>
             </div>
           </Transition>
@@ -129,10 +131,12 @@
           <button
             type="button"
             class="dropdown-trigger"
-            @click="voiceDropdownOpen = !voiceDropdownOpen"
+            :aria-expanded="voiceDropdownOpen"
+            :disabled="!filteredVoices.length"
+            @click="voiceDropdownOpen = !voiceDropdownOpen; langDropdownOpen = false"
           >
             <span class="dropdown-selected-text">{{
-              filteredVoices.find((v) => v.key === selectedVoiceKey)
+              state.voices.find((v) => v.key === selectedVoiceKey)
                 ?.displayName || selectedVoiceKey
             }}</span>
             <svg
@@ -149,7 +153,8 @@
           <Transition name="dropdown-fade">
             <div v-if="voiceDropdownOpen" class="dropdown-menu">
               <div class="dropdown-menu-inner scrollbar-thin">
-                <div
+                <button
+                  type="button"
                   v-for="voice in filteredVoices"
                   :key="voice.key"
                   class="dropdown-option"
@@ -175,18 +180,20 @@
                   </span>
                   <span class="option-check placeholder" v-else></span>
                   {{ voice.displayName }}
-                </div>
+                </button>
               </div>
             </div>
           </Transition>
         </div>
       </div>
 
+      <p v-if="legacyPreference" class="text-sm leading-relaxed text-gray-600 dark:text-gray-400" data-shared-voice-fallback>{{ t("voiceSettings.sharedFallback", { previous: legacyPreference, current: state.voices.find(v => v.key === selectedVoiceKey)?.displayName || "" }) }}</p>
       <!-- Action Buttons -->
       <div class="action-buttons">
         <button
           type="button"
           @click="handlePreview"
+          :disabled="!selectedVoiceKey"
           class="btn btn-preview"
           :class="{ 'is-playing': isPlaying }"
         >
@@ -211,10 +218,10 @@
             <rect x="6" y="4" width="4" height="16" />
             <rect x="14" y="4" width="4" height="16" />
           </svg>
-          <span>{{ t("voiceSettings.preview") }}</span>
+          <span>{{ t(isPlaying ? "voiceSettings.stopPreview" : "voiceSettings.preview") }}</span>
         </button>
 
-        <button type="button" data-seasonal-primary @click="handleSave" class="btn btn-save">
+        <button type="button" data-seasonal-primary :disabled="!selectedVoiceKey" @click="handleSave" class="btn btn-save">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
@@ -233,7 +240,7 @@
       </div>
     </div>
 
-    <!-- Browser Voices Section -->
+    <!-- Shared voice library -->
     <div class="browser-voices-section">
       <div v-scroll-reveal class="section-header">
         <div class="section-icon">
@@ -250,12 +257,16 @@
           </svg>
         </div>
         <div>
-          <h3>{{ t("voiceSettings.browserVoicesTitle") }}</h3>
-          <p>{{ t("voiceSettings.browserVoicesDescription") }}</p>
+          <h3>{{ t("voiceSettings.sharedVoicesTitle") }}</h3>
+          <p>{{ t("voiceSettings.sharedVoicesDescription") }}</p>
         </div>
       </div>
 
-      <div v-if="!browserVoices.length" class="empty-state">
+      <div v-if="loadingVoices && !state.voices.length" class="empty-state" role="status">
+        {{ t("voiceSettings.loadingVoices") }}
+      </div>
+
+      <div v-else-if="!state.voices.length" class="empty-state">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -268,34 +279,51 @@
           <circle cx="9" cy="9" r="1" fill="currentColor" />
           <circle cx="15" cy="9" r="1" fill="currentColor" />
         </svg>
-        <span>{{ t("voiceSettings.noVoices") }}</span>
+        <span>{{ t("voiceSettings.sharedUnavailable") }}</span>
+        <button type="button" class="accent-filter" @click="loadSharedVoices">
+          {{ t("voiceSettings.reloadVoices") }}
+        </button>
       </div>
 
-      <div v-else class="voices-grid scrollbar-thin">
+      <div v-else>
+        <div class="accent-filters" role="group" :aria-label="t('voiceSettings.language')">
+          <button
+            v-for="accent in languages"
+            :key="accent.code"
+            type="button"
+            class="accent-filter"
+            data-seasonal-tab
+            :aria-pressed="selectedLanguage === accent.code"
+            @click="selectedLanguage = accent.code"
+          >{{ accent.label }}</button>
+        </div>
+        <div class="voices-grid scrollbar-custom" tabindex="0" role="region" :aria-label="t('voiceSettings.sharedVoicesTitle')">
         <div v-scroll-reveal
-          v-for="voice in browserVoices"
-          :key="voice.voiceURI"
+          v-for="voice in filteredVoices"
+          :key="voice.key"
           class="voice-card"
-          :class="{ 'is-selected': selectedVoiceKey === voice.voiceURI }"
-          @click="selectAndPreviewVoice(voice)"
+          :class="{ 'is-selected': selectedVoiceKey === voice.key }"
+          :data-voice-key="voice.key"
         >
-          <div class="voice-info">
-            <div class="voice-name">{{ voice.name }}</div>
-            <div class="voice-meta">
-              <span class="voice-lang">{{ voice.lang }}</span>
-              <span
-                class="voice-type"
-                :class="voice.localService ? 'local' : 'remote'"
-              >
-                {{ voice.localService ? "Local" : "Cloud" }}
+          <button type="button" class="voice-info" :aria-pressed="selectedVoiceKey === voice.key" @click="selectAndPreviewVoice(voice)">
+            <span class="voice-name">{{ voice.displayName }}</span>
+            <span class="voice-meta">
+              <span class="voice-lang">{{ accentLabel(voice.languageCode) }}</span>
+              <span v-if="voice.gender === 'male' || voice.gender === 'female'" class="voice-lang">
+                {{ t(voice.gender === "male" ? "voiceSettings.maleVoice" : "voiceSettings.femaleVoice") }}
               </span>
-            </div>
-          </div>
+              <span class="voice-type" :class="voice.provider === 'kokoro' ? 'neural' : 'remote'">
+                {{ t(voice.provider === "kokoro" ? "voiceSettings.neuralBadge" : "voiceSettings.sharedBadge") }}
+              </span>
+            </span>
+          </button>
           <button
             type="button"
-            @click.stop="previewBrowserVoice(voice)"
+            @click="previewVoice(voice)"
             class="voice-preview-btn"
-            :title="t('voiceSettings.preview')"
+            :class="{ 'is-playing': previewingKey === voice.key }"
+            :aria-pressed="previewingKey === voice.key"
+            :aria-label="t(previewingKey === voice.key ? 'voiceSettings.stopPreview' : 'voiceSettings.preview') + ' · ' + voice.displayName"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -304,9 +332,11 @@
               stroke="currentColor"
               stroke-width="2"
             >
-              <polygon points="5 3 19 12 5 21 5 3" />
+              <rect v-if="previewingKey === voice.key" x="6" y="6" width="12" height="12" rx="2" />
+              <polygon v-else points="5 3 19 12 5 21 5 3" />
             </svg>
           </button>
+        </div>
         </div>
       </div>
     </div>
@@ -314,10 +344,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, onUnmounted } from "vue";
-import { getPreferredVoiceKey, speakPreferred, stopSpeech } from "../../../composables/usePreferredVoice";
+import { computed, onMounted, ref, onUnmounted } from "vue";
+import { stopSpeech } from "../../../composables/usePreferredVoice";
+import type { VoiceViewModel } from "../interface/voice-settings.interface";
 import { useI18n } from "vue-i18n";
-import { useVoiceSettingsMount } from "../composable/manager-mount/useVoiceSettingsMount";
+import apiService from "../../../services/api.service";
 import { useVoiceSettingsState } from "../composable/manager-state/useVoiceSettingsState";
 import { useVoiceSettingsHandle } from "../composable/manager-handle/useVoiceSettingsHandle";
 
@@ -330,16 +361,12 @@ const {
   setSelectedLanguage,
   setLanguages,
 } = useVoiceSettingsState();
-const { loadVoices } = useVoiceSettingsMount(
-  setVoices,
-  setSelectedVoiceKey,
-  setSelectedLanguage,
-  setLanguages
-);
 const { handlePreviewVoice, handleSavePreferredVoice } =
   useVoiceSettingsHandle();
 
-const isPlaying = ref(false);
+const previewingKey = ref("");
+const loadingVoices = ref(true);
+const isPlaying = computed(() => previewingKey.value !== "" && previewingKey.value === selectedVoiceKey.value);
 const langDropdownOpen = ref(false);
 const voiceDropdownOpen = ref(false);
 
@@ -371,206 +398,85 @@ const selectedVoiceKey = computed({
   set: (val: string) => setSelectedVoiceKey(val),
 });
 
-const languages = computed(() => state.languages);
+function accentLabel(code: string) {
+  if (!code) return t("voiceSettings.allAccents");
+  if (code === "en-US") return t("voiceSettings.usAccent");
+  if (code === "en-GB") return t("voiceSettings.ukAccent");
+  return code;
+}
+
+const languages = computed(() => [
+  { code: "", label: accentLabel("") },
+  ...state.languages.map(({ code }) => ({ code, label: accentLabel(code) })),
+]);
 const filteredVoices = computed(() =>
   state.voices.filter(
     (v) => !state.selectedLanguage || v.languageCode === state.selectedLanguage
   )
 );
 
-const browserVoices = ref<SpeechSynthesisVoice[]>([]);
+const legacyPreference = ref("");
+let mounted = true;
+let refreshVersion = 0;
+let selectionVersion = 0;
 
-function loadBrowserVoices() {
-  if (!("speechSynthesis" in window)) {
-    return;
+async function loadSharedVoices() {
+  const version = ++refreshVersion;
+  const selection = selectionVersion;
+  loadingVoices.value = true;
+  try {
+    const { data } = await apiService.voice.getShared();
+    if (!mounted || version !== refreshVersion || selection !== selectionVersion) return;
+    setVoices(data.voices.map(v => ({
+      id: v.key, key: v.key, displayName: v.name, languageCode: v.languageCode,
+      provider: v.provider, gender: v.gender,
+    })));
+    setLanguages([...new Set(data.voices.map(v => v.languageCode))].map(code => ({ code, label: code })));
+    setSelectedVoiceKey(data.effectiveKey);
+    legacyPreference.value = data.preferredKey && data.preferredKey !== data.effectiveKey ? data.preferredKey : "";
+  } catch {
+    // Keep the catalog available if a preference refresh fails.
+  } finally {
+    if (mounted && version === refreshVersion) loadingVoices.value = false;
   }
-  const voices = window.speechSynthesis.getVoices();
-  browserVoices.value = voices;
 }
 
-// Đồng bộ danh sách ngôn ngữ + voice mặc định từ Browser voices
-watch(
-  browserVoices,
-  (voices) => {
-    if (!voices || !voices.length) return;
+onMounted(() => { setSelectedLanguage(""); void loadSharedVoices(); });
+onUnmounted(() => { mounted = false; if (previewingKey.value) stopSpeech(); });
 
-    const languagesMap = new Map<string, { code: string; label: string }>();
-
-    const viewModels = voices.map((v) => {
-      const code = v.lang;
-      if (!languagesMap.has(code)) {
-        const baseCode = code.split(".")[0];
-        const labelMap: Record<string, string> = {
-          "af-ZA": "Afrikaans",
-          "ar-XA": "Arabic",
-          "ar-SA": "Arabic (Saudi Arabia)",
-          "bg-BG": "Bulgarian",
-          "bn-IN": "Bengali (India)",
-          "ca-ES": "Catalan",
-          "cs-CZ": "Czech",
-          "da-DK": "Danish",
-          "de-DE": "German",
-          "el-GR": "Greek",
-          "en-AU": "English (Australia)",
-          "en-GB": "English (UK)",
-          "en-IN": "English (India)",
-          "en-US": "English (US)",
-          "es-ES": "Spanish (Spain)",
-          "es-US": "Spanish (US)",
-          "es-MX": "Spanish (Mexico)",
-          "et-EE": "Estonian",
-          "eu-ES": "Basque",
-          "fa-IR": "Persian",
-          "fi-FI": "Finnish",
-          "fil-PH": "Filipino",
-          "fr-CA": "French (Canada)",
-          "fr-FR": "French",
-          "gl-ES": "Galician",
-          "gu-IN": "Gujarati",
-          "he-IL": "Hebrew",
-          "hi-IN": "Hindi",
-          "hr-HR": "Croatian",
-          "hu-HU": "Hungarian",
-          "id-ID": "Indonesian",
-          "is-IS": "Icelandic",
-          "it-IT": "Italian",
-          "ja-JP": "Japanese",
-          "kn-IN": "Kannada",
-          "ko-KR": "Korean",
-          "lt-LT": "Lithuanian",
-          "lv-LV": "Latvian",
-          "ml-IN": "Malayalam",
-          "mr-IN": "Marathi",
-          "ms-MY": "Malay",
-          "nb-NO": "Norwegian",
-          "nl-NL": "Dutch",
-          "pa-IN": "Punjabi",
-          "pl-PL": "Polish",
-          "pt-BR": "Portuguese (Brazil)",
-          "pt-PT": "Portuguese (Portugal)",
-          "ro-RO": "Romanian",
-          "ru-RU": "Russian",
-          "sk-SK": "Slovak",
-          "sl-SI": "Slovenian",
-          "sr-RS": "Serbian",
-          "sv-SE": "Swedish",
-          "sw-KE": "Swahili",
-          "ta-IN": "Tamil",
-          "te-IN": "Telugu",
-          "th-TH": "Thai",
-          "tr-TR": "Turkish",
-          "uk-UA": "Ukrainian",
-          "ur-PK": "Urdu",
-          "vi-VN": "Vietnamese",
-          "zh-CN": "Chinese (Simplified)",
-          "zh-HK": "Chinese (Hong Kong)",
-          "zh-TW": "Chinese (Traditional)",
-          "zu-ZA": "Zulu",
-        };
-        languagesMap.set(code, {
-          code,
-          label: labelMap[baseCode as keyof typeof labelMap] ?? code,
-        });
-      }
-
-      return {
-        id: v.voiceURI,
-        key: v.voiceURI,
-        displayName: `${v.name} · ${v.lang}`,
-        languageCode: v.lang,
-        provider: v.localService ? "local" : "remote",
-      };
-    });
-
-    setVoices(viewModels);
-
-    const languages = Array.from(languagesMap.values());
-    setLanguages(languages);
-
-    if (state.selectedVoiceKey) {
-      // Đã có voice từ backend → đồng bộ selectedLanguage theo voice đó
-      const matchedVoice = viewModels.find(
-        (v) => v.key === state.selectedVoiceKey
-      );
-      if (matchedVoice) {
-        setSelectedLanguage(matchedVoice.languageCode);
-      } else if (!state.selectedLanguage && languages.length) {
-        setSelectedLanguage(languages[0]?.code ?? "");
-      }
-    } else {
-      // Chưa có voice đã lưu → set mặc định
-      if (!state.selectedLanguage && languages.length) {
-        setSelectedLanguage(languages[0]?.code ?? "");
-      }
-      if (viewModels.length) {
-        const firstForLang =
-          viewModels.find((v) => v.languageCode === state.selectedLanguage) ??
-          viewModels[0];
-        if (firstForLang) setSelectedVoiceKey(firstForLang.key);
-      }
-    }
-  },
-  { immediate: true }
-);
-
-// Khi loadVoices() API trả về và set selectedVoiceKey,
-// đồng bộ selectedLanguage theo voice đó (browser voices lúc này đã load rồi)
-watch(
-  () => state.selectedVoiceKey,
-  (newKey) => {
-    if (!newKey || !browserVoices.value.length) return;
-    const matchedVoice = state.voices.find((v) => v.key === newKey);
-    if (matchedVoice && matchedVoice.languageCode !== state.selectedLanguage) {
-      setSelectedLanguage(matchedVoice.languageCode);
-    }
-  }
-);
-
-let mounted = true;
-onMounted(() => {
-  setSelectedVoiceKey(getPreferredVoiceKey());
-  loadVoices().catch(error => console.error("Failed to load voices", error));
-  loadBrowserVoices();
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.addEventListener("voiceschanged", loadBrowserVoices);
-  }
-});
-onUnmounted(() => {
-  mounted = false;
-  if ("speechSynthesis" in window) window.speechSynthesis.removeEventListener("voiceschanged", loadBrowserVoices);
-  stopSpeech();
-});
+function previewVoice(voice: VoiceViewModel) {
+  const wasPlaying = previewingKey.value === voice.key;
+  if (previewingKey.value) stopSpeech();
+  if (wasPlaying) return;
+  previewingKey.value = voice.key;
+  handlePreviewVoice(voice, () => { if (mounted) previewingKey.value = ""; });
+}
 
 function handlePreview() {
-  if (isPlaying.value) { stopSpeech(); isPlaying.value = false; return; }
   const voice = state.voices.find(v => v.key === state.selectedVoiceKey);
-  if (!voice) return;
-  isPlaying.value = true;
-  handlePreviewVoice(voice, () => { if (mounted) isPlaying.value = false; });
+  if (voice) previewVoice(voice);
 }
 
-function handleSave() {
-  if (state.selectedVoiceKey) void handleSavePreferredVoice(state.selectedVoiceKey);
+async function handleSave() {
+  const key = state.selectedVoiceKey;
+  if (!key) return;
+  const selection = ++selectionVersion;
+  const saved = await handleSavePreferredVoice(key);
+  if (!mounted || selection !== selectionVersion) return;
+  if (saved) legacyPreference.value = "";
+  else await loadSharedVoices();
 }
 
 function selectVoice(key: string) {
   setSelectedVoiceKey(key);
-  void handleSavePreferredVoice(key);
+  void handleSave();
 }
 
-function selectAndPreviewVoice(voice: SpeechSynthesisVoice) {
-  selectVoice(voice.voiceURI);
-  previewBrowserVoice(voice);
+function selectAndPreviewVoice(voice: VoiceViewModel) {
+  if (selectedVoiceKey.value !== voice.key) selectVoice(voice.key);
+  previewVoice(voice);
 }
 
-// Preview buttons never change or save the chosen voice.
-function previewBrowserVoice(voice: SpeechSynthesisVoice) {
-  void speakPreferred(t("voiceSettings.previewSample"), {
-    voiceKey: voice.voiceURI,
-    lang: voice.lang,
-    rate: 0.9,
-  });
-}
 </script>
 
 <style scoped>
@@ -745,6 +651,10 @@ function previewBrowserVoice(voice: SpeechSynthesisVoice) {
 
 .dropdown-option {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: start;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
@@ -924,16 +834,40 @@ function previewBrowserVoice(voice: SpeechSynthesisVoice) {
 /* Voices Grid */
 .voices-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 12px;
-  max-height: 400px;
+  max-height: min(24rem, 55vh);
+  max-height: min(24rem, 55dvh);
   overflow-y: auto;
-  padding-right: 8px;
+  overflow-x: hidden;
+  align-content: start;
+  scrollbar-gutter: stable;
+  padding: 2px 6px 2px 2px;
 }
 
 
 
 
+
+.accent-filters {
+  @apply mb-4 flex flex-wrap gap-2;
+}
+
+.accent-filter {
+  @apply rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-black/75
+    transition-colors hover:bg-black/5 dark:border-white/20 dark:text-white/90 dark:hover:bg-white/10;
+}
+
+.accent-filter[aria-pressed="true"] {
+  @apply border-primary-300 bg-primary-50 text-primary-900 dark:border-primary-600 dark:bg-primary-500/20 dark:text-primary-200;
+}
+
+.accent-filter:focus-visible,
+.voice-info:focus-visible,
+.voice-preview-btn:focus-visible,
+.dropdown-option:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-primary-500;
+}
 
 /* Voice Card */
 .voice-card {
@@ -962,6 +896,12 @@ function previewBrowserVoice(voice: SpeechSynthesisVoice) {
 .voice-info {
   flex: 1;
   min-width: 0;
+  text-align: left;
+  border-radius: 0.5rem;
+}
+
+.voice-info .voice-name {
+  display: block;
 }
 
 .voice-name {
@@ -976,7 +916,8 @@ function previewBrowserVoice(voice: SpeechSynthesisVoice) {
 .voice-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin-top: 4px;
 }
 
@@ -994,9 +935,12 @@ function previewBrowserVoice(voice: SpeechSynthesisVoice) {
   border-radius: 4px;
 }
 
-.voice-type.local {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+.voice-type.neural {
+  @apply bg-primary-50 text-primary-800 dark:bg-primary-500/20 dark:text-primary-200;
+}
+
+.voice-preview-btn.is-playing {
+  @apply bg-primary-700 text-white;
 }
 
 .voice-type.remote {

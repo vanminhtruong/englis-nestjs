@@ -370,9 +370,9 @@
         aria-live="polite"
         class="mx-auto max-w-2xl rounded-[28px] border border-gray-200 bg-white p-6 sm:p-12 text-center dark:border-white/10 dark:bg-black"
       >
-        <div
+        <SeasonalSpinner
           class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-primary-100 border-t-primary-500 dark:border-white/10 dark:border-t-primary-400"
-        ></div>
+        />
         <p class="mt-5 font-medium text-gray-600 dark:text-gray-300">{{ t("srs.loading") }}</p>
       </section>
 
@@ -694,14 +694,15 @@
 </template>
 
 <script setup lang="ts">
+import SeasonalSpinner from '../../components/common/SeasonalSpinner.vue';
 import VocabularySynonymReview from "@/components/common/VocabularySynonymReview.vue";
 import PartOfSpeechLabel from "@/components/common/PartOfSpeechLabel.vue";
 import { resolveAssetUrl } from "@/utils/assetUrl";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import apiService from "../../services/api.service";
 import { useI18n } from "vue-i18n";
-import { speakPreferred, stopSpeech } from "../../composables/usePreferredVoice";
+import { speakPreferred, stopSpeech, prepareSpeech } from "../../composables/usePreferredVoice";
 import { useSrs } from "./composables/useSrs";
 import SrsActivity from "./SrsActivity.vue";
 import SrsSessionSizeSelect from "./SrsSessionSizeSelect.vue";
@@ -784,6 +785,7 @@ const {
   rate,
   leave,
 } = useSrs(selectedTabId);
+watch(() => phase.value === "review" ? currentCard.value?.word : undefined, word => { if (word) prepareSpeech(word, { rate: 0.85 }); });
 const sessionSize = ref(20);
 const shouldPracticeScheduled = computed(
   () => !!overview.value?.totalWords && !overview.value?.availableWords,

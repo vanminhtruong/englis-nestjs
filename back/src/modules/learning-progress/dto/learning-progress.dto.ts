@@ -34,6 +34,7 @@ export interface PracticeStats {
     multipleChoiceCount: number;
     typingCount: number;
     listeningCount: number;
+    pronunciationCount: number;
     snakeCount: number;
     correctAnswers: number;
     wrongAnswers: number;

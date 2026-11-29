@@ -15,6 +15,7 @@ export type PracticeMode =
   | "multiple_choice"
   | "typing"
   | "listening"
+  | "pronunciation"
   | "image_guess"
   | "ball_shooting"
   | "snake";

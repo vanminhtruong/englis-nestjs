@@ -102,6 +102,14 @@
         }}</span>
       </div>
 
+      <div class="practice-type-card">
+        <div class="practice-icon bg-gradient-to-br from-primary-600 to-secondary-600">
+          <span aria-hidden="true" class="text-xl">🎙️</span>
+        </div>
+        <span class="practice-count">{{ practiceStats.pronunciationCount ?? 0 }}</span>
+        <span class="practice-label">{{ t("practice.pronunciationTraining") }}</span>
+      </div>
+
       <!-- Snake Game -->
       <div class="practice-type-card">
         <div

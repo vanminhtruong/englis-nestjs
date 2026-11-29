@@ -30,11 +30,9 @@
 
     <!-- Scroll Progress Bar -->
     <div class="w-full h-0.5 bg-transparent" style="contain: layout paint">
-      <div
-        class="seasonal-progress h-full bg-gradient-to-r from-primary-500 to-secondary-500"
-        ref="progressBar"
-        aria-hidden="true"
-      />
+      <div ref="progressBar" class="seasonal-progress-window h-full" aria-hidden="true">
+        <div class="seasonal-progress h-full bg-gradient-to-r from-primary-500 to-secondary-500" />
+      </div>
     </div>
 
     <SeasonalHangingOrnaments v-if="seasonalEventId" :event-id="seasonalEventId" />
@@ -369,11 +367,17 @@ export default {
   transition: transform 150ms ease-out;
 }
 
-/* Reveal the stripes at their original width so their pattern doesn't stretch. */
+/* Slide the clip window and counter-slide the texture by the same distance.
+   This keeps the stripes stationary at their original size with no animated clip path. */
+[data-seasonal-event="christmas"] .seasonal-progress-window {
+  --christmas-progress-offset: calc((1 - var(--scroll-progress, 0)) * 100%);
+  overflow: hidden;
+  transform: translateX(calc(-1 * var(--christmas-progress-offset)));
+  transition: transform 150ms ease-out;
+}
+
 [data-seasonal-event="christmas"] .seasonal-progress {
-  transform: none;
-  clip-path: inset(0 calc((1 - var(--scroll-progress, 0)) * 100%) 0 0);
-  transition-property: clip-path;
+  transform: translateX(var(--christmas-progress-offset));
 }
 
 @supports (animation-timeline: scroll(root block)) {
@@ -383,9 +387,14 @@ export default {
     animation-timeline: scroll(root block);
   }
 
-  [data-seasonal-event="christmas"] .seasonal-progress {
+  [data-seasonal-event="christmas"] .seasonal-progress-window {
     transition: none;
-    animation-name: header-progress-reveal;
+    animation: christmas-progress-window auto linear both;
+    animation-timeline: scroll(root block);
+  }
+
+  [data-seasonal-event="christmas"] .seasonal-progress {
+    animation-name: christmas-progress-counter-slide;
   }
 }
 
@@ -394,8 +403,13 @@ export default {
   to { transform: scaleX(1); }
 }
 
-@keyframes header-progress-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+@keyframes christmas-progress-window {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0%); }
+}
+
+@keyframes christmas-progress-counter-slide {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0%); }
 }
 </style>

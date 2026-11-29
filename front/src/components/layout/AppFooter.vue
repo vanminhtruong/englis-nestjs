@@ -8,7 +8,7 @@
       :class="{ 'footer-layout--seasonal': $slots['seasonal-decoration'] }"
     >
       <!-- Brand Section -->
-      <div
+      <div v-scroll-reveal.surface
         class="footer-feature min-w-0 lg:col-span-2"
         :class="{ 'footer-feature--seasonal': $slots['seasonal-decoration'] }"
       >

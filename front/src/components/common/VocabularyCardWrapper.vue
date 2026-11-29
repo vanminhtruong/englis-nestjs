@@ -1,5 +1,5 @@
 <template>
-  <div v-scroll-reveal.paint
+  <div ref="card" v-scroll-reveal.paint.list
     data-seasonal-card
     class="rounded-2xl border p-6 transition-all duration-500 relative hover:shadow-xl group"
     :class="[
@@ -15,7 +15,7 @@
       class="vocabulary-card-background absolute inset-0 rounded-2xl overflow-hidden z-0 pointer-events-none"
     >
       <!-- Animated Background -->
-      <FlowerGrowAnimation v-if="hasAnimatedBg" />
+      <FlowerGrowAnimation v-if="hasAnimatedBg && flowerReady" />
 
       <!-- Static Background Overlay -->
       <div
@@ -33,10 +33,10 @@
     <!-- Background Picker Button -->
     <button
       @click.stop="togglePicker"
-      class="absolute top-3 right-3 z-20 p-2 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100"
+      class="absolute top-3 right-3 z-20 p-2 rounded-xl transition-[opacity,background-color] duration-300 opacity-0 group-hover:opacity-100"
       :class="
         hasBackground || hasAnimatedBg
-          ? 'bg-white/20 hover:bg-white/30 backdrop-blur-sm'
+          ? 'bg-white/20 hover:bg-white/30 group-hover:backdrop-blur-sm'
           : 'bg-black/5 dark:bg-white/10 hover:bg-primary-500/20'
       "
       :title="hasBackground || hasAnimatedBg ? 'Đổi nền' : 'Chọn nền'"
@@ -296,6 +296,7 @@
 <script setup lang="ts">
 import { resolveAssetUrl } from "@/utils/assetUrl";
 import { ref, computed, defineAsyncComponent, watch } from "vue";
+import { joinVocabularyBatch } from "@/directives/vocabularyBatch";
 import api from "../../services/api.service";
 import CustomBackgroundsTab from "./CustomBackgroundsTab.vue";
 
@@ -359,6 +360,22 @@ watch(
 // Computed values
 const hasBackground = computed(() => !!currentBackgroundUrl.value);
 const hasAnimatedBg = computed(() => !!currentAnimatedBg.value);
+const card = ref<HTMLElement | null>(null);
+const flowerReady = ref(false);
+
+// The canvas and flower scene are expensive to create. Prepare them as their
+// group approaches, then keep the instance so its paused animation can resume.
+watch([card, hasAnimatedBg], ([el, animated], _previous, onCleanup) => {
+  if (!el || !animated) {
+    flowerReady.value = false;
+    return;
+  }
+  const leave = joinVocabularyBatch(el, mode => {
+    if (mode !== "far") flowerReady.value = true;
+  });
+  if (leave) onCleanup(leave);
+  else flowerReady.value = true;
+}, { flush: "post" });
 
 const backgroundStyle = computed(() => {
   if (!currentBackgroundUrl.value) return {};

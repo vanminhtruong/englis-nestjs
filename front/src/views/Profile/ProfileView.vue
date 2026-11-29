@@ -31,18 +31,7 @@
         leave-to-class="opacity-0 translate-y-4"
         mode="out-in"
       >
-        <div v-if="loading" class="flex items-center justify-center py-12 sm:py-24">
-          <div class="relative">
-            <div
-              class="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"
-            ></div>
-            <div
-              class="absolute inset-0 flex items-center justify-center font-bold text-xs text-primary-600"
-            >
-              ...
-            </div>
-          </div>
-        </div>
+        <AppLoading v-if="loading" />
 
         <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:items-stretch">
           <!-- Left Column: Avatar & Stats -->
@@ -81,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import AppLoading from '../../components/AppLoading.vue';
 import { defineAsyncComponent, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ProfileSeasonalThemes from "./component/ProfileSeasonalThemes.vue";

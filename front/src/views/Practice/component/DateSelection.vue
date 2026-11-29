@@ -35,9 +35,9 @@
     </div>
 
     <div v-if="loadingDates" class="text-center py-12">
-      <div
+      <SeasonalSpinner
         class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"
-      ></div>
+      />
       <p class="mt-4 text-black/60 dark:text-white/60">
         {{ t("practice.loadingDates") || "Loading available dates..." }}
       </p>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import SeasonalSpinner from '../../../components/common/SeasonalSpinner.vue';
 import { useI18n } from "vue-i18n";
 import TabIcon from "../../../components/common/TabIcon.vue";
 

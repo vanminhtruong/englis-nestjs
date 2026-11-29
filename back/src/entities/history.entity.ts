@@ -18,6 +18,7 @@ export enum HistoryAction {
   PRACTICE_MULTIPLE_CHOICE = 'practice_multiple_choice',
   PRACTICE_TYPING = 'practice_typing',
   PRACTICE_LISTENING = 'practice_listening',
+  PRACTICE_PRONUNCIATION = 'practice_pronunciation',
   PRACTICE_BALL_SHOOTING = 'practice_ball_shooting',
   PRACTICE_SNAKE = 'practice_snake',
 }

@@ -14,7 +14,7 @@
       </div>
 
       <Transition
-        enter-active-class="transition duration-500 ease-out"
+        enter-active-class="favorites-state-enter transition duration-500 ease-out"
         enter-from-class="opacity-0 translate-y-4"
         enter-to-class="opacity-100 translate-y-0"
         leave-active-class="transition duration-300 ease-in"
@@ -43,9 +43,9 @@
       </div>
 
       <!-- Favorites Grid -->
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+      <VocabularyCollection v-else dense class="favorites-grid" :items="favorites" layout="grid" v-slot="{ items }">
         <VocabularyCardWrapper
-          v-for="vocab in favorites"
+          v-for="vocab in items"
           :key="vocab.id"
           :item-id="`fav-${vocab.id}`"
           :vocab-id="vocab.id"
@@ -80,6 +80,7 @@
                       : resolveAssetUrl(vocab.image)
                   "
                   :alt="vocab.word"
+                  loading="lazy"
                   decoding="async"
                   class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
@@ -97,6 +98,7 @@
                   v-if="getVideoThumbnail(vocab.video)"
                   :src="getVideoThumbnail(vocab.video)"
                   :alt="vocab.word"
+                  loading="lazy"
                   decoding="async"
                   class="w-full h-full object-cover"
                 />
@@ -230,7 +232,7 @@
             </div>
           </template>
         </VocabularyCardWrapper>
-      </div>
+      </VocabularyCollection>
       </Transition>
       <Pagination
         v-if="hasFavorites && pageCount > 1"
@@ -239,6 +241,7 @@
         @update:page="handlePageChange"
       />
       <VocabularyDetailModal
+        v-if="showDetailModal"
         :show="showDetailModal"
         :vocabulary="selectedVocabulary"
         @close="closeDetailModal"
@@ -262,6 +265,9 @@
 </template>
 
 <script setup lang="ts">
+import Pagination from "@/components/Pagination.vue";
+import VocabularyCardWrapper from "@/components/common/VocabularyCardWrapper.vue";
+import VocabularyCollection from '@/components/common/VocabularyCollection.vue'
 import { displayedMeaning } from '@/views/Vocabulary/utils/synonyms';
 import VocabularyWordSwitcher from "@/components/common/VocabularyWordSwitcher.vue";
 import VocabularyMediaPlaceholder from "@/views/Vocabulary/component/VocabularyMediaPlaceholder.vue";
@@ -294,15 +300,11 @@ const VocabularyImageViewer = defineAsyncComponent(
 const VideoZoomModal = defineAsyncComponent(
   () => import("../../components/common/VideoZoomModal.vue") as any
 );
-const Pagination = defineAsyncComponent(
-  () => import("../../components/Pagination.vue") as any
-);
+
 const AppLoading = defineAsyncComponent(
   () => import("../../components/common/AppLoading.vue") as any
 );
-const VocabularyCardWrapper = defineAsyncComponent(
-  () => import("../../components/common/VocabularyCardWrapper.vue") as any
-);
+
 
 const showDetailModal = ref(false);
 const selectedVocabulary = ref(null);
@@ -405,5 +407,24 @@ function handlePageChange(p: number) {
 .favorites-card,
 .favorites-card :is(button, [class*='transition-all']) {
   transition-property: opacity, transform, translate, scale, rotate;
+}
+</style>
+
+<style>
+@media screen and (min-width: 1024px) {
+  /* Each card has its own staggered entrance. Moving the parent too makes
+     the whole grid a second animated surface when a page of favorites loads. */
+  [data-seasonal-event='christmas'] .favorites-grid.favorites-state-enter {
+    transition: none;
+    opacity: 1;
+    transform: none;
+    translate: none;
+  }
+
+  /* The six favorites share a scroll layer. Release it for open pickers
+     and when the existing batch observer parks the grid offscreen. */
+  [data-seasonal-event='christmas'] .favorites-grid > [data-vocabulary-batch]:not([data-vocab-far], :focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+    will-change: opacity;
+  }
 }
 </style>
