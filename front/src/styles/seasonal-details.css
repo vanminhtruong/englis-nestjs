@@ -44,11 +44,10 @@
   pointer-events: none;
   z-index: 51;
 }
-/* Each rail is independently anchored to the browser's native fixed viewport.
-   Only the artwork inside the rail is rotated; no rotated viewport-sized
-   box or JS-measured height can move the lower edge during mobile scrolling. */
+/* All four rails share the same fixed frame's containing block. On mobile,
+   independently fixed rails can track browser-toolbar resizing differently. */
 .seasonal-frame-edge {
-  position: fixed;
+  position: absolute;
   pointer-events: none;
   overflow: hidden;
   background-color: transparent;
@@ -79,14 +78,16 @@
   width: var(--frame-side);
   --rail-depth: var(--frame-side);
   z-index: 1;
-  container-type: size;
 }
 .seasonal-frame-left { left: 0; }
 .seasonal-frame-right { right: 0; }
 .seasonal-frame-left::before, .seasonal-frame-right::before {
-  width: 100vh;
-  width: 100dvh;
-  width: 100cqh;
+  /* The horizontal art rotates into a vertical repeat. Give it more than
+     the largest viewport height so expanding/collapsing Chrome's mobile
+     toolbar cannot expose an unpainted section at the lower edge. The rail
+     itself clips the surplus without changing the artwork or tile scale. */
+  width: 150vh;
+  width: 150lvh;
   height: var(--frame-side);
   transform-origin: top left;
 }
