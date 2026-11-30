@@ -376,14 +376,40 @@ try {
               const headBox=headerInner.getBoundingClientRect();
               const brandBox=logos[0]?.getBoundingClientRect();
               const headerSafe=headBox.top>=edgeRects[0].bottom-.5&&headBox.left>=edgeRects[3].right-.5&&headBox.right<=edgeRects[1].left+.5&&brandBox.top>=edgeRects[0].bottom+6;
+              // Regression: the bottom garland must stay below BackToTop while scrolling.
+              // Run this at several viewport heights to cover mobile toolbar sizes.
+              let framePinnedOnScroll=true;
+              const maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+              for(const y of (document.body.dataset.seasonalEvent==='christmas' ? [0,Math.min(150,maxScroll),Math.min(500,maxScroll),maxScroll] : [])) {
+                window.scrollTo({top:y,behavior:'instant'});
+                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                const bottomRail=document.querySelector('.seasonal-frame-bottom');
+                const railRect=bottomRail?.getBoundingClientRect();
+                const leftRect=document.querySelector('.seasonal-frame-left')?.getBoundingClientRect();
+                const rightRect=document.querySelector('.seasonal-frame-right')?.getBoundingClientRect();
+                const backButton=document.querySelector('#app-floating-actions .app-floating-action--right');
+                const buttonRect=backButton?.getBoundingClientRect();
+                if(!bottomRail||getComputedStyle(bottomRail).position!=='fixed'||
+                   !near(railRect.bottom,innerHeight)||!near(leftRect.bottom,innerHeight)||
+                   !near(rightRect.bottom,innerHeight)||
+                   (buttonRect&&buttonRect.bottom>railRect.top+1)) framePinnedOnScroll=false;
+              }
+              if(document.body.dataset.seasonalEvent==='christmas') {
+                window.scrollTo({top:0,behavior:'instant'});
+                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+              }
               footer.scrollIntoView({block:'end',behavior:'instant'});
               await wait(()=>Math.abs(footer.getBoundingClientRect().bottom-innerHeight)<2);
+              await wait(()=>{
+                const b=footer.querySelector('.seasonal-footer-bottom')?.getBoundingClientRect();
+                return !!b&&footer.getBoundingClientRect().bottom-b.bottom>=edgeRects[2].height-.5;
+              });
               const bottom=footer.querySelector('.seasonal-footer-bottom')?.getBoundingClientRect();
               const footRect=footer.getBoundingClientRect();
               const footerSafe=!!bottom&&footRect.bottom-bottom.bottom>=edgeRects[2].height-.5&&bottom.left>=edgeRects[3].right-.5&&bottom.right<=edgeRects[1].left+.5;
               const footDebug=footerSafe?undefined:{bottom:bottom?.toJSON(),footer:footRect.toJSON(),edge:edgeRects[2].toJSON(),padding:getComputedStyle(footer).padding};
               const logoOk=logos.length===2&&logos.every(e=>getComputedStyle(e).boxShadow==='none'&&getComputedStyle(e).textDecorationLine==='none')&&logos[0].querySelector('svg path')?.getAttribute('d')===logos[1].querySelector('svg path')?.getAttribute('d');
-              results.push({frameOk,flush,artworkOnly,headerSafe,footerSafe,footDebug,logoOk,id:document.body.dataset.seasonalEvent,footerBg:footer&&getComputedStyle(footer).backgroundColor,original:!!orig?.naturalWidth&&orig.src.includes('.webp'),supplement:!!scene?.naturalWidth&&!!footerArt?.naturalWidth,particles:particles.length,overflow:document.documentElement.scrollWidth>innerWidth+2});
+              results.push({frameOk,flush,artworkOnly,headerSafe,footerSafe,framePinnedOnScroll,footDebug,logoOk,id:document.body.dataset.seasonalEvent,footerBg:footer&&getComputedStyle(footer).backgroundColor,original:!!orig?.naturalWidth&&orig.src.includes('.webp'),supplement:!!scene?.naturalWidth&&!!footerArt?.naturalWidth,particles:particles.length,overflow:document.documentElement.scrollWidth>innerWidth+2});
             }
             // Real SPA navigation keeps the active preview and exercises vocabulary tabs.
             const vocabLink=document.querySelector('.seasonal-header a[href="/vocabulary"], .seasonal-footer a[href="/vocabulary"]');
@@ -405,7 +431,7 @@ try {
             return {ready:true,tabsOutside,cleared:!document.body.dataset.seasonalEvent&&!document.querySelector('.seasonal-frame'),results};
           })()`,120000);
           const expectedBg=theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)';
-          const activated=checks?.ready===true && checks.tabsOutside===true && checks.cleared===true && new Set(checks.results.map(r=>r.id)).size===11 && checks.results.every(r=>r.footerBg===expectedBg && r.original && r.supplement && r.particles>0 && r.frameOk && r.flush && r.artworkOnly && r.headerSafe && r.footerSafe && r.logoOk && !r.overflow);
+          const activated=checks?.ready===true && checks.tabsOutside===true && checks.cleared===true && new Set(checks.results.map(r=>r.id)).size===11 && checks.results.every(r=>r.footerBg===expectedBg && r.original && r.supplement && r.particles>0 && r.frameOk && r.flush && r.artworkOnly && r.headerSafe && r.footerSafe && r.framePinnedOnScroll && r.logoOk && !r.overflow);
           scenarioResults.push({theme,width,route,scenario:'seasonal-all-previews',activated,visiblePanel:activated,...checks});
           console.log('SEASONAL '+theme+' '+width+' '+JSON.stringify({activated,...checks}));
           continue;

@@ -44,10 +44,11 @@
   pointer-events: none;
   z-index: 51;
 }
-/* All four rails share the same fixed frame's containing block. On mobile,
-   independently fixed rails can track browser-toolbar resizing differently. */
+/* Anchor the rails to the native viewport, like BackToTop's fixed button.
+   A bottom-anchored absolute rail inside another fixed box can lag behind
+   Chrome Android's collapsing/expanding browser UI while scrolling. */
 .seasonal-frame-edge {
-  position: absolute;
+  position: fixed;
   pointer-events: none;
   overflow: hidden;
   background-color: transparent;
