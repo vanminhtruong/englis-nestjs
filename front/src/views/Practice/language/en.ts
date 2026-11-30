@@ -16,6 +16,8 @@ export default {
   setupLessTabs: "Collapse",
   setupTabCount: "{count} words in this tab",
   setupEmptyTab: "There are no words in this tab yet. Choose another tab or add words.",
+  setupNoImages: "The selected vocabulary has no images. Add images or choose another tab to use Image Guess.",
+  setupNoImagesDate: "There are no words with images for this date in your selected tab.",
   setupFooterHint: "Every practice mode uses the vocabulary tab you select.",
   setupChooseDate: "Continue to choose a date",
   setupStartError: "Unable to load practice data. Please try again.",

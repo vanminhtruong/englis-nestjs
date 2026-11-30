@@ -32,14 +32,30 @@ export function usePracticeHandle(
 ) {
   const { locale, t } = useI18n();
   const practiceError = ref("");
+  let startRequestId = 0;
+  let dateRequestId = 0;
+
+  function cancelPendingStart() {
+    startRequestId++;
+    practiceError.value = "";
+    if (loadingPracticeData) loadingPracticeData.value = false;
+  }
+
+  function cancelPendingPractice() {
+    cancelPendingStart();
+    dateRequestId++;
+    if (loadingDates) loadingDates.value = false;
+  }
 
   async function handleStartPractice(mode: PracticeMode, tabId?: string | null): Promise<boolean> {
     if (!loadingPracticeData || loadingPracticeData.value) return false;
 
     practiceError.value = "";
     loadingPracticeData.value = true;
+    const requestId = ++startRequestId;
     try {
-      const result = await practiceService.getVocabulariesForPractice(10, tabId);
+      const result = await practiceService.getVocabulariesForPractice(10, tabId, mode);
+      if (requestId !== startRequestId) return false;
       if (result.success && result.data?.length) {
         const questions: PracticeQuestion[] = result.data.map((v: any) => ({
           vocabularyId: v.id,
@@ -55,14 +71,16 @@ export function usePracticeHandle(
         return true;
       }
       practiceError.value = t(
-        result.success ? "practice.setupEmptyTab" : "practice.setupStartError",
+        result.success
+          ? mode === "image_guess" ? "practice.setupNoImages" : "practice.setupEmptyTab"
+          : "practice.setupStartError",
       );
       return false;
     } catch {
-      practiceError.value = t("practice.setupStartError");
+      if (requestId === startRequestId) practiceError.value = t("practice.setupStartError");
       return false;
     } finally {
-      loadingPracticeData.value = false;
+      if (requestId === startRequestId) loadingPracticeData.value = false;
     }
   }
 
@@ -160,9 +178,12 @@ export function usePracticeHandle(
   async function loadAvailableDates(tabId?: string | null) {
     if (!loadingDates || !availableDates) return;
 
+    const requestId = ++dateRequestId;
     loadingDates.value = true;
+    availableDates.value = [];
     try {
       const result = await practiceService.getAvailableDates(tabId);
+      if (requestId !== dateRequestId) return;
       if (result.success && result.data) {
         const localeMap: Record<string, string> = {
           en: "en-US",
@@ -187,10 +208,11 @@ export function usePracticeHandle(
         availableDates.value = [];
       }
     } catch (error) {
+      if (requestId !== dateRequestId) return;
       console.error("Error loading available dates:", error);
       availableDates.value = [];
     } finally {
-      loadingDates.value = false;
+      if (requestId === dateRequestId) loadingDates.value = false;
     }
   }
 
@@ -204,8 +226,10 @@ export function usePracticeHandle(
     practiceError.value = "";
     console.log("Starting practice by date:", date, "mode:", mode);
     loadingPracticeData.value = true;
+    const requestId = ++startRequestId;
     try {
-      const result = await practiceService.getVocabulariesByDate(date, 10, tabId);
+      const result = await practiceService.getVocabulariesByDate(date, 10, tabId, mode);
+      if (requestId !== startRequestId) return false;
       console.log("Vocabulary by date API result:", result);
 
       if (result.success && result.data && result.data.length > 0) {
@@ -224,14 +248,16 @@ export function usePracticeHandle(
         return true;
       }
       practiceError.value = t(
-        result.success ? "practice.setupEmptyDate" : "practice.setupStartError",
+        result.success
+          ? mode === "image_guess" ? "practice.setupNoImagesDate" : "practice.setupEmptyDate"
+          : "practice.setupStartError",
       );
       return false;
     } catch {
-      practiceError.value = t("practice.setupStartError");
+      if (requestId === startRequestId) practiceError.value = t("practice.setupStartError");
       return false;
     } finally {
-      loadingPracticeData.value = false;
+      if (requestId === startRequestId) loadingPracticeData.value = false;
     }
   }
 
@@ -377,7 +403,8 @@ export function usePracticeHandle(
   }
 
   function startPracticeSession() {
-    if (!showPractice) return;
+    // Dedicated game and pronunciation components manage their own session timing.
+    if (!showPractice || ["ball_shooting", "snake", "pronunciation"].includes(session.mode)) return;
     showPractice.value = true;
     showAnswer.value = false;
     userAnswer.value = "";
@@ -408,6 +435,7 @@ export function usePracticeHandle(
   }
 
   function backToModeSelection() {
+    cancelPendingPractice();
     resetSession();
     if (showDateSelection) {
       showDateSelection.value = false;
@@ -419,11 +447,12 @@ export function usePracticeHandle(
 
   function selectDate(date: string) {
     if (!selectedDate) return;
+    cancelPendingStart();
     selectedDate.value = date;
   }
 
   async function startPracticeByDate(
-    mode: "flashcard" | "typing" | "image_guess",
+    mode: PracticeMode,
     tabId?: string | null,
   ) {
     if (selectedDate?.value) {
@@ -492,6 +521,7 @@ export function usePracticeHandle(
 
   return {
     practiceError,
+    cancelPendingPractice,
     handleStartPractice,
     handleSubmitAnswer,
     handleFlashcardAnswer,

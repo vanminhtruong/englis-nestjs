@@ -6,6 +6,7 @@ import { User } from '../../../entities/user.entity';
 import { Category } from '../../../entities/category.entity';
 import { CategoryDateTopic } from '../../../entities/category-date-topic.entity';
 import { VocabularyRepository } from './vocabulary.repository';
+import { PracticeType } from '../../../entities/practice-history.entity';
 
 describe('Practice vocabulary tab scope (SQLite)', () => {
   let db: DataSource;
@@ -171,5 +172,133 @@ describe('Practice vocabulary tab scope (SQLite)', () => {
     expect(
       await repository.findByLearningDate(userA.id, 'missing-tab'),
     ).toEqual([]);
+  });
+});
+
+describe('Image-guess vocabulary eligibility (SQLite)', () => {
+  let db: DataSource;
+  let repository: VocabularyRepository;
+  let owner: User;
+  let other: User;
+  let mixedTab: VocabularyTab;
+  let noImagesTab: VocabularyTab;
+  let foreignTab: VocabularyTab;
+  let illustrated: Vocabulary;
+  let outsideTab: Vocabulary;
+  let withoutImages: Vocabulary[];
+
+  beforeAll(async () => {
+    db = new DataSource({
+      type: 'better-sqlite3',
+      database: ':memory:',
+      entities: [join(__dirname, '../../../entities/*.entity.ts')],
+      synchronize: true,
+      logging: false,
+    });
+    await db.initialize();
+    repository = new VocabularyRepository(
+      db.getRepository(Vocabulary),
+      db.getRepository(Category),
+      db.getRepository(CategoryDateTopic),
+    );
+    const users = db.getRepository(User);
+    owner = await users.save(users.create({ fullName: 'Image practice learner' }));
+    other = await users.save(users.create({ fullName: 'Other image learner' }));
+    const words = db.getRepository(Vocabulary);
+    const saveWord = (userId: string, word: string, image: string | undefined, date: string) =>
+      words.save(words.create({
+        userId,
+        word,
+        meaning: word + ' meaning',
+        pronunciation: '/test/',
+        image,
+        createdAt: new Date(date),
+      }));
+
+    withoutImages = [];
+    for (const [index, image] of [undefined, '', '   ', ' \t\r\n '].entries()) {
+      withoutImages.push(await saveWord(
+        owner.id, 'no-image-' + index, image, '2026-11-01T08:00:00.000Z',
+      ));
+    }
+    illustrated = await saveWord(
+      owner.id, 'illustrated', '/uploads/illustrated.png', '2026-11-02T08:00:00.000Z',
+    );
+    outsideTab = await saveWord(
+      owner.id, 'outside-tab', '/uploads/outside.png', '2026-11-03T08:00:00.000Z',
+    );
+    const foreignWord = await saveWord(
+      other.id, 'foreign-image', '/uploads/foreign.png', '2026-11-01T08:00:00.000Z',
+    );
+    const tabs = db.getRepository(VocabularyTab);
+    mixedTab = await tabs.save(tabs.create({
+      userId: owner.id, name: 'Mixed image tab',
+      vocabularies: [...withoutImages, illustrated, foreignWord],
+    }));
+    noImagesTab = await tabs.save(tabs.create({
+      userId: owner.id, name: 'No owned images',
+      vocabularies: [...withoutImages, foreignWord],
+    }));
+    foreignTab = await tabs.save(tabs.create({
+      userId: other.id, name: 'Foreign tab', vocabularies: [illustrated, foreignWord],
+    }));
+  });
+
+  afterAll(async () => {
+    if (db?.isInitialized) await db.destroy();
+  });
+
+  it('excludes null, empty and whitespace images before applying the question limit', async () => {
+    const results = await repository.findForPractice(
+      owner.id, 1, mixedTab.id, PracticeType.IMAGE_GUESS,
+    );
+    expect(results.map(word => word.id)).toEqual([illustrated.id]);
+    expect((await repository.findForPractice(
+      owner.id, 50, mixedTab.id, PracticeType.IMAGE_GUESS,
+    )).map(word => word.id)).toEqual([illustrated.id]);
+  });
+
+  it('keeps vocabulary without images available in other practice modes', async () => {
+    const expectedIds = [...withoutImages, illustrated].map(word => word.id).sort();
+    expect((await repository.findForPractice(owner.id, 50, mixedTab.id))
+      .map(word => word.id).sort()).toEqual(expectedIds);
+    expect((await repository.findForPractice(
+      owner.id, 50, mixedTab.id, PracticeType.FLASHCARD,
+    )).map(word => word.id).sort()).toEqual(expectedIds);
+  });
+
+  it('never borrows images from another tab or learner', async () => {
+    expect(await repository.findForPractice(
+      owner.id, 10, noImagesTab.id, PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
+    expect(await repository.findForPractice(
+      owner.id, 10, foreignTab.id, PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
+    expect(await repository.findForPractice(
+      owner.id, 10, 'missing-tab', PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
+    expect(await repository.findForPractice(
+      other.id, 10, mixedTab.id, PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
+    expect((await repository.findForPractice(
+      owner.id, 10, undefined, PracticeType.IMAGE_GUESS,
+    )).map(word => word.id).sort()).toEqual([illustrated.id, outsideTab.id].sort());
+  });
+
+  it('only groups eligible images for the selected tab in date-based image practice', async () => {
+    const groups = await repository.findByLearningDate(
+      owner.id, mixedTab.id, PracticeType.IMAGE_GUESS,
+    );
+    expect(groups).toHaveLength(1);
+    expect(groups[0].date).toBe('2026-11-02');
+    expect(groups[0].count).toBe(1);
+    expect(groups[0].vocabularies.map((word: Vocabulary) => word.id))
+      .toEqual([illustrated.id]);
+    expect(await repository.findByLearningDate(
+      owner.id, noImagesTab.id, PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
+    expect(await repository.findByLearningDate(
+      owner.id, foreignTab.id, PracticeType.IMAGE_GUESS,
+    )).toEqual([]);
   });
 });

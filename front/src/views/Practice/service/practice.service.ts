@@ -1,10 +1,14 @@
 import apiService from "../../../services/api.service";
 import { websocketService } from "../../../services/websocket.service";
-import type { DateOption } from "../interface/practice.interface";
+import type { DateOption, PracticeMode as PracticeModeKey } from "../interface/practice.interface";
+
+export function hasPracticeImage(vocabulary: { image?: unknown }): boolean {
+  return typeof vocabulary.image === "string" && vocabulary.image.trim().length > 0;
+}
 
 export interface PracticeMode {
   id: string;
-  key: string;
+  key: PracticeModeKey | "practice_by_date";
   name: string;
   description: string;
   icon: string;
@@ -14,10 +18,18 @@ export interface PracticeMode {
 }
 
 export class PracticeService {
-  async getVocabulariesForPractice(limit: number = 10, tabId?: string | null) {
+  async getVocabulariesForPractice(
+    limit: number = 10,
+    tabId?: string | null,
+    practiceType?: PracticeModeKey,
+    date?: string,
+  ) {
     try {
-      const response = await apiService.vocabulary.getForPractice(limit, tabId);
-      return { success: true, data: response.data };
+      const response = await apiService.vocabulary.getForPractice(limit, tabId, practiceType, date);
+      const data = practiceType === "image_guess"
+        ? response.data.filter(hasPracticeImage)
+        : response.data;
+      return { success: true, data };
     } catch (error: any) {
       return {
         success: false,
@@ -54,32 +66,10 @@ export class PracticeService {
     date: string,
     limit: number = 10,
     tabId?: string | null,
+    practiceType?: PracticeModeKey,
   ): Promise<{ success: boolean; data?: any[]; error?: string }> {
-    try {
-      const response = await apiService.vocabulary.getByLearningDate(tabId);
-      const dateGroup = response.data.find((item: any) => item.date === date);
-
-      if (!dateGroup) {
-        return { success: false, error: "No vocabularies found for this date" };
-      }
-
-      // Flatten vocabularies from all categories for this date
-      const vocabularies: any[] = [];
-      dateGroup.vocabularies?.forEach((vocab: any) => {
-        vocabularies.push(vocab);
-      });
-
-      // Shuffle and limit
-      const shuffled = vocabularies.sort(() => Math.random() - 0.5);
-      const limited = shuffled.slice(0, limit);
-
-      return { success: true, data: limited };
-    } catch (error: any) {
-      return {
-        success: false,
-        error: error.response?.data?.message || "Failed to load vocabularies by date",
-      };
-    }
+    // The server applies day, tab and mode filters before sampling the question limit.
+    return this.getVocabulariesForPractice(limit, tabId, practiceType, date);
   }
 
   // getPracticeModes() removed - practice modes are now hardcoded in usePracticeState.ts

@@ -15,6 +15,8 @@ export default {
   setupLessTabs: "접기",
   setupTabCount: "이 탭의 단어 {count}개",
   setupEmptyTab: "이 탭에는 아직 단어가 없습니다. 다른 탭을 선택하거나 단어를 추가하세요.",
+  setupNoImages: "선택한 어휘에 이미지가 없습니다. 이미지 퀴즈를 하려면 이미지를 추가하거나 다른 탭을 선택하세요.",
+  setupNoImagesDate: "선택한 탭의 해당 날짜에 이미지가 있는 단어가 없습니다.",
   setupFooterHint: "선택한 탭의 어휘로 연습합니다.",
   setupChooseDate: "날짜 선택하기",
   setupStartError: "연습 데이터를 불러오지 못했습니다. 다시 시도하세요.",

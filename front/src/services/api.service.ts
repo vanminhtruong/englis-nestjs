@@ -153,11 +153,20 @@ export default {
     togglePin: (id: string) => apiClient.patch(`/vocabulary/${id}/pin`),
     getFavorites: (params?: { page?: number; limit?: number }) =>
       apiClient.get("/vocabulary/favorites/list", { params }),
-    getForPractice: (limit: number = 10, tabId?: string | null) =>
-      apiClient.get("/vocabulary/practice", { params: { limit, tabId: tabId || undefined } }),
+    getForPractice: (
+      limit: number = 10,
+      tabId?: string | null,
+      practiceType?: string,
+      date?: string,
+    ) =>
+      apiClient.get("/vocabulary/practice", {
+        params: { limit, tabId: tabId || undefined, practiceType, date },
+      }),
     getByTags: (tags: string[]) => apiClient.get(`/vocabulary/tags?tags=${tags.join(",")}`),
-    getByLearningDate: (tabId?: string | null) =>
-      apiClient.get("/vocabulary/by-learning-date", { params: { tabId: tabId || undefined } }),
+    getByLearningDate: (tabId?: string | null, practiceType?: string) =>
+      apiClient.get("/vocabulary/by-learning-date", {
+        params: { tabId: tabId || undefined, practiceType },
+      }),
     moveByLearningDate: (data: { fromDate: string; toDate: string; categoryId: string }) =>
       apiClient.post("/vocabulary/move-by-date", data),
     updateCategoryTopic: (data: { date: string; topic: string; icon?: string; color?: string }) =>

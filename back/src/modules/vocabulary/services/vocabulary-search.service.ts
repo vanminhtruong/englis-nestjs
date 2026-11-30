@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { VocabularyRepository } from '../repositories/vocabulary.repository';
+import { PracticeType } from '../../../entities/practice-history.entity';
 
 @Injectable()
 export class VocabularySearchService {
@@ -9,11 +10,17 @@ export class VocabularySearchService {
     return this.vocabularyRepository.findByTags(userId, tags);
   }
 
-  async findForPractice(userId: string, limit: number = 10, tabId?: string) {
-    return this.vocabularyRepository.findForPractice(userId, limit, tabId);
+  async findForPractice(
+    userId: string,
+    limit: number = 10,
+    tabId?: string,
+    practiceType?: PracticeType,
+    date?: string,
+  ) {
+    return this.vocabularyRepository.findForPractice(userId, limit, tabId, practiceType, date);
   }
 
-  async findByLearningDate(userId: string, tabId?: string) {
-    return this.vocabularyRepository.findByLearningDate(userId, tabId);
+  async findByLearningDate(userId: string, tabId?: string, practiceType?: PracticeType) {
+    return this.vocabularyRepository.findByLearningDate(userId, tabId, practiceType);
   }
 }

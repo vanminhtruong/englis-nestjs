@@ -8,6 +8,7 @@ import { MoveVocabularyByDateDto } from '../dto/move-vocabulary-by-date.dto';
 
 import { PartOfSpeech } from '../../../entities/vocabulary.entity';
 import { CheckDuplicateDto } from '../dto/check-duplicate.dto';
+import { PracticeType } from '../../../entities/practice-history.entity';
 
 @Injectable()
 export class VocabularyService {
@@ -73,8 +74,14 @@ export class VocabularyService {
     return this.searchService.findByTags(userId, tags);
   }
 
-  async findForPractice(userId: string, limit: number = 10, tabId?: string) {
-    return this.searchService.findForPractice(userId, limit, tabId);
+  async findForPractice(
+    userId: string,
+    limit: number = 10,
+    tabId?: string,
+    practiceType?: PracticeType,
+    date?: string,
+  ) {
+    return this.searchService.findForPractice(userId, limit, tabId, practiceType, date);
   }
 
   async toggleFavorite(id: string, userId: string) {
@@ -93,8 +100,8 @@ export class VocabularyService {
     return this.vocabularyRepository.getFavoritesPaginated(userId, page, limit);
   }
 
-  async findByLearningDate(userId: string, tabId?: string) {
-    return this.searchService.findByLearningDate(userId, tabId);
+  async findByLearningDate(userId: string, tabId?: string, practiceType?: PracticeType) {
+    return this.searchService.findByLearningDate(userId, tabId, practiceType);
   }
 
   async moveByLearningDate(userId: string, dto: MoveVocabularyByDateDto) {

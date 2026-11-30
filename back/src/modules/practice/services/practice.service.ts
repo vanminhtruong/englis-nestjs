@@ -38,6 +38,10 @@ export class PracticeService {
       return write;
     }
 
+    if (submitDto.practiceType === PracticeType.IMAGE_GUESS) {
+      await this.assertImageGuessVocabulary(userId, submitDto.vocabularyId);
+    }
+
     const isTimeExceeded = Date.now() - submitDto.questionStartTime > 30_000;
     const finalIsCorrect = !isTimeExceeded && submitDto.isCorrect;
     const finalScore = isTimeExceeded ? 0 : submitDto.score;
@@ -106,6 +110,17 @@ export class PracticeService {
     return history;
   }
 
+  private async assertImageGuessVocabulary(userId: string, vocabularyId: string) {
+    if (typeof vocabularyId !== 'string' || !vocabularyId.trim()) {
+      throw new BadRequestException('Vocabulary ID is required for image guessing practice');
+    }
+    const vocabulary = await this.vocabularyRepository.findById(vocabularyId, userId);
+    if (!vocabulary) throw new NotFoundException('Vocabulary not found');
+    if (typeof vocabulary.image !== 'string' || !vocabulary.image.trim()) {
+      throw new BadRequestException('Image guessing practice requires a vocabulary image');
+    }
+  }
+
   private async submitPronunciation(userId: string, dto: SubmitPracticeDto) {
     const { attemptId, vocabularyId, userAnswer } = dto;
     const transcript = comparableSpeech(userAnswer);
@@ -153,6 +168,13 @@ export class PracticeService {
   async saveIncompletePractice(userId: string, dto: SaveIncompletePracticeDto) {
     if (dto.practiceType === PracticeType.PRONUNCIATION) {
       throw new BadRequestException('Pronunciation attempts are submitted individually');
+    }
+    if (dto.practiceType === PracticeType.IMAGE_GUESS) {
+      // Validate the whole batch before recording any history or changing mastery.
+      const vocabularyIds = new Set(dto.questions.map(question => question.vocabularyId));
+      for (const vocabularyId of vocabularyIds) {
+        await this.assertImageGuessVocabulary(userId, vocabularyId);
+      }
     }
     console.log('=== Saving Incomplete Practice ===');
     console.log('User ID:', userId);

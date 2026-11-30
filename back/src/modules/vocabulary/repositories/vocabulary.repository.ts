@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In, SelectQueryBuilder } from 'typeorm';
 import { Vocabulary, PartOfSpeech } from '../../../entities/vocabulary.entity';
 import { Category } from '../../../entities/category.entity';
 import { CategoryDateTopic } from '../../../entities/category-date-topic.entity';
@@ -13,6 +13,7 @@ import {
 import { normalizeSynonyms } from '../../../common/vocabulary-synonyms';
 import { cleanupUnusedUploads } from '../../../common/services/unused-upload';
 import { CheckDuplicateDto } from '../dto/check-duplicate.dto';
+import { PracticeType } from '../../../entities/practice-history.entity';
 
 @Injectable()
 export class VocabularyRepository {
@@ -296,10 +297,27 @@ export class VocabularyRepository {
     return query.getMany();
   }
 
+  private filterPracticeImages(
+    query: SelectQueryBuilder<Vocabulary>,
+    practiceType?: PracticeType,
+  ): void {
+    if (practiceType !== PracticeType.IMAGE_GUESS) return;
+
+    // Match String.trim() so blank image values cannot become practice questions.
+    query.andWhere("TRIM(vocabulary.image, :imageWhitespace) <> ''", {
+      imageWhitespace:
+        '\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680' +
+        '\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a' +
+        '\u2028\u2029\u202f\u205f\u3000\ufeff',
+    });
+  }
+
   async findForPractice(
     userId: string,
     limit: number = 10,
     tabId?: string,
+    practiceType?: PracticeType,
+    date?: string,
   ): Promise<Vocabulary[]> {
     const query = this.repository
       .createQueryBuilder('vocabulary')
@@ -314,10 +332,26 @@ export class VocabularyRepository {
       );
     }
 
+    this.filterPracticeImages(query, practiceType);
+
+    if (date !== undefined) {
+      const parsedDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? new Date(date + 'T00:00:00.000Z')
+        : null;
+      if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+        throw new BadRequestException('Practice date must be a valid calendar date in YYYY-MM-DD format');
+      }
+      // Use the same UTC date key as findByLearningDate, before sampling questions.
+      query.andWhere('DATE(vocabulary.createdAt) = :practiceDate', { practiceDate: date });
+      query.orderBy('RANDOM()');
+    } else {
+      query
+        .orderBy('vocabulary.nextReviewAt', 'ASC')
+        .addOrderBy('vocabulary.createdAt', 'ASC')
+        .addOrderBy('vocabulary.id', 'ASC');
+    }
+
     return query
-      .orderBy('vocabulary.nextReviewAt', 'ASC')
-      .addOrderBy('vocabulary.createdAt', 'ASC')
-      .addOrderBy('vocabulary.id', 'ASC')
       .take(
         Math.max(
           1,
@@ -407,7 +441,11 @@ export class VocabularyRepository {
     return { items, total };
   }
 
-  async findByLearningDate(userId: string, tabId?: string): Promise<any> {
+  async findByLearningDate(
+    userId: string,
+    tabId?: string,
+    practiceType?: PracticeType,
+  ): Promise<any> {
     const query = this.repository
       .createQueryBuilder('vocabulary')
       .leftJoinAndSelect('vocabulary.categories', 'categories')
@@ -420,6 +458,8 @@ export class VocabularyRepository {
         { tabId, userId },
       );
     }
+    this.filterPracticeImages(query, practiceType);
+
     const vocabularies = await query
       .orderBy('vocabulary.createdAt', 'DESC')
       .getMany();

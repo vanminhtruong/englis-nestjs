@@ -49,6 +49,7 @@
       <!-- Date Selection -->
       <DateSelection
         v-else-if="practiceState.showDateSelection.value && !practiceState.isStarted.value"
+        :practice-modes="practiceState.practiceModes.value"
         :available-dates="practiceState.availableDates.value"
         :loading-dates="practiceState.loadingDates.value"
         :selected-date="practiceState.selectedDate.value"
@@ -129,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, computed, onMounted, ref } from "vue";
+import { defineAsyncComponent, computed, onBeforeUnmount, onMounted, ref } from "vue";
 import apiService from "../../services/api.service";
 import type { PracticeMode } from "./interface/practice.interface";
 import type { PracticeMode as PracticeModeItem } from "./service/practice.service";
@@ -206,7 +207,7 @@ interface PracticeTab {
   id: string;
   name: string;
   icon?: string | null;
-  vocabularies?: { id: string }[];
+  vocabularies?: { id: string; image?: string | null }[];
 }
 const selectedMode = ref<PracticeModeItem | null>(null);
 const practiceTabs = ref<PracticeTab[]>([]);
@@ -252,13 +253,19 @@ async function loadPracticeTabs() {
 }
 
 function openPracticeSetup(mode: PracticeModeItem) {
+  practiceHandle.cancelPendingPractice();
   selectedMode.value = mode;
   practiceHandle.practiceError.value = "";
 }
 
 function selectPracticeTab(tabId: string | null) {
+  practiceHandle.cancelPendingPractice();
   selectedTabId.value = tabId;
   practiceHandle.practiceError.value = "";
+}
+
+function isAvailablePracticeMode(mode: PracticeMode): boolean {
+  return practiceState.practiceModes.value.some((item) => item.key === mode && item.isActive);
 }
 
 async function beginSelectedPractice() {
@@ -268,23 +275,24 @@ async function beginSelectedPractice() {
     practiceHandle.showDateSelectionMode(selectedTabId.value);
     return;
   }
-  if (!["flashcard", "typing", "image_guess", "ball_shooting", "snake", "pronunciation"].includes(mode)) return;
+  if (!isAvailablePracticeMode(mode)) return;
   const started = await practiceHandle.handleStartPractice(
-    mode as PracticeMode,
+    mode,
     selectedTabId.value,
   );
-  if (started && mode !== "ball_shooting" && mode !== "snake" && mode !== "pronunciation") {
+  if (started) {
     practiceHandle.startPracticeSession();
   }
 }
 
-async function beginDatePractice(mode: "flashcard" | "typing" | "image_guess") {
-  if (practiceState.loadingPracticeData.value) return;
+async function beginDatePractice(mode: PracticeMode) {
+  if (practiceState.loadingPracticeData.value || !isAvailablePracticeMode(mode)) return;
   const started = await practiceHandle.startPracticeByDate(mode, selectedTabId.value);
   if (started) practiceHandle.startPracticeSession();
 }
 
 function backToSetup() {
+  practiceHandle.cancelPendingPractice();
   practiceState.showDateSelection.value = false;
   practiceState.selectedDate.value = null;
   practiceHandle.practiceError.value = "";
@@ -310,4 +318,5 @@ async function confirmExit() {
 onMounted(() => {
   void loadPracticeTabs();
 });
+onBeforeUnmount(practiceHandle.cancelPendingPractice);
 </script>

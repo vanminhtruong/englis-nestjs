@@ -15,6 +15,8 @@ export default {
   setupLessTabs: "收起",
   setupTabCount: "此标签页有 {count} 个单词",
   setupEmptyTab: "此标签页还没有单词。请选择其他标签页或添加单词。",
+  setupNoImages: "所选词汇没有图片。请添加图片或选择其他标签页后再进行图片猜词练习。",
+  setupNoImagesDate: "所选标签页在该日期没有带图片的单词。",
   setupFooterHint: "每种练习模式都将使用您选择的词汇。",
   setupChooseDate: "继续选择日期",
   setupStartError: "无法加载练习数据，请重试。",

@@ -194,6 +194,13 @@
           >
             {{ t("practice.setupEmptyTab") }}
           </p>
+          <p
+            v-else-if="selectedImageCount === 0"
+            class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+            role="status"
+          >
+            {{ t("practice.setupNoImages") }}
+          </p>
         </div>
       </div>
 
@@ -205,7 +212,7 @@
         </p>
         <button
           type="button"
-          :disabled="loading || loadingTabs || selectedCount === 0"
+          :disabled="loading || loadingTabs || selectedCount === 0 || selectedImageCount === 0"
           class="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary-500 to-secondary-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:from-primary-600 hover:to-secondary-600 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:w-auto"
           @click="emit('start')"
         >
@@ -251,13 +258,13 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import VocabularyAppTabs from "../../Vocabulary/component/VocabularyAppTabs.vue";
 import TabIcon from "../../../components/common/TabIcon.vue";
-import type { PracticeMode as PracticeModeItem } from "../service/practice.service";
+import { hasPracticeImage, type PracticeMode as PracticeModeItem } from "../service/practice.service";
 
 interface PracticeTab {
   id: string;
   name: string;
   icon?: string | null;
-  vocabularies?: { id: string }[];
+  vocabularies?: { id: string; image?: string | null }[];
 }
 const props = defineProps<{
   mode: PracticeModeItem;
@@ -303,5 +310,11 @@ const selectedTabName = computed(() => currentTab.value?.name ?? t("practice.set
 const selectedCount = computed(() => {
   if (!props.activeTabId || !currentTab.value?.vocabularies) return null;
   return currentTab.value.vocabularies.length;
+});
+const selectedImageCount = computed(() => {
+  if (props.mode.key !== "image_guess" || !props.activeTabId || !currentTab.value?.vocabularies) {
+    return null;
+  }
+  return currentTab.value.vocabularies.filter(hasPracticeImage).length;
 });
 </script>

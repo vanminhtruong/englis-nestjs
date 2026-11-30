@@ -15,6 +15,8 @@ export default {
   setupLessTabs: "Thu gọn",
   setupTabCount: "{count} từ vựng trong tab",
   setupEmptyTab: "Tab này chưa có từ vựng. Hãy chọn tab khác hoặc thêm từ trước khi luyện.",
+  setupNoImages: "Tab đã chọn chưa có từ vựng kèm ảnh. Hãy thêm ảnh hoặc chọn tab khác để luyện Đuổi hình bắt chữ.",
+  setupNoImagesDate: "Ngày này trong tab đã chọn không có từ vựng kèm ảnh để luyện Đuổi hình bắt chữ.",
   setupFooterHint: "Mỗi hình thức luyện sẽ sử dụng đúng tab bạn chọn.",
   setupChooseDate: "Tiếp tục chọn ngày",
   setupStartError: "Không thể tải dữ liệu luyện tập. Vui lòng thử lại.",

@@ -27,6 +27,7 @@ import { VocabularyTabService } from '../vocabulary-tab/vocabulary-tab.service';
 import { PartOfSpeech } from '../../entities/vocabulary.entity';
 import { SelectSynonymDto } from './dto/select-synonym.dto';
 import { CheckDuplicateDto } from './dto/check-duplicate.dto';
+import { PracticeType } from '../../entities/practice-history.entity';
 
 @Controller('vocabulary')
 @UseGuards(JwtAuthGuard)
@@ -83,11 +84,15 @@ export class VocabularyController {
     @Request() req,
     @Query('limit') limit?: number,
     @Query('tabId') tabId?: string,
+    @Query('practiceType') practiceType?: PracticeType,
+    @Query('date') date?: string,
   ) {
     return this.vocabularyService.findForPractice(
       req.user.id,
       limit ? parseInt(limit.toString(), 10) : 10,
       tabId,
+      practiceType,
+      date,
     );
   }
 
@@ -122,8 +127,12 @@ export class VocabularyController {
   }
 
   @Get('by-learning-date')
-  async findByLearningDate(@Request() req, @Query('tabId') tabId?: string) {
-    return this.vocabularyService.findByLearningDate(req.user.id, tabId);
+  async findByLearningDate(
+    @Request() req,
+    @Query('tabId') tabId?: string,
+    @Query('practiceType') practiceType?: PracticeType,
+  ) {
+    return this.vocabularyService.findByLearningDate(req.user.id, tabId, practiceType);
   }
 
   @Patch('settings/filter-state')

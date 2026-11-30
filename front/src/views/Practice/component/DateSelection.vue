@@ -85,48 +85,19 @@
       </h3>
 
       <button
-        data-practice-mode="flashcard"
-        @click="emit('start-practice-by-date', 'flashcard')"
+        v-for="mode in availableModes"
+        :key="mode.key"
+        type="button"
+        :data-practice-mode="mode.key"
+        data-seasonal-primary
+        @click="emit('start-practice-by-date', mode.key)"
         :disabled="loadingPracticeData"
-        :class="`w-full p-4 bg-gradient-to-r from-primary-500 to-secondary-500 text-white rounded-xl hover:shadow-lg transition-all text-left ${loadingPracticeData ? 'opacity-50 cursor-not-allowed' : ''}`"
+        class="w-full p-4 bg-gradient-to-r text-white rounded-xl hover:shadow-lg transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
+        :class="mode.color"
       >
         <div class="flex items-center gap-3">
-          <div class="text-2xl">🎴</div>
-          <div class="text-lg font-semibold">{{ t("practice.flashcard") }}</div>
-          <div v-if="loadingPracticeData" class="ml-auto">
-            <div
-              class="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"
-            ></div>
-          </div>
-        </div>
-      </button>
-
-      <button
-        data-practice-mode="typing" data-seasonal-primary
-        @click="emit('start-practice-by-date', 'typing')"
-        :disabled="loadingPracticeData"
-        :class="`w-full p-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:shadow-lg transition-all text-left ${loadingPracticeData ? 'opacity-50 cursor-not-allowed' : ''}`"
-      >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">⌨️</div>
-          <div class="text-lg font-semibold">{{ t("practice.typing") }}</div>
-          <div v-if="loadingPracticeData" class="ml-auto">
-            <div
-              class="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"
-            ></div>
-          </div>
-        </div>
-      </button>
-
-      <button
-        data-practice-mode="image_guess" data-seasonal-primary
-        @click="emit('start-practice-by-date', 'image_guess')"
-        :disabled="loadingPracticeData"
-        :class="`w-full p-4 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-xl hover:shadow-lg transition-all text-left ${loadingPracticeData ? 'opacity-50 cursor-not-allowed' : ''}`"
-      >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">🖼️</div>
-          <div class="text-lg font-semibold">{{ t("practice.imageGuess") }}</div>
+          <div class="text-2xl" aria-hidden="true">{{ mode.icon }}</div>
+          <div class="text-lg font-semibold">{{ t(`practice.${mode.name}`) }}</div>
           <div v-if="loadingPracticeData" class="ml-auto">
             <div
               class="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"
@@ -140,14 +111,16 @@
 
 <script setup lang="ts">
 import SeasonalSpinner from '../../../components/common/SeasonalSpinner.vue';
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import type { PracticeMode } from "../interface/practice.interface";
+import type { PracticeMode as PracticeModeItem } from "../service/practice.service";
 import TabIcon from "../../../components/common/TabIcon.vue";
 
 const { t } = useI18n();
 
-type ModeKey = "flashcard" | "typing" | "image_guess";
-
-defineProps<{
+const props = defineProps<{
+  practiceModes: PracticeModeItem[];
   availableDates: Array<{ date: string; formattedDate: string; count: number }>;
   loadingDates: boolean;
   selectedDate: string | null;
@@ -159,6 +132,11 @@ defineProps<{
 const emit = defineEmits<{
   (e: "back"): void;
   (e: "date-select", date: string): void;
-  (e: "start-practice-by-date", mode: ModeKey): void;
+  (e: "start-practice-by-date", mode: PracticeMode): void;
 }>();
+// Use the main mode registry so date practice always offers the same playable modes.
+const availableModes = computed(() => props.practiceModes.filter(
+  (mode): mode is PracticeModeItem & { key: PracticeMode } =>
+    mode.isActive && mode.key !== "practice_by_date",
+));
 </script>
