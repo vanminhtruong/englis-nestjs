@@ -64,6 +64,8 @@ export default {
     loadPersonalFailed: "Không tải được thư viện nền riêng. Hãy thử lại.",
     uploadFailed: "Tải hình nền thất bại. Hãy thử lại.",
     selectBackground: "Chọn Hình Nền",
+    saveLegacyDateGroup: "Lưu nền cũ vào tài khoản",
+    dateGroupSaveFailed: "Không lưu được hình nền. Vui lòng thử lại.",
     clear: "Xóa nền",
     noBackgrounds: "Không có hình nền nào",
     staticBg: "Nền tĩnh",

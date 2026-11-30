@@ -64,6 +64,8 @@ export default {
     loadPersonalFailed: "배경 목록을 불러오지 못했습니다. 다시 시도하세요.",
     uploadFailed: "배경 업로드에 실패했습니다. 다시 시도하세요.",
     selectBackground: "배경 선택",
+    saveLegacyDateGroup: "이전 배경을 계정에 저장",
+    dateGroupSaveFailed: "배경을 저장하지 못했습니다. 다시 시도해 주세요.",
     clear: "지우기",
     noBackgrounds: "배경이 없습니다",
     staticBg: "정적 배경",

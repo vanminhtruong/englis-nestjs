@@ -52,6 +52,7 @@ export function useVocabularyByDateHandle(
             topic: dateGroup.topic,
             icon: dateGroup.icon,
             color: dateGroup.color,
+            backgroundUrl: dateGroup.backgroundUrl,
             categories: Array.from(categoriesMap.values()),
           };
         });
@@ -214,6 +215,11 @@ export function useVocabularyByDateHandle(
     }
   }
 
+  function setGroupBackground(date: string, backgroundUrl: string | null) {
+    const group = vocabulariesByDate.value.find((entry) => entry.date === date);
+    if (group) group.backgroundUrl = backgroundUrl;
+  }
+
   async function updateTopic(date: string, topic: string, icon?: string, color?: string) {
     if (!date) return;
     const result = await vocabularyByDateService.updateCategoryTopic({ date, topic, icon, color });
@@ -248,5 +254,6 @@ export function useVocabularyByDateHandle(
     isCategoryExpanded,
     moveCategoryToDate,
     updateTopic,
+    setGroupBackground,
   };
 }

@@ -1,6 +1,7 @@
 export interface VocabularyByDate {
   date: string;
   count: number;
+  backgroundUrl?: string | null;
   topic?: string;
   icon?: string;
   color?: string;

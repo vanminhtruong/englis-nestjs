@@ -59,6 +59,8 @@ export default {
     loadPersonalFailed: "无法加载背景库，请重试。",
     uploadFailed: "背景上传失败，请重试。",
     selectBackground: "选择背景",
+    saveLegacyDateGroup: "将旧背景保存到账号",
+    dateGroupSaveFailed: "无法保存背景，请重试。",
     clear: "清除",
     noBackgrounds: "没有可用的背景",
     staticBg: "静态背景",

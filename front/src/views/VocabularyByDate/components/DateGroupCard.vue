@@ -82,6 +82,9 @@
           class="fixed z-[9999] flex w-80 max-w-[calc(100vw-2rem)] max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-black"
           :style="pickerPosition"
         >
+          <p v-if="saveFailed" role="alert" class="px-4 pt-3 text-sm text-red-700 dark:text-red-300">
+            {{ $t("background.dateGroupSaveFailed") }}
+          </p>
           <!-- Header -->
           <div class="p-4 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5">
             <div class="flex items-center justify-between">
@@ -94,6 +97,7 @@
                 <button
                   v-if="hasBackground"
                   @click="clearBackground"
+                  :disabled="savingBackground"
                   class="text-xs px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors font-medium"
                 >
                   {{ $t("background.clear") }}
@@ -249,6 +253,12 @@
             :selected-url="backgroundUrl"
             @select="selectPersonalBackground"
           />
+          <div v-if="canSaveLegacy" class="border-t border-black/10 p-3 dark:border-white/10">
+            <button type="button" :disabled="savingBackground" @click="saveBackground(legacyBackground, true)"
+              class="w-full rounded-lg bg-primary-500/10 px-3 py-2 text-sm font-medium text-primary-700 dark:text-primary-200">
+              {{ $t("background.saveLegacyDateGroup") }}
+            </button>
+          </div>
         </div>
       </Transition>
 
@@ -263,7 +273,8 @@ import { resolveAssetUrl } from "@/utils/assetUrl";
 import { ref, computed, watch } from "vue";
 import api from "../../../services/api.service";
 import CustomBackgroundsTab from "../../../components/common/CustomBackgroundsTab.vue";
-import { useItemBackground } from "../../../composables/useBackgroundState";
+import { useAuthStore } from "../../../stores/auth.store";
+import { vocabularyByDateService } from "../service/vocabulary-by-date.service";
 
 interface Background {
   id: string;
@@ -276,15 +287,34 @@ interface Background {
 
 const props = defineProps<{
   itemId: string;
+  savedBackground?: string | null;
 }>();
+const emit = defineEmits<{ (event: "background-change", value: string | null): void }>();
 
 // Card reference for position calculation
 const cardRef = ref<HTMLElement | null>(null);
 
-// Use background state for this specific item
-const { backgroundUrl, backgroundStyle, hasBackground, setBackground } = useItemBackground(
-  props.itemId,
+const auth = useAuthStore();
+const legacyBackground = computed(() => {
+  try {
+    return window.localStorage.getItem("vocabulary_bg_" + props.itemId);
+  } catch {
+    return null;
+  }
+});
+const canSaveLegacy = computed(() => props.savedBackground === undefined && !!legacyBackground.value);
+const backgroundUrl = computed(() =>
+  props.savedBackground === undefined ? legacyBackground.value : props.savedBackground,
 );
+const hasBackground = computed(() => !!backgroundUrl.value);
+const backgroundStyle = computed(() => ({
+  backgroundImage: hasBackground.value ? "url(" + JSON.stringify(resolveAssetUrl(backgroundUrl.value)) + ")" : "",
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+  backgroundRepeat: "no-repeat",
+}));
+const savingBackground = ref(false);
+const saveFailed = ref(false);
 
 const showPicker = ref(false);
 const pickerMode = ref<"preset" | "custom">("preset");
@@ -404,20 +434,28 @@ const loadData = async () => {
   }
 };
 
-const selectPersonalBackground = (url: string) => {
-  setBackground(url);
-  closePicker();
-};
+async function saveBackground(url: string | null, onlyIfMissing = false) {
+  if (savingBackground.value) return;
+  const account = auth.user?.id;
+  const date = props.itemId;
+  savingBackground.value = true;
+  saveFailed.value = false;
+  try {
+    const value = await vocabularyByDateService.saveGroupBackground(date, url, onlyIfMissing);
+    if (auth.user?.id === account && props.itemId === date) {
+      emit("background-change", value);
+      closePicker();
+    }
+  } catch {
+    if (auth.user?.id === account && props.itemId === date) saveFailed.value = true;
+  } finally {
+    savingBackground.value = false;
+  }
+}
 
-const selectBackground = (bg: Background) => {
-  setBackground(bg.url);
-  closePicker();
-};
-
-const clearBackground = () => {
-  setBackground(null);
-  closePicker();
-};
+const selectPersonalBackground = (url: string) => saveBackground(url);
+const selectBackground = (bg: Background) => saveBackground(bg.url);
+const clearBackground = () => saveBackground(null);
 
 </script>
 

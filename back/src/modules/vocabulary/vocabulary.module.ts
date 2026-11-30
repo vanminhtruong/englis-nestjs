@@ -4,6 +4,8 @@ import { Vocabulary } from '../../entities/vocabulary.entity';
 import { Category } from '../../entities/category.entity';
 import { CategoryDateTopic } from '../../entities/category-date-topic.entity';
 import { VocabularyController } from './vocabulary.controller';
+import { VocabularyDateBackground } from '../../entities/vocabulary-date-background.entity';
+import { VocabularyDateBackgroundService } from './services/vocabulary-date-background.service';
 import { VocabularyService } from './services/vocabulary.service';
 import { VocabularyCrudService } from './services/vocabulary-crud.service';
 import { VocabularySearchService } from './services/vocabulary-search.service';
@@ -17,7 +19,7 @@ import { VocabularyTabModule } from '../vocabulary-tab/vocabulary-tab.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Vocabulary, Category, CategoryDateTopic]),
+    TypeOrmModule.forFeature([Vocabulary, Category, CategoryDateTopic, VocabularyDateBackground]),
     AuthModule,
     forwardRef(() => HistoryModule),
     forwardRef(() => WebsocketModule),
@@ -28,6 +30,7 @@ import { VocabularyTabModule } from '../vocabulary-tab/vocabulary-tab.module';
     VocabularyService,
     VocabularyCrudService,
     VocabularySearchService,
+    VocabularyDateBackgroundService,
     VocabularyRepository,
     UploadService,
   ],

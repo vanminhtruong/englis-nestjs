@@ -63,6 +63,8 @@ export default {
     loadPersonalFailed: "Could not load your backgrounds. Please try again.",
     uploadFailed: "Could not upload this background. Please try again.",
     selectBackground: "Select Background",
+    saveLegacyDateGroup: "Save previous background to account",
+    dateGroupSaveFailed: "Could not save the background. Please try again.",
     clear: "Clear",
     noBackgrounds: "No backgrounds available",
     staticBg: "Static",

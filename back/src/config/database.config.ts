@@ -17,6 +17,8 @@ import { AddSeasonalThemesPreference1796100000000 } from '../migrations/17961000
 import { CreateSeasonalEventStates1796200000000 } from '../migrations/1796200000000-CreateSeasonalEventStates';
 import { RegisterGoogleBrowserVoices1796300000000 } from '../migrations/1796300000000-RegisterGoogleBrowserVoices';
 
+import { CreateVocabularyDateBackgrounds1796500000000 } from '../migrations/1796500000000-CreateVocabularyDateBackgrounds';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
   database: join(__dirname, '../../database/database.sqlite'),
@@ -26,6 +28,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // Run only this safe, additive migration in production; older legacy migrations
   // were never registered in this project's startup configuration.
   migrations: [
+    CreateVocabularyDateBackgrounds1796500000000,
     AddVocabularyTabSortOrder1795300000000,
     CreatePasswordResetChallenges1795400000000,
     CreateDataShares1795500000000,

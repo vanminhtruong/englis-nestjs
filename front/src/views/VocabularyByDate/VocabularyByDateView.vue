@@ -46,6 +46,8 @@
           v-for="group in handle.paginatedVocabularies.value"
           :key="group.date"
           :item-id="group.date"
+          :saved-background="group.backgroundUrl"
+          @background-change="handle.setGroupBackground(group.date, $event)"
           :data-collapsed="!handle.isDateExpanded(group.date) || undefined"
           :class="{ 'z-50 relative': currentEditingDate === group.date }"
         >

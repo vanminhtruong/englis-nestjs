@@ -1,4 +1,4 @@
-import apiService from '../../../services/api.service'
+import apiService, { apiClient } from '../../../services/api.service'
 import { websocketService } from '../../../services/websocket.service'
 import type { VocabularyByDate } from '../interface/vocabulary-by-date.interface'
 
@@ -17,6 +17,14 @@ export class VocabularyByDateService {
         error: errorMessage,
       }
     }
+  }
+
+  async saveGroupBackground(date: string, backgroundUrl: string | null, onlyIfMissing = false) {
+    const { data } = await apiClient.put<{ date: string; backgroundUrl: string | null }>(
+      '/vocabulary/date-group-background/' + encodeURIComponent(date),
+      { backgroundUrl, onlyIfMissing },
+    );
+    return data.backgroundUrl;
   }
 
   async moveCategoryByDate(data: { fromDate: string; toDate: string; categoryId: string }): Promise<{ success: boolean; error?: string }> {

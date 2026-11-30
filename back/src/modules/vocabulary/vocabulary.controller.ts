@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VocabularyService } from './services/vocabulary.service';
+import { VocabularyDateBackgroundService } from './services/vocabulary-date-background.service';
 import { CreateVocabularyDto } from './dto/create-vocabulary.dto';
 import { UpdateVocabularyDto } from './dto/update-vocabulary.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -37,6 +38,7 @@ export class VocabularyController {
     private readonly uploadService: UploadService,
     private readonly websocketGateway: VocabularyWebSocketGateway,
     private readonly vocabularyTabService: VocabularyTabService,
+    private readonly dateBackgrounds: VocabularyDateBackgroundService,
   ) {}
 
   @Get()
@@ -132,7 +134,18 @@ export class VocabularyController {
     @Query('tabId') tabId?: string,
     @Query('practiceType') practiceType?: PracticeType,
   ) {
-    return this.vocabularyService.findByLearningDate(req.user.id, tabId, practiceType);
+    const groups = await this.vocabularyService.findByLearningDate(req.user.id, tabId, practiceType);
+    return this.dateBackgrounds.attachToGroups(req.user.id, groups);
+  }
+
+  @Put('date-group-background/:date')
+  async setDateGroupBackground(
+    @Request() req,
+    @Param('date') date: string,
+    @Body('backgroundUrl') backgroundUrl: unknown,
+    @Body('onlyIfMissing') onlyIfMissing?: unknown,
+  ) {
+    return this.dateBackgrounds.save(req.user.id, date, backgroundUrl, onlyIfMissing);
   }
 
   @Patch('settings/filter-state')
