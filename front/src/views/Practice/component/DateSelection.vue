@@ -90,10 +90,10 @@
         type="button"
         :data-practice-mode="mode.key"
         data-seasonal-primary
-        @click="emit('start-practice-by-date', mode.key)"
+        @click="selectMode(mode.key)"
         :disabled="loadingPracticeData"
         class="w-full p-4 bg-gradient-to-r text-white rounded-xl hover:shadow-lg transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
-        :class="mode.color"
+        :class="[mode.color, selectedMode === mode.key ? 'ring-2 ring-offset-2 ring-primary-500' : '']"
       >
         <div class="flex items-center gap-3">
           <div class="text-2xl" aria-hidden="true">{{ mode.icon }}</div>
@@ -105,13 +105,16 @@
           </div>
         </div>
       </button>
+      <PracticeCountPicker v-if="selectedMode" v-model="quantity" :mode="selectedMode" :tab-id="tabId ?? null" :date="selectedDate" @ready="quantityReady = $event" />
+      <button v-if="selectedMode" type="button" data-seasonal-primary :disabled="!quantityReady || loadingPracticeData" class="w-full rounded-xl bg-gradient-to-r from-primary-500 to-secondary-500 py-3 font-bold text-white disabled:opacity-50" @click="emit('start-practice-by-date', selectedMode, quantity)">{{ t('practice.startPractice') }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import SeasonalSpinner from '../../../components/common/SeasonalSpinner.vue';
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import PracticeCountPicker from "./PracticeCountPicker.vue";
 import { useI18n } from "vue-i18n";
 import type { PracticeMode } from "../interface/practice.interface";
 import type { PracticeMode as PracticeModeItem } from "../service/practice.service";
@@ -125,6 +128,7 @@ const props = defineProps<{
   loadingDates: boolean;
   selectedDate: string | null;
   loadingPracticeData: boolean;
+  tabId?: string | null;
   tabName?: string;
   tabIcon?: string | null;
 }>();
@@ -132,8 +136,17 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "back"): void;
   (e: "date-select", date: string): void;
-  (e: "start-practice-by-date", mode: PracticeMode): void;
+  (e: "start-practice-by-date", mode: PracticeMode, quantity: number | "all"): void;
 }>();
+const selectedMode = ref<PracticeMode | null>(null);
+const quantity = ref<number | 'all'>(10);
+const quantityReady = ref(false);
+watch(() => props.selectedDate, () => { selectedMode.value = null; quantityReady.value = false; quantity.value = 10; });
+function selectMode(mode: PracticeMode) {
+  if (selectedMode.value === mode) return;
+  quantityReady.value = false;
+  selectedMode.value = mode;
+}
 // Use the main mode registry so date practice always offers the same playable modes.
 const availableModes = computed(() => props.practiceModes.filter(
   (mode): mode is PracticeModeItem & { key: PracticeMode } =>

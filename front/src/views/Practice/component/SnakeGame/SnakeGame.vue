@@ -15,38 +15,42 @@
         Back
       </button>
 
+      <div v-if="gameState.isStarted" class="stat-item target snake-current-word" aria-live="polite">
+        <span class="stat-icon" aria-hidden="true">🎯</span>
+        <div class="snake-word-content">
+          <span class="stat-value">{{ currentWord?.word || "…" }}</span>
+          <span v-if="currentWord?.pronunciation" class="snake-pronunciation">{{ currentWord.pronunciation }}</span>
+        </div>
+      </div>
       <div class="game-stats">
         <div class="stat-item score">
           <span class="stat-icon">🏆</span>
           <span class="stat-value">{{ score }}</span>
-        </div>
-        <div class="stat-item target">
-          <span class="stat-icon">🎯</span>
-          <span class="stat-value">{{ currentWord?.word || "..." }}</span>
         </div>
       </div>
     </div>
 
     <!-- Game Container -->
     <div
-      class="relative group rounded-2xl overflow-hidden shadow-2xl border transition-colors duration-300"
+      ref="boardRef"
+      class="snake-board relative group rounded-2xl overflow-hidden shadow-2xl border transition-colors duration-300"
       :class="isDarkMode ? 'border-white/10' : 'border-black/10'"
     >
       <canvas
         ref="canvasRef"
         :width="config.canvasWidth"
         :height="config.canvasHeight"
-        class="block w-full h-auto max-w-full max-h-[70vh] object-contain cursor-none touch-none" @touchstart.passive="onTouchStart" @touchend="onTouchEnd"
+        class="snake-canvas block w-full h-auto max-w-full cursor-none touch-none" @touchstart.passive="onTouchStart" @touchend="onTouchEnd"
       ></canvas>
 
       <!-- Start Overlay -->
       <div
         v-if="!gameState.isStarted"
-        class="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10"
+        class="snake-start-overlay absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10"
       >
         <div class="relative mb-4 sm:mb-8 group">
           <div
-            class="absolute -inset-1 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg blur opacity-25 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"
+            class="snake-start-glow absolute -inset-1 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg blur opacity-25 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"
           ></div>
           <h3 class="relative text-3xl sm:text-6xl font-black text-white tracking-tighter drop-shadow-2xl">
             SNAKE GAME
@@ -54,13 +58,13 @@
         </div>
 
         <p class="text-gray-300 mb-5 sm:mb-8 px-4 text-center text-base sm:text-lg font-light tracking-wide">
-          Use <span class="font-bold text-emerald-400">Arrow Keys</span> to control the snake
+          Use <span class="snake-key-hint font-bold text-emerald-400">Arrow Keys</span> to control the snake
         </p>
 
         <button
           data-seasonal-primary
           @click="startGame"
-          class="relative px-4 sm:px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg hover:shadow-emerald-500/50 transform hover:scale-105 transition-all duration-200 overflow-hidden group"
+          class="snake-start-button relative px-4 sm:px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg hover:shadow-emerald-500/50 transform hover:scale-105 transition-all duration-200 overflow-hidden group"
         >
           <span class="relative z-10 flex items-center gap-2">
             <span>START GAME</span>
@@ -91,16 +95,6 @@
         </button>
       </div>
 
-      <!-- Current Word Overlay (Floating) -->
-      <div
-        v-if="currentWord && gameState.isStarted"
-        class="absolute top-2 sm:top-4 left-1/2 -translate-x-1/2 max-w-[92%] text-center px-3 sm:px-6 py-1 sm:py-2 bg-black/50 backdrop-blur-md rounded-full border border-white/10 pointer-events-none"
-      >
-        <span class="text-lg sm:text-2xl font-bold text-white break-words">{{ currentWord.word }}</span>
-        <span v-if="currentWord.pronunciation" class="ml-1 sm:ml-2 text-xs sm:text-sm text-gray-400 font-mono">
-          /{{ currentWord.pronunciation }}/
-        </span>
-      </div>
     </div>
 
     <!-- Controls Hint -->
@@ -132,17 +126,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, reactive, watch } from "vue";
+import { ref, onMounted, onUnmounted, reactive, watch, nextTick } from "vue";
 import { GameEngine } from "./engine/GameEngine";
+import { gamePalette } from "../seasonalGameTheme";
+import "../seasonal-game.css";
 import type { GameConfig, Vocabulary } from "./types";
 
 const props = defineProps<{
   questions: any[];
+  paused?: boolean;
 }>();
 
 const emit = defineEmits(["back", "complete"]);
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
+const boardRef = ref<HTMLDivElement | null>(null);
 const engine = ref<GameEngine | null>(null);
 const score = ref(0);
 const currentWord = ref<Vocabulary | null>(null);
@@ -157,8 +155,8 @@ const isDarkMode = ref(document.documentElement.classList.contains("dark"));
 const config: GameConfig = reactive({
   gridSize: 20,
   speed: 10,
-  canvasWidth: window.innerWidth < 640 ? 400 : 800,
-  canvasHeight: 500,
+  canvasWidth: 800,
+  canvasHeight: 600,
   colors: {
     snakeHead: "#10B981", // emerald-500
     snakeBody: "#34D399", // emerald-400
@@ -171,10 +169,45 @@ const config: GameConfig = reactive({
 });
 
 let observer: MutationObserver | null = null;
+let boardObserver: ResizeObserver | null = null;
+
+// Resize the logical grid before a round, not while the snake is moving.
+// Canvas pixels and collision coordinates share the same whole-cell geometry.
+function sizeBoard(beforeStart = false) {
+  if ((gameState.isStarted && !beforeStart) || !boardRef.value) return;
+  const cell = config.gridSize;
+  const width = Math.max(10 * cell, Math.floor(boardRef.value.clientWidth / cell) * cell);
+  const mobile = window.innerWidth < 768;
+  const inModal = boardRef.value.closest('.practice-game-modal');
+  // Reserve space for the modal title, word/score header and touch controls.
+  const availableHeight = inModal ? window.innerHeight - (mobile ? 258 : 174) : window.innerHeight * (mobile ? 0.64 : 0.76);
+  const fitMobile = mobile && inModal?.classList.contains('snake-fit');
+  // The flex board is the actual remaining space after controls and header.
+  const desiredHeight = fitMobile
+    ? Math.max(6 * cell, boardRef.value.clientHeight)
+    : Math.max(240, Math.min(760, availableHeight));
+  const height = Math.floor(desiredHeight / cell) * cell;
+  if (width === config.canvasWidth && height === config.canvasHeight) return;
+  if (engine.value) engine.value.resizeBoard(width, height);
+  else {
+    config.canvasWidth = width;
+    config.canvasHeight = height;
+  }
+}
+
+function onResize() { sizeBoard(); }
 
 function updateThemeColors() {
   const dark = document.documentElement.classList.contains("dark");
   isDarkMode.value = dark;
+  config.palette = gamePalette(canvasRef.value);
+  const palette = config.palette;
+  if (palette?.length === 4) {
+    config.colors = { snakeHead: palette[1]!, snakeBody: palette[3]!,
+      foodCorrect: palette[2]!, foodIncorrect: '#DC2626', text: dark ? '#fff' : '#18181b',
+      background: 'transparent', grid: palette[0]! };
+    return;
+  }
 
   if (dark) {
     config.colors = {
@@ -202,13 +235,17 @@ function updateThemeColors() {
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
 
-  // Initial theme setup
+  // Initial theme and responsive board setup.
   updateThemeColors();
+  sizeBoard();
+  boardObserver = new ResizeObserver(() => sizeBoard());
+  if (boardRef.value) boardObserver.observe(boardRef.value);
+  window.addEventListener("resize", onResize);
 
   // Observe theme changes
   observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
-      if (mutation.attributeName === "class") {
+      if (mutation.type === "attributes") {
         updateThemeColors();
       }
     });
@@ -216,8 +253,9 @@ onMounted(() => {
 
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-seasonal-tone", "data-seasonal-event"],
   });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["data-seasonal-event", "data-seasonal-tone", "style"] });
 
   if (canvasRef.value) {
     const vocabularies: Vocabulary[] = props.questions.map((q) => ({
@@ -246,6 +284,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
+  window.removeEventListener("resize", onResize);
+  boardObserver?.disconnect();
   if (engine.value) {
     engine.value.stop();
   }
@@ -254,8 +294,10 @@ onUnmounted(() => {
   }
 });
 
+watch(() => props.paused, paused => engine.value?.setPaused(!!paused), { flush: 'sync' });
+
 function handleKeydown(e: KeyboardEvent) {
-  if (!gameState.isStarted) return;
+  if (!gameState.isStarted || props.paused) return;
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
     e.preventDefault();
     if (engine.value) {
@@ -265,7 +307,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 function press(key: string) {
-  if (!gameState.isStarted || !engine.value) return;
+  if (!gameState.isStarted || props.paused || !engine.value) return;
   engine.value.handleInput(key);
 }
 
@@ -292,12 +334,17 @@ function onTouchEnd(e: TouchEvent) {
   }
 }
 
-function startGame() {
+async function startGame() {
+  if (gameState.isStarted || props.paused || !engine.value) return;
+  const game = engine.value;
   gameState.isStarted = true;
   gameState.isGameOver = false;
-  if (engine.value) {
-    engine.value.start();
-  }
+  // Render the controls before measuring the available board height.
+  await nextTick();
+  if (!canvasRef.value?.isConnected) return;
+  sizeBoard(true);
+  game.start();
+  if (props.paused) game.setPaused(true);
 }
 </script>
 
@@ -305,15 +352,26 @@ function startGame() {
 .snake-container {
   position: relative;
   width: 100%;
-  min-height: 600px;
-  height: calc(100vh - 200px);
+  min-height: 0;
+  height: auto;
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f8fafc 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   border-radius: 1rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  padding: 1.5rem;
+  padding: 0.75rem;
+  gap: 0.65rem;
+}
+.snake-board { flex: none; width: 100%; min-width: 0; }
+.snake-canvas { display: block; width: 100%; height: auto; max-height: none; }
+.snake-current-word { min-width: 0; flex: 1; justify-content: center; border-radius: 0.85rem; text-align: center; }
+.snake-word-content { display: flex; flex-direction: column; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
+.snake-pronunciation { font-size: 0.75rem; font-family: monospace; opacity: 0.8; }
+.game-stats { flex: none; }
+.game-header .back-button { flex: none; }
+@media (min-width: 768px) {
+  .snake-container .dpad { display: none; }
 }
 
 :deep(.dark) .snake-container,
@@ -326,10 +384,11 @@ function startGame() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
+  gap: 0.65rem;
   background: rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(10px);
-  padding: 1rem;
+  padding: 0.65rem;
   border-radius: 1rem;
   border: 1px solid rgba(0, 0, 0, 0.05);
 }
@@ -461,8 +520,34 @@ function startGame() {
     flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.6rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0;
   }
+  .snake-current-word { order: 3; flex: 0 0 100%; }
+  .snake-container { padding: 0.4rem; gap: 0.5rem; }
+  .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; margin-top: 0; }
+
+  .snake-fit .snake-container { gap: 5px; padding: 5px; touch-action: pan-y; }
+  .snake-fit .game-header { flex: none; gap: 4px; padding: 5px; }
+  .snake-fit .snake-current-word { padding-block: 4px; border-radius: 10px; min-height: 45px; }
+  .snake-fit .snake-board {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    touch-action: none;
+  }
+  .snake-fit .snake-canvas {
+    width: 100%; height: 100%; min-height: 0; object-fit: contain;
+    touch-action: none;
+  }
+  .snake-fit .dpad { flex: none; margin: 0 auto; touch-action: none; }
+  .snake-fit .dpad-btn { touch-action: none; }
+  .snake-fit .snake-start-overlay { padding: 6px; }
+  .snake-fit .snake-start-overlay > div:first-child { margin-bottom: 8px; }
+  .snake-fit .snake-start-overlay p { margin-bottom: 8px; font-size: 0.875rem; }
+  .snake-fit .snake-start-button { padding-block: 10px; }
   .back-button { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
   .game-stats { gap: 0.4rem; flex: 1 1 auto; min-width: 0; justify-content: flex-end; flex-wrap: wrap; }
   .stat-item { padding: 0.3rem 0.65rem; min-width: 0; max-width: 100%; }
@@ -471,6 +556,15 @@ function startGame() {
 }
 
 @media (max-width: 359px) {
-  .dpad { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+  .dpad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); }
+}
+/* Short phone viewports retain four full-size touch buttons, in one row,
+   leaving more vertical space for the board rather than hiding controls. */
+@media (max-width: 767px) and (max-height: 620px) {
+  .snake-fit .dpad { grid-template-columns: repeat(4, 44px); grid-template-rows: 44px; gap: 6px; }
+  .snake-fit .dpad-left { grid-area: 1 / 1; }
+  .snake-fit .dpad-up { grid-area: 1 / 2; }
+  .snake-fit .dpad-down { grid-area: 1 / 3; }
+  .snake-fit .dpad-right { grid-area: 1 / 4; }
 }
 </style>

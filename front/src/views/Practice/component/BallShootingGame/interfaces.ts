@@ -59,6 +59,7 @@ export interface IGameConfig {
     canvasWidth: number
     canvasHeight: number
     isDarkMode?: boolean
+    palette?: string[]
 }
 
 export interface IGameResult {

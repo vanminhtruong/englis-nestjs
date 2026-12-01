@@ -47,10 +47,17 @@ export class GameRenderer {
     // Create background gradient based on theme
     this.backgroundGradient = this.ctx.createLinearGradient(0, 0, 0, this.config.canvasHeight);
 
-    if (this.config.isDarkMode) {
-      this.backgroundGradient.addColorStop(0, "#0f0f23");
-      this.backgroundGradient.addColorStop(0.5, "#1a1a3e");
-      this.backgroundGradient.addColorStop(1, "#0f0f23");
+    const palette = this.config.palette;
+    if (palette?.length === 4) {
+      // A subtle tinted board; preserve word readability.
+      const base = this.config.isDarkMode ? '#18181b' : '#ffffff';
+      this.backgroundGradient.addColorStop(0, base);
+      this.backgroundGradient.addColorStop(0.5, base);
+      this.backgroundGradient.addColorStop(1, base);
+    } else if (this.config.isDarkMode) {
+      this.backgroundGradient.addColorStop(0, "#09090b");
+      this.backgroundGradient.addColorStop(0.5, "#18181b");
+      this.backgroundGradient.addColorStop(1, "#09090b");
     } else {
       this.backgroundGradient.addColorStop(0, "#f8fafc");
       this.backgroundGradient.addColorStop(0.5, "#e2e8f0");
@@ -92,6 +99,16 @@ export class GameRenderer {
       this.ctx.fillRect(0, 0, this.config.canvasWidth, this.config.canvasHeight);
     }
 
+    const palette = this.config.palette;
+    if (palette?.length === 4) {
+      const gradient = this.ctx.createLinearGradient(0, 0, this.config.canvasWidth, this.config.canvasHeight);
+      palette.forEach((color,i) => gradient.addColorStop(i / 3, color));
+      this.ctx.save();
+      this.ctx.globalAlpha = this.config.isDarkMode ? 0.22 : 0.12;
+      this.ctx.fillStyle = gradient;
+      this.ctx.fillRect(0, 0, this.config.canvasWidth, this.config.canvasHeight);
+      this.ctx.restore();
+    }
     // Draw animated grid
     const isDark = this.config.isDarkMode;
     this.ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.03)" : "rgba(0, 0, 0, 0.03)";
@@ -138,9 +155,10 @@ export class GameRenderer {
 
     // Draw cannon barrel
     const barrelGradient = this.ctx.createLinearGradient(-width / 2, 0, width / 2, 0);
-    barrelGradient.addColorStop(0, "#667eea");
-    barrelGradient.addColorStop(0.5, "#764ba2");
-    barrelGradient.addColorStop(1, "#667eea");
+    const palette = this.config.palette;
+    barrelGradient.addColorStop(0, palette?.[0] ?? "#667eea");
+    barrelGradient.addColorStop(0.5, palette?.[2] ?? "#764ba2");
+    barrelGradient.addColorStop(1, palette?.[1] ?? "#667eea");
 
     // Barrel body
     this.ctx.beginPath();
@@ -162,12 +180,12 @@ export class GameRenderer {
     muzzleGradient.addColorStop(1, "#2d2d5a");
     this.ctx.fillStyle = muzzleGradient;
     this.ctx.fill();
-    this.ctx.strokeStyle = "#667eea";
+    this.ctx.strokeStyle = this.config.palette?.[3] ?? "#667eea";
     this.ctx.lineWidth = 2;
     this.ctx.stroke();
 
     // Glow effect
-    this.ctx.shadowColor = "#667eea";
+    this.ctx.shadowColor = this.config.palette?.[2] ?? "#667eea";
     this.ctx.shadowBlur = 15;
     this.ctx.beginPath();
     this.ctx.ellipse(0, -height, width / 2 - 8, 5, 0, 0, Math.PI * 2);
@@ -291,9 +309,12 @@ export class GameRenderer {
     );
 
     // Parse gradient colors from CSS gradient
-    const colors = this.parseGradientColors(color);
-    ballGradient.addColorStop(0, colors[0]);
-    ballGradient.addColorStop(1, colors[1]);
+    const palette = this.config.palette;
+    // Ball identity, never answer correctness, selects the decorative shade.
+    const index = Array.from(ball.id).reduce((n,ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0) % 4;
+    const colors = palette?.length === 4 ? [palette[index]!, palette[(index + 1) % 4]!] : this.parseGradientColors(color);
+    ballGradient.addColorStop(0, colors[0]!);
+    ballGradient.addColorStop(1, colors[1]!);
 
     this.ctx.beginPath();
     this.ctx.arc(x, y, radius, 0, Math.PI * 2);

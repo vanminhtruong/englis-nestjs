@@ -312,14 +312,7 @@ export class VocabularyRepository {
     });
   }
 
-  async findForPractice(
-    userId: string,
-    limit: number = 10,
-    tabId?: string,
-    practiceType?: PracticeType,
-    date?: string,
-    previousFirstId?: string,
-  ): Promise<Vocabulary[]> {
+  private practiceQuery(userId: string, tabId?: string, practiceType?: PracticeType, date?: string) {
     const query = this.repository
       .createQueryBuilder('vocabulary')
       .where('vocabulary.userId = :userId', { userId });
@@ -344,6 +337,27 @@ export class VocabularyRepository {
       }
       // Use the same UTC date key as findByLearningDate, before sampling questions.
       query.andWhere('DATE(vocabulary.createdAt) = :practiceDate', { practiceDate: date });
+    }
+    return query;
+  }
+
+  async countForPractice(userId: string, tabId?: string, practiceType?: PracticeType, date?: string): Promise<number> {
+    return this.practiceQuery(userId, tabId, practiceType, date).getCount();
+  }
+
+  async findForPractice(
+    userId: string,
+    limit: number | 'all' = 10,
+    tabId?: string,
+    practiceType?: PracticeType,
+    date?: string,
+    previousFirstId?: string,
+  ): Promise<Vocabulary[]> {
+    if (limit !== 'all' && (!Number.isSafeInteger(limit) || limit < 1)) {
+      throw new BadRequestException('Practice limit must be a positive integer or all');
+    }
+    const query = this.practiceQuery(userId, tabId, practiceType, date);
+    if (date !== undefined) {
       query.orderBy('RANDOM()');
     } else {
       query
@@ -352,13 +366,13 @@ export class VocabularyRepository {
         .addOrderBy('vocabulary.id', 'ASC');
     }
 
-    const count = Math.max(1, Math.min(50, Number.isFinite(limit) ? Math.trunc(limit) : 10));
-    if (practiceType !== PracticeType.PRONUNCIATION) return query.take(count).getMany();
+    const count = limit;
+    // All practice modes randomize presentation while retaining the scoped sample.
 
     // A scoped practice tab joins at most one row per word. Limit the SQL
     // sample first (keeping the usual review priority), then shuffle it.
     const sampleSize = count === 1 && typeof previousFirstId === 'string' ? 2 : count;
-    const questions = await query.limit(sampleSize).getMany();
+    const questions = await (sampleSize === 'all' ? query : query.limit(sampleSize)).getMany();
     for (let i = questions.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [questions[i], questions[j]] = [questions[j], questions[i]];
@@ -367,7 +381,7 @@ export class VocabularyRepository {
       const j = 1 + Math.floor(Math.random() * (questions.length - 1));
       [questions[0], questions[j]] = [questions[j], questions[0]];
     }
-    return questions.slice(0, count);
+    return count === 'all' ? questions : questions.slice(0, count);
   }
 
   async updateMastery(

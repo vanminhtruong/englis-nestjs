@@ -166,6 +166,8 @@
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { GameEngine } from "./GameEngine";
+import { gamePalette } from "../seasonalGameTheme";
+import "../seasonal-game.css";
 import { GameRenderer } from "./GameRenderer";
 import type { IGameEvent, IGameState, IPracticeQuestion } from "./interfaces";
 
@@ -174,6 +176,7 @@ const { t } = useI18n();
 // Props
 const props = defineProps<{
   questions: IPracticeQuestion[];
+  paused?: boolean;
 }>();
 
 // Emits
@@ -238,9 +241,10 @@ function setupCanvas() {
   const container = canvasContainer.value;
   const canvas = gameCanvas.value;
 
-  // Set canvas size
+  // Set canvas size after the modal has been opened.
   const dpr = window.devicePixelRatio || 1;
   const rect = container.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
 
   canvas.width = rect.width * dpr;
   canvas.height = rect.height * dpr;
@@ -259,18 +263,18 @@ function setupCanvas() {
   if (!observer) {
     observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
-        if (mutation.type === "attributes" && mutation.attributeName === "class") {
+        if (mutation.type === "attributes") {
           const isDark = document.documentElement.classList.contains("dark");
+          const palette = gamePalette(gameCanvas.value);
 
           if (gameEngine.value) {
-            gameEngine.value.updateConfig({ isDarkMode: isDark });
+            gameEngine.value.updateConfig({ isDarkMode: isDark, palette });
           }
 
           if (gameRenderer.value) {
             gameRenderer.value.updateConfig({
-              canvasWidth: rect.width, // Ensure dimensions are preserved
-              canvasHeight: rect.height,
               isDarkMode: isDark,
+              palette,
             });
           }
         }
@@ -279,8 +283,17 @@ function setupCanvas() {
 
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "data-seasonal-tone", "data-seasonal-event"],
     });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-seasonal-event", "data-seasonal-tone", "style"] });
+  }
+
+  // Resizing an open modal must not recreate the running engine or lose score.
+  if (gameEngine.value && gameRenderer.value) {
+    const dimensions = { canvasWidth: rect.width, canvasHeight: rect.height, isDarkMode, palette: gamePalette(canvas) };
+    gameEngine.value.updateConfig(dimensions);
+    gameRenderer.value.updateConfig(dimensions);
+    return;
   }
 
   // Initialize game engine
@@ -292,6 +305,7 @@ function setupCanvas() {
     spawnInterval: 1800,
     gameTime: 60,
     isDarkMode,
+    palette: gamePalette(canvas),
   });
 
   // Initialize renderer
@@ -306,23 +320,6 @@ function setupCanvas() {
 function handleResize() {
   if (!canvasContainer.value || !gameCanvas.value) return;
 
-  const container = canvasContainer.value;
-  const rect = container.getBoundingClientRect();
-
-  if (gameEngine.value) {
-    gameEngine.value.updateConfig({
-      canvasWidth: rect.width,
-      canvasHeight: rect.height,
-    });
-  }
-
-  if (gameRenderer.value) {
-    gameRenderer.value.updateConfig({
-      canvasWidth: rect.width,
-      canvasHeight: rect.height,
-    });
-  }
-
   setupCanvas();
 }
 
@@ -334,6 +331,7 @@ function startGame() {
   correctCount.value = 0;
   totalAnswered.value = 0;
 
+  // The question header may have grown since the pre-game screen.
   gameEngine.value.initialize(props.questions);
   gameEngine.value.start();
 
@@ -385,7 +383,8 @@ function handleBallHit(data: { ball: any; score: number; combo: number }) {
 
   // Add shooting effect animation
   if (gameRenderer.value) {
-    const hitColor = data.combo >= 3 ? "#ff6b6b" : data.combo >= 2 ? "#ffa500" : "#ffd700";
+    const palette = gameEngine.value?.getConfig().palette;
+    const hitColor = palette?.[(data.combo - 1) % palette.length] ?? (data.combo >= 3 ? "#ff6b6b" : data.combo >= 2 ? "#ffa500" : "#ffd700");
     gameRenderer.value.addShootEffect(data.ball.x, data.ball.y, hitColor);
   }
 
@@ -475,8 +474,14 @@ function restartGame() {
   startGame();
 }
 
+watch(() => props.paused, paused => {
+  const game = gameEngine.value;
+  if (!game || !isGameStarted.value || showGameOver.value) return;
+  if (paused) game.pause();
+  else game.resume();
+}, { flush: 'sync' });
+
 function handleBack() {
-  cleanup();
   emit("back");
 }
 
@@ -485,7 +490,7 @@ function cleanup() {
     cancelAnimationFrame(renderLoopId.value);
   }
   if (gameEngine.value) {
-    gameEngine.value.stop();
+    gameEngine.value.stop(false);
   }
   if (gameRenderer.value) {
     gameRenderer.value.destroy();

@@ -1,0 +1,75 @@
+/* Shared modal palette. Neutral surfaces in normal mode, four existing
+   practice accents in festive mode. Native dialogs inherit from body. */
+.practice-game-modal {
+  --game-base:#fff; --game-ink:#18181b; --game-surface:#f4f4f5;
+  --game-a:#52525b; --game-b:#71717a; --game-c:#3f3f46; --game-d:#a1a1aa;
+  --game-border:color-mix(in srgb,var(--game-ink) 14%,var(--game-base));
+  --game-muted:color-mix(in srgb,var(--game-ink) 70%,var(--game-base));
+  --game-gradient:linear-gradient(115deg,var(--game-a),var(--game-c),var(--game-b),var(--game-d));
+}
+html.dark .practice-game-modal {
+  --game-base:#09090b; --game-ink:#fafafa; --game-surface:#18181b;
+  --game-a:#a1a1aa; --game-b:#d4d4d8; --game-c:#71717a; --game-d:#e4e4e7;
+}
+body[data-seasonal-event] .practice-game-modal {
+  --game-a:var(--practice-one,var(--seasonal-accent));
+  --game-b:var(--seasonal-fir,var(--practice-two));
+  --game-c:var(--seasonal-gold,var(--practice-three));
+  --game-d:var(--seasonal-teal,var(--practice-four));
+  --game-surface:color-mix(in srgb,var(--game-b) 9%,var(--game-base));
+  --game-border:color-mix(in srgb,var(--game-a) 25%,var(--game-base));
+}
+html.dark body[data-seasonal-event] .practice-game-modal {
+  --game-a:color-mix(in srgb,var(--practice-one) 65%,#fff);
+  --game-b:color-mix(in srgb,var(--seasonal-fir,var(--practice-two)) 75%,#fff);
+  --game-c:color-mix(in srgb,var(--seasonal-gold,var(--practice-three)) 75%,#fff);
+  --game-d:color-mix(in srgb,var(--seasonal-teal,var(--practice-four)) 75%,#fff);
+}
+.practice-game-modal :is(.ball-shooting-container,.snake-container) {
+  background:var(--game-base) !important; color:var(--game-ink) !important;
+  border:0; box-shadow:none;
+}
+body[data-seasonal-event] .practice-game-modal :is(.ball-shooting-container,.snake-container) {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--game-a) 9%,var(--game-base)),color-mix(in srgb,var(--game-c) 7%,var(--game-base)),color-mix(in srgb,var(--game-b) 10%,var(--game-base))) !important;
+}
+.practice-game-modal :is(.game-header,.question-display,.start-modal,.game-over-modal,.snake-board) {
+  background:var(--game-surface) !important; border:1px solid var(--game-border);
+  color:var(--game-ink) !important;
+}
+.practice-game-modal :is(.back-button,.action-button.back,.stat-item,.instruction-item,.result-item,.dpad-btn) {
+  --game-chip:var(--game-a);
+  background:color-mix(in srgb,var(--game-chip) 13%,var(--game-base)) !important;
+  border:1px solid color-mix(in srgb,var(--game-chip) 28%,var(--game-base));
+  color:var(--game-ink) !important;
+}
+.practice-game-modal :is(.stat-item.score,.result-item:nth-child(1),.instruction-item:nth-child(1)) { --game-chip:var(--game-c); }
+.practice-game-modal :is(.stat-item.combo,.stat-item.target,.result-item:nth-child(2),.instruction-item:nth-child(2),.dpad-left,.dpad-right) { --game-chip:var(--game-b); }
+.practice-game-modal :is(.stat-item.timer:not(.warning),.result-item:nth-child(3),.instruction-item:nth-child(3),.dpad-down) { --game-chip:var(--game-d); }
+.practice-game-modal .stat-item.timer.warning { background:#b91c1c !important;color:white !important; }
+.practice-game-modal :is(.game-title,.modal-title,.result-value,.question-meaning,.stat-value) { color:var(--game-ink) !important;text-shadow:none; }
+.practice-game-modal :is(.question-label,.hint-text,.game-description,.result-label) { color:var(--game-muted) !important; }
+.practice-game-modal :is(.start-button,.action-button.restart,.snake-start-button) {
+  background:linear-gradient(115deg,var(--game-a),var(--game-b)) !important;
+  color:var(--game-base) !important; box-shadow:none !important;
+}
+body[data-seasonal-event] .practice-game-modal :is(.start-button,.action-button.restart,.snake-start-button) {
+  background:linear-gradient(115deg,color-mix(in srgb,var(--game-a) 60%,#000),color-mix(in srgb,var(--game-b) 60%,#000)) !important;
+  color:white !important;
+}
+.practice-game-modal .ball-shooting-container .combo-text { background:var(--game-gradient); background-clip:text; -webkit-text-fill-color:transparent; }
+.practice-game-modal .ball-shooting-container :is(.combo-multiplier,.score-popup,.level-text,.level-number) { color:var(--game-c); }
+.practice-game-modal :is(.start-overlay,.game-over-overlay) { background:rgb(0 0 0 / .45) !important; }
+.practice-game-modal .snake-start-glow { background:var(--game-gradient) !important; }
+.practice-game-modal .snake-start-overlay { background:linear-gradient(135deg,color-mix(in srgb,var(--game-a) 28%,#111),color-mix(in srgb,var(--game-b) 35%,#111)) !important; }
+.practice-game-modal .snake-key-hint { color:color-mix(in srgb,var(--game-c) 65%,white) !important; }
+.practice-game-modal .snake-container kbd { color:var(--game-ink);background:color-mix(in srgb,var(--game-d) 15%,var(--game-base)); }
+.practice-game-modal .game-exit-confirmation > [data-seasonal-dialog] {
+  background:var(--game-surface) !important; border-color:var(--game-border);
+  color:var(--game-ink); max-width:none;
+}
+.practice-game-modal .practice-game-modal-header {
+  background:var(--game-surface); color:var(--game-ink);
+}
+body[data-seasonal-event] .practice-game-modal .practice-game-modal-header {
+  background:linear-gradient(110deg,color-mix(in srgb,var(--game-a) 15%,var(--game-base)),color-mix(in srgb,var(--game-c) 12%,var(--game-base)),color-mix(in srgb,var(--game-b) 15%,var(--game-base)),color-mix(in srgb,var(--game-d) 12%,var(--game-base)));
+}

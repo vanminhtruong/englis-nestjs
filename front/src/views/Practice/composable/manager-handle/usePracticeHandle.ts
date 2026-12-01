@@ -34,17 +34,15 @@ export function usePracticeHandle(
   const practiceError = ref("");
   let startRequestId = 0;
   let dateRequestId = 0;
-  let pronunciationScope: { tabId?: string | null; date?: string } | undefined;
-  const firstPronunciationByScope = new Map<string, string>();
+  let pronunciationScope: { tabId?: string | null; date?: string; limit: number | 'all' } | undefined;
+  const firstQuestionByScope = new Map<string, string>();
 
-  function pronunciationScopeKey(tabId?: string | null, date?: string) {
-    return JSON.stringify([tabId ?? null, date ?? null]);
+  function practiceScopeKey(mode: PracticeMode, tabId?: string | null, date?: string) {
+    return JSON.stringify([mode, tabId ?? null, date ?? null]);
   }
 
-  function previousPronunciationFirst(mode: PracticeMode, tabId?: string | null, date?: string) {
-    if (mode === "pronunciation") {
-      return firstPronunciationByScope.get(pronunciationScopeKey(tabId, date));
-    }
+  function previousPracticeFirst(mode: PracticeMode, tabId?: string | null, date?: string) {
+    return firstQuestionByScope.get(practiceScopeKey(mode, tabId, date));
   }
 
   function beginPracticeRound(
@@ -52,20 +50,26 @@ export function usePracticeHandle(
     questions: PracticeQuestion[],
     tabId?: string | null,
     date?: string,
+    limit: number | 'all' = 10,
   ) {
-    if (mode === "pronunciation" && questions[0]) {
-      pronunciationScope = { tabId, date };
-      firstPronunciationByScope.set(pronunciationScopeKey(tabId, date), questions[0].vocabularyId);
+    if (questions[0]) {
+      const key = practiceScopeKey(mode, tabId, date);
+      if (questions.length > 1 && questions[0].vocabularyId === firstQuestionByScope.get(key)) {
+        const index = 1 + Math.floor(Math.random() * (questions.length - 1));
+        [questions[0], questions[index]] = [questions[index]!, questions[0]!];
+      }
+      firstQuestionByScope.set(key, questions[0].vocabularyId);
+      if (mode === "pronunciation") pronunciationScope = { tabId, date, limit };
     }
     startSession(mode, questions);
   }
 
   function restartPronunciation() {
     if (session.mode !== "pronunciation" || !pronunciationScope) return Promise.resolve(false);
-    const { tabId, date } = pronunciationScope;
+    const { tabId, date, limit } = pronunciationScope;
     return date
-      ? handleStartPracticeByDate("pronunciation", date, tabId)
-      : handleStartPractice("pronunciation", tabId);
+      ? handleStartPracticeByDate("pronunciation", date, tabId, limit)
+      : handleStartPractice("pronunciation", tabId, limit);
   }
 
   function cancelPendingStart() {
@@ -80,7 +84,7 @@ export function usePracticeHandle(
     if (loadingDates) loadingDates.value = false;
   }
 
-  async function handleStartPractice(mode: PracticeMode, tabId?: string | null): Promise<boolean> {
+  async function handleStartPractice(mode: PracticeMode, tabId?: string | null, limit: number | 'all' = 10): Promise<boolean> {
     if (!loadingPracticeData || loadingPracticeData.value) return false;
 
     practiceError.value = "";
@@ -88,7 +92,7 @@ export function usePracticeHandle(
     const requestId = ++startRequestId;
     try {
       const result = await practiceService.getVocabulariesForPractice(
-        10, tabId, mode, undefined, previousPronunciationFirst(mode, tabId),
+        limit, tabId, mode, undefined, previousPracticeFirst(mode, tabId),
       );
       if (requestId !== startRequestId) return false;
       if (result.success && result.data?.length) {
@@ -102,7 +106,7 @@ export function usePracticeHandle(
           example: v.example,
           image: v.image,
         }));
-        beginPracticeRound(mode, questions, tabId);
+        beginPracticeRound(mode, questions, tabId, undefined, limit);
         return true;
       }
       practiceError.value = t(
@@ -255,6 +259,7 @@ export function usePracticeHandle(
     mode: PracticeMode,
     date: string,
     tabId?: string | null,
+    limit: number | 'all' = 10,
   ): Promise<boolean> {
     if (!loadingPracticeData || loadingPracticeData.value) return false;
 
@@ -264,7 +269,7 @@ export function usePracticeHandle(
     const requestId = ++startRequestId;
     try {
       const result = await practiceService.getVocabulariesByDate(
-        date, 10, tabId, mode, previousPronunciationFirst(mode, tabId, date),
+        date, limit, tabId, mode, previousPracticeFirst(mode, tabId, date),
       );
       if (requestId !== startRequestId) return false;
       console.log("Vocabulary by date API result:", result);
@@ -281,7 +286,7 @@ export function usePracticeHandle(
           image: v.image,
         }));
         console.log("Created questions for date:", questions.length);
-        beginPracticeRound(mode, questions, tabId, date);
+        beginPracticeRound(mode, questions, tabId, date, limit);
         return true;
       }
       practiceError.value = t(
@@ -491,9 +496,10 @@ export function usePracticeHandle(
   async function startPracticeByDate(
     mode: PracticeMode,
     tabId?: string | null,
+    limit: number | 'all' = 10,
   ) {
     if (selectedDate?.value) {
-      return handleStartPracticeByDate(mode, selectedDate.value, tabId);
+      return handleStartPracticeByDate(mode, selectedDate.value, tabId, limit);
     }
     return false;
   }

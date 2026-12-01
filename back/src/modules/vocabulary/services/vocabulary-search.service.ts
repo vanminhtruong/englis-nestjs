@@ -14,7 +14,7 @@ export class VocabularySearchService {
 
   async findForPractice(
     userId: string,
-    limit: number = 10,
+    limit: number | 'all' = 10,
     tabId?: string,
     practiceType?: PracticeType,
     date?: string,

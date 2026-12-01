@@ -143,7 +143,7 @@ export default {
     getFavorites: (params?: { page?: number; limit?: number }) =>
       apiClient.get("/vocabulary/favorites/list", { params }),
     getForPractice: (
-      limit: number = 10,
+      limit: number | 'all' = 10,
       tabId?: string | null,
       practiceType?: string,
       date?: string,
@@ -152,6 +152,8 @@ export default {
       apiClient.get("/vocabulary/practice", {
         params: { limit, tabId: tabId || undefined, practiceType, date, previousFirstId },
       }),
+    getPracticeCount: (tabId?: string | null, practiceType?: string, date?: string) =>
+      apiClient.get<{ count: number }>("/vocabulary/practice/count", { params: { tabId: tabId || undefined, practiceType, date } }),
     getByTags: (tags: string[]) => apiClient.get(`/vocabulary/tags?tags=${tags.join(",")}`),
     getByLearningDate: (tabId?: string | null, practiceType?: string) =>
       apiClient.get("/vocabulary/by-learning-date", {

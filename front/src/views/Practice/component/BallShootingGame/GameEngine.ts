@@ -1,5 +1,6 @@
 // Game Engine - Manages game loop and state (Single Responsibility + Dependency Inversion)
 import { Ball } from "./Ball";
+import { shuffleRound } from "../seasonalGameTheme";
 import { ExplosionManager } from "./ExplosionManager";
 import type {
   IGameState,
@@ -15,6 +16,7 @@ export class GameEngine {
   private config: IGameConfig;
   private questions: IPracticeQuestion[];
   private questionIndex: number = 0;
+  private previousRoundFirst?: string;
   private explosionManager: ExplosionManager;
   private lastSpawnTime: number = 0;
   private gameLoopId: number | null = null;
@@ -22,6 +24,7 @@ export class GameEngine {
   private listeners: IGameEventListener[] = [];
   private results: IGameResult[] = [];
   private questionStartTime: number = 0;
+  private pausedAt = 0;
 
   constructor(config: Partial<IGameConfig> = {}) {
     this.config = {
@@ -76,7 +79,8 @@ export class GameEngine {
 
   // Initialize game with questions
   initialize(questions: IPracticeQuestion[]): void {
-    this.questions = this.shuffleArray([...questions]);
+    this.questions = shuffleRound(questions, this.previousRoundFirst);
+    this.previousRoundFirst = this.questions[0]?.vocabularyId;
     this.questionIndex = 0;
     this.results = [];
     this.state = this.getInitialState();
@@ -99,7 +103,7 @@ export class GameEngine {
 
     if (this.questionIndex >= this.questions.length) {
       // Recycle questions
-      this.questions = this.shuffleArray(this.questions);
+      this.questions = shuffleRound(this.questions, this.state.currentVocabularyId);
       this.questionIndex = 0;
     }
 
@@ -124,23 +128,29 @@ export class GameEngine {
   }
 
   pause(): void {
+    if (!this.state.isPlaying || this.state.isPaused) return;
     this.state.isPaused = true;
+    this.pausedAt = Date.now();
+    if (this.gameLoopId !== null) cancelAnimationFrame(this.gameLoopId);
+    this.gameLoopId = null;
   }
 
   resume(): void {
-    if (!this.state.isPlaying) return;
+    if (!this.state.isPlaying || !this.state.isPaused) return;
+    this.questionStartTime += Date.now() - this.pausedAt;
     this.state.isPaused = false;
     this.lastFrameTime = performance.now();
+    this.lastSpawnTime = this.lastFrameTime;
     this.gameLoop();
   }
 
-  stop(): void {
+  stop(notify = true): void {
     this.state.isPlaying = false;
     if (this.gameLoopId !== null) {
       cancelAnimationFrame(this.gameLoopId);
       this.gameLoopId = null;
     }
-    this.emit({ type: "game_over", data: this.getResults() });
+    if (notify) this.emit({ type: "game_over", data: this.getResults() });
   }
 
   private gameLoop(): void {
@@ -197,7 +207,9 @@ export class GameEngine {
 
     if (availableQuestions.length === 0) return;
 
-    const question = availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+    // Ensure a correct target can actually enter the board even with many words.
+    const target = availableQuestions.find(q => q.vocabularyId === this.state.currentVocabularyId);
+    const question = target && Math.random() < 0.5 ? target : availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
     if (!question) return;
 
     const ball = Ball.createFromVocabulary(

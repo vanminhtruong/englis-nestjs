@@ -16,6 +16,7 @@ export interface GameConfig {
     speed: number;
     canvasWidth: number;
     canvasHeight: number;
+    palette?: string[];
     colors: {
         snakeHead: string;
         snakeBody: string;

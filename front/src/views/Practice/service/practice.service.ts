@@ -19,7 +19,7 @@ export interface PracticeMode {
 
 export class PracticeService {
   async getVocabulariesForPractice(
-    limit: number = 10,
+    limit: number | 'all' = 10,
     tabId?: string | null,
     practiceType?: PracticeModeKey,
     date?: string,
@@ -67,7 +67,7 @@ export class PracticeService {
 
   async getVocabulariesByDate(
     date: string,
-    limit: number = 10,
+    limit: number | 'all' = 10,
     tabId?: string | null,
     practiceType?: PracticeModeKey,
     previousFirstId?: string,

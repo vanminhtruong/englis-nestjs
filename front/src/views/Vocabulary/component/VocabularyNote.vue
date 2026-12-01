@@ -89,6 +89,7 @@
 <script lang="ts">
 import { defineComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useModalScrollLock } from "../../../composables/useModalScrollLock";
 import { useVocabularyNoteHandle } from "../composable/manager-handle/useVocabularyNoteHandle";
 
 export default defineComponent({
@@ -113,6 +114,12 @@ export default defineComponent({
     const isOpen = ref(false);
     const localNote = ref(props.note || "");
     const { updateNote, isUpdating } = useVocabularyNoteHandle();
+    const { lockScroll, unlockScroll } = useModalScrollLock();
+
+    watch(isOpen, (open) => {
+      if (open) lockScroll();
+      else unlockScroll();
+    });
 
     watch(
       () => props.note,

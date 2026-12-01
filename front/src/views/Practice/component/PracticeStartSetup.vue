@@ -202,6 +202,7 @@
             {{ t("practice.setupNoImages") }}
           </p>
         </div>
+        <PracticeCountPicker v-if="mode.key !== 'practice_by_date' && !loadingTabs" v-model="quantity" :mode="mode.key" :tab-id="activeTabId" @ready="quantityReady = $event" />
       </div>
 
       <footer
@@ -212,9 +213,9 @@
         </p>
         <button
           type="button"
-          :disabled="loading || loadingTabs || selectedCount === 0 || selectedImageCount === 0"
+          :disabled="loading || loadingTabs || (mode.key === 'practice_by_date' ? selectedCount === 0 : !quantityReady)"
           class="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary-500 to-secondary-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:from-primary-600 hover:to-secondary-600 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:w-auto"
-          @click="emit('start')"
+          @click="emit('start', quantity)"
         >
           <span
             v-if="loading"
@@ -254,7 +255,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import PracticeCountPicker from "./PracticeCountPicker.vue";
 import { useI18n } from "vue-i18n";
 import VocabularyAppTabs from "../../Vocabulary/component/VocabularyAppTabs.vue";
 import TabIcon from "../../../components/common/TabIcon.vue";
@@ -277,11 +279,13 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   back: [];
-  start: [];
+  start: [quantity: number | 'all'];
   "select-tab": [id: string | null];
   "retry-tabs": [];
 }>();
 const { t } = useI18n();
+const quantity = ref<number | 'all'>(10);
+const quantityReady = ref(false);
 
 const modeNames: Record<string, string> = {
   flashcard: "practice.flashcard",

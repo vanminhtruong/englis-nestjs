@@ -1,5 +1,6 @@
 import type { GameConfig, GameResult, Vocabulary } from "../types";
 import { Snake } from "./Snake";
+import { shuffleRound } from "../../seasonalGameTheme";
 import { FoodManager } from "./FoodManager";
 import { Renderer } from "./Renderer";
 
@@ -12,10 +13,12 @@ export class GameEngine {
   private lastTime: number = 0;
   private accumulator: number = 0;
   private isPaused: boolean = false;
+  private pausedAt = 0;
   private isGameOver: boolean = false;
 
   private vocabularies: Vocabulary[] = [];
   private currentVocabIndex: number = 0;
+  private previousRoundFirst?: string;
   private score: number = 0;
   private results: GameResult[] = [];
   private startTime: number = 0;
@@ -49,6 +52,16 @@ export class GameEngine {
     this.renderer = new Renderer(ctx, config);
   }
 
+  // Only invoked before starting a round; keep a whole number of cells.
+  resizeBoard(width: number, height: number) {
+    this.config.canvasWidth = width;
+    this.config.canvasHeight = height;
+    const gridW = width / this.config.gridSize;
+    const gridH = height / this.config.gridSize;
+    this.snake = new Snake(Math.floor(gridW / 2), Math.floor(gridH / 2), gridW, gridH);
+    this.foodManager = new FoodManager(gridW, gridH);
+  }
+
   start() {
     this.reset();
     this.startTime = Date.now();
@@ -62,6 +75,8 @@ export class GameEngine {
       Math.floor(this.config.canvasWidth / this.config.gridSize / 2),
       Math.floor(this.config.canvasHeight / this.config.gridSize / 2),
     );
+    this.vocabularies = shuffleRound(this.vocabularies, this.previousRoundFirst);
+    this.previousRoundFirst = this.vocabularies[0]?.vocabularyId;
     this.currentVocabIndex = 0;
     this.score = 0;
     this.results = [];
@@ -69,6 +84,13 @@ export class GameEngine {
     this.isGameOver = false;
     this.onScoreUpdate(0);
     this.nextLevel();
+  }
+
+  private pickDistractor(current: Vocabulary): Vocabulary | undefined {
+    const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase();
+    const pool = this.vocabularies.filter(v => v.vocabularyId !== current.vocabularyId &&
+      normalize(v.meaning) !== normalize(current.meaning));
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   private nextLevel() {
@@ -84,19 +106,7 @@ export class GameEngine {
     }
     this.onWordChange(current);
 
-    // Pick a random distractor
-    let distractorIndex = Math.floor(Math.random() * this.vocabularies.length);
-    if (this.vocabularies.length > 1) {
-      while (distractorIndex === this.currentVocabIndex) {
-        distractorIndex = Math.floor(Math.random() * this.vocabularies.length);
-      }
-    }
-    const distractor = this.vocabularies[distractorIndex];
-
-    if (!distractor) {
-      this.finishGame();
-      return;
-    }
+    const distractor = this.pickDistractor(current);
 
     this.foodManager.spawnFood(this.snake.getBody(), current, distractor, {
       correct: this.config.colors.foodCorrect,
@@ -176,20 +186,11 @@ export class GameEngine {
         this.snake.step(newHead); // Move normally (don't grow)
         this.onScoreUpdate(this.score);
 
-        // Respawn food with new distractor
-        let distractorIndex = Math.floor(Math.random() * this.vocabularies.length);
-        if (this.vocabularies.length > 1) {
-          while (distractorIndex === this.currentVocabIndex) {
-            distractorIndex = Math.floor(Math.random() * this.vocabularies.length);
-          }
-        }
-        const distractor = this.vocabularies[distractorIndex];
-        if (distractor) {
-          this.foodManager.spawnFood(this.snake.getBody(), currentVocab, distractor, {
-            correct: this.config.colors.foodCorrect,
-            incorrect: this.config.colors.foodIncorrect,
-          });
-        }
+        // Respawn with a distinct meaning, never a duplicate false answer.
+        this.foodManager.spawnFood(this.snake.getBody(), currentVocab, this.pickDistractor(currentVocab), {
+          correct: this.config.colors.foodCorrect,
+          incorrect: this.config.colors.foodIncorrect,
+        });
       }
     } else {
       this.snake.step(newHead);
@@ -213,7 +214,16 @@ export class GameEngine {
     });
   }
 
+  setPaused(paused: boolean) {
+    if (paused === this.isPaused || this.isGameOver) return;
+    if (paused) this.pausedAt = Date.now();
+    else if (this.pausedAt) this.startTime += Date.now() - this.pausedAt;
+    this.isPaused = paused;
+    this.accumulator = 0;
+  }
+
   handleInput(key: string) {
+    if (this.isPaused) return;
     switch (key) {
       case "ArrowUp":
         this.snake.setDirection({ x: 0, y: -1 });

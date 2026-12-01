@@ -29,12 +29,14 @@ const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progr
 const uploadAudit = process.argv.includes('--upload-only')
 const synonymAudit = process.argv.includes('--synonym-only')
 const drawerAudit = process.argv.includes('--drawer-only')
+const gameModalAudit = process.argv.includes('--game-modal-only')
+const snakeBoardAudit = process.argv.includes('--snake-board-only') || gameModalAudit
 const learningStatusAudit = process.argv.includes('--learning-status-only')
 const learningThemeAudit = learningStatusAudit && process.argv.includes('--learning-themes')
 const learningBatches = []
 const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
-const base = 'http://127.0.0.1:5199'
+const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : '5199')
 const api = 'http://127.0.0.1:3055'
 const output = resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
@@ -101,6 +103,8 @@ function mockPayload(url, method, postData, currentRoute) {
   if (learningStatusAudit && path === '/vocabulary/tags') return words;
   if (learningStatusAudit && path === '/srs/upcoming') return {data:words.map(w=>({...w,vocabularyId:w.id,nextReviewAt:'2026-12-08T00:00:00Z',intervalDays:7,isDue:false})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
   if (learningStatusAudit && path === '/srs/history') return {data:words.map(w=>({...w,id:'review-'+w.id,vocabularyId:w.id,rating:'again',reviewedAt:'2026-11-30T09:00:00Z',nextReviewAt:'2026-12-08T00:00:00Z'})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
+  if (path === '/vocabulary/practice/count') return {count: new URL(url).searchParams.get('practiceType') === 'image_guess' ? words.filter(w=>w.image).length : words.length};
+  if (snakeBoardAudit && path === '/vocabulary/practice') return words;
   if (path === '/auth/me') return user
   if (path === '/auth/recalculate-words') return {totalWords:12}
   if (path === '/auth/theme') return {success:true}
@@ -287,7 +291,7 @@ const measurement = `(() => {
   visibleCount:elements.filter(visible).length,overflowing,tiny}
 })()`
 try {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5199', '--strictPort'],
+  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', new URL(base).port, '--strictPort'],
     {cwd:root,env:{...process.env,VITE_API_URL:api},windowsHide:true,stdio:'ignore'})
   children.push(vite)
   await waitFor(base)
@@ -341,7 +345,7 @@ try {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = dateProgressAudit || datePaginationAudit || learningStatusAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+        const auditStorage = dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
           localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
@@ -365,6 +369,107 @@ try {
           await pause(250)
         }
         if (!m?.viewport) console.log('NOT_RENDERED '+theme+' '+width+' '+route+' '+JSON.stringify(m))
+        if (gameModalAudit && route === '/practice') {
+          const check = await evaluate(`(async()=>{
+            const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+            const wait=async fn=>{for(let i=0;i<160;i++){const value=fn();if(value)return value;await sleep(100)}return null};
+            const cases=[];
+            for(const mode of ['snake','ball_shooting']){
+              const button=await wait(()=>document.querySelector('[data-practice-mode="'+mode+'"]'));
+              if(!button){cases.push({mode,pass:false,reason:'mode'});break}
+              button.click();
+              const setup=await wait(()=>document.querySelector('section footer button:not([disabled])'));
+              if(!setup){cases.push({mode,pass:false,reason:'setup'});break}
+              setup.click();
+              const dialog=await wait(()=>document.querySelector('dialog.practice-game-modal:modal'));
+              if(!dialog){cases.push({mode,pass:false,reason:'dialog'});break}
+              const start=await wait(()=>dialog.querySelector(mode==='snake'?'.snake-start-button':'.start-button'));
+              if(!start){cases.push({mode,pass:false,reason:'game load'});break}
+              start.click();
+              const word=await wait(()=>dialog.querySelector(mode==='snake'?'.snake-current-word':'.question-meaning')?.textContent?.trim());
+              await sleep(350);
+              const canvas=dialog.querySelector('canvas'), cr=canvas?.getBoundingClientRect(), dr=dialog.getBoundingClientRect();
+              const question=dialog.querySelector(mode==='snake'?'.snake-current-word':'.question-display');
+              const clear=!!question&&!!cr&&question.getBoundingClientRect().bottom<=cr.top+1;
+              const blur=getComputedStyle(dialog,'::backdrop').backdropFilter.includes('blur');
+              const locked=document.documentElement.style.overflow==='hidden';
+              const fits=dr.left>=0&&dr.top>=0&&dr.right<=innerWidth+1&&dr.bottom<=innerHeight+1&&!!cr&&cr.width>200&&cr.height>200;
+              const topLayer=dialog.matches(':modal')&&dialog.parentElement===document.body;
+              const visible=!!word&&!!canvas&&canvas.width>0&&canvas.height>0;
+              const verifyScroll=()=>{
+                const bar=getComputedStyle(dialog,'::-webkit-scrollbar'),track=getComputedStyle(dialog,'::-webkit-scrollbar-track'),thumb=getComputedStyle(dialog,'::-webkit-scrollbar-thumb');
+                return bar.width==='6px'&&track.backgroundColor==='rgba(0, 0, 0, 0)'&&thumb.borderTopLeftRadius==='9999px'&&thumb.backgroundImage.includes('linear-gradient')&&thumb.backgroundImage===getComputedStyle(document.body,'::-webkit-scrollbar-thumb').backgroundImage;
+              };
+              const fitSnake=mode==='snake'&&innerWidth<768;
+              const verifyFit=()=>{
+                const dpad=dialog.querySelector('.dpad'),rect=dialog.getBoundingClientRect(),board=dialog.querySelector('.snake-board');
+                const inside=el=>{const r=el.getBoundingClientRect();return r.top>=rect.top&&r.bottom<=rect.bottom+1&&r.left>=rect.left&&r.right<=rect.right+1};
+                const buttons=[...dpad.querySelectorAll('button')];
+                const play=dialog.querySelector('.practice-game-content');
+                return getComputedStyle(play).position==='sticky'&&getComputedStyle(dialog).overflowY==='auto'&&inside(board)&&inside(dpad)&&inside(question)&&buttons.length===4&&buttons.every(b=>inside(b)&&b.getBoundingClientRect().width>=40&&b.getBoundingClientRect().height>=40)&&getComputedStyle(canvas).objectFit==='contain'&&canvas.width%20===0&&canvas.height%20===0&&getComputedStyle(dpad).touchAction==='none';
+              };
+              const normalScroll=fitSnake?verifyFit():verifyScroll();
+              let scrollWorks;
+              if(fitSnake){
+                const pad=dialog.querySelector('.dpad-up');
+                const before=[question,canvas,pad].map(el=>el.getBoundingClientRect().top);
+                const fitted=dialog.scrollHeight<=dialog.clientHeight+1;
+                // Force overflow in the test only, so sticky behavior is tested
+                // even when the real play view fits without scrolling.
+                const filler=document.createElement('div');filler.style.cssText='height:260px;flex:none';dialog.append(filler);
+                dialog.scrollTop=130;await sleep(100);
+                const pinned=dialog.scrollTop>0&&[question,canvas,pad].every((el,i)=>Math.abs(el.getBoundingClientRect().top-before[i])<=1);
+                pad.click();
+                scrollWorks=fitted&&pinned&&verifyFit();
+                filler.remove();dialog.scrollTop=0;
+              }else{
+                const filler=document.createElement('div');filler.style.height='350px';dialog.querySelector('.practice-game-content').append(filler);
+                dialog.scrollTop=100;await sleep(100);scrollWorks=dialog.scrollTop>0;
+                filler.remove();dialog.scrollTop=0;
+              }
+              const key='vocabmaster.seasonal-preview';
+              localStorage.setItem(key,'christmas');window.dispatchEvent(new StorageEvent('storage',{key,newValue:'christmas'}));
+              const festive=!!await wait(()=>document.body.dataset.seasonalEvent==='christmas');
+              const christmasScroll=festive&&(fitSnake?verifyFit():verifyScroll());
+              localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key,newValue:null}));
+              await wait(()=>!document.body.dataset.seasonalEvent);
+              dialog.querySelector('.practice-game-close').click();
+              const warning=await wait(()=>dialog.querySelector('.practice-game-exit-dialog:modal .game-exit-confirmation'));
+              const protectedClose=dialog.open&&!!warning;
+              warning?.querySelector('button:last-child')?.click();
+              const closed=!!await wait(()=>!document.querySelector('dialog.practice-game-modal')&&document.documentElement.style.overflow!=='hidden');
+              cases.push({mode,clear,blur,locked,fits,topLayer,visible,protectedClose,closed,normalScroll,christmasScroll,scrollWorks,canvasWidth:Math.round(cr?.width??0),canvasHeight:Math.round(cr?.height??0),pass:clear&&blur&&locked&&fits&&topLayer&&visible&&protectedClose&&closed&&normalScroll&&christmasScroll&&scrollWorks});
+            }
+            return {cases,passed:cases.length===2&&cases.every(c=>c.pass)};
+          })()`,75000);
+          console.log('GAME_MODAL '+JSON.stringify({theme,width,...check}));
+          scenarioResults.push({theme,width,route,scenario:'game-modal',activated:check.passed,visiblePanel:check.passed,...check});
+          continue;
+        }
+        if (snakeBoardAudit && route === '/practice') {
+          const check = await evaluate(`(async()=>{
+            const wait=async fn=>{for(let i=0;i<160;i++){const result=fn();if(result)return result;await new Promise(r=>setTimeout(r,100))}return null};
+            const mode=await wait(()=>document.querySelector('[data-practice-mode="snake"]'));
+            if(!mode)return {ready:false,reason:'mode'};
+            mode.click();
+            const setup=await wait(()=>document.querySelector('section footer button:not([disabled])'));
+            if(!setup)return {ready:false,reason:'setup'};
+            setup.click();
+            const start=await wait(()=>document.querySelector('.snake-start-button'));
+            if(!start)return {ready:false,reason:'start'};
+            start.click();
+            const word=await wait(()=>document.querySelector('.snake-current-word .stat-value'));
+            if(!word)return {ready:false,reason:'word'};
+            await new Promise(r=>setTimeout(r,350));
+            const canvas=document.querySelector('.snake-canvas'),board=document.querySelector('.snake-board'),target=document.querySelector('.snake-current-word');
+            const cr=canvas.getBoundingClientRect(),br=board.getBoundingClientRect(),tr=target.getBoundingClientRect();
+            return {ready:true,clear:tr.bottom<=cr.top&&!board.contains(target)&&!board.querySelector('.snake-word-overlay'),wholeGrid:canvas.width%20===0&&canvas.height%20===0,large:cr.width>=br.width-3&&cr.height>= (innerWidth<768?380:500),height:Math.round(cr.height),boardWidth:Math.round(cr.width),noOverflow:document.documentElement.scrollWidth<=innerWidth+2,dpad:innerWidth<768?getComputedStyle(document.querySelector('.dpad')).display!=='none':getComputedStyle(document.querySelector('.dpad')).display==='none'};
+          })()`,60000);
+          const passed=check.ready&&check.clear&&check.wholeGrid&&check.large&&check.noOverflow&&check.dpad;
+          console.log('SNAKE_BOARD '+JSON.stringify({theme,width,...check,passed}));
+          scenarioResults.push({theme,width,route,scenario:'snake-board',...check,activated:!!passed,visiblePanel:!!check.ready});
+          continue;
+        }
         if (learningStatusAudit) {
           const check = await evaluate(`(async()=>{
             const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return true;await new Promise(r=>setTimeout(r,100))}return false};
@@ -1282,19 +1387,29 @@ try {
             trigger().click();
             const opened=await wait(()=>modal());
             if(!opened)return {ready,opened};
+            const locked=()=>{
+              const root=document.documentElement;
+              return root.classList.contains('scroll-lock')&&document.body.classList.contains('scroll-lock')&&getComputedStyle(root).overflowY==='hidden';
+            };
+            const unlocked=()=>!document.documentElement.classList.contains('scroll-lock')&&!document.body.classList.contains('scroll-lock');
+            const pageLocked=locked();
             const gradient=getComputedStyle(save()).backgroundImage.includes('gradient')&&save().classList.contains('from-primary-500')&&save().classList.contains('to-secondary-500');
             const fit=modal().scrollWidth<=innerWidth+1&&save().getBoundingClientRect().right<=innerWidth+1;
             const area=modal().querySelector('textarea');
             area.value='423432';area.dispatchEvent(new Event('input',{bubbles:true}));
             save().click();
             const saved=await wait(()=>!modal()&&document.body.innerText.includes('Note saved successfully'));
+            const unlockedOnSave=unlocked();
             trigger()?.click();
             const reopened=await wait(()=>modal()?.querySelector('textarea')?.value==='423432');
             if(reopened){const a=modal().querySelector('textarea');a.value='';a.dispatchEvent(new Event('input',{bubbles:true}));save().click();}
             const cleared=await wait(()=>!modal());
             trigger()?.click();
             const empty=await wait(()=>modal()?.querySelector('textarea')?.value==='');
-            return {ready,opened,gradient,fit,saved,reopened,cleared,empty};
+            const relocked=empty&&locked();
+            modal()?.querySelector('button:not([data-vocabulary-note-save])')?.click();
+            const unlockedOnCancel=await wait(()=>!modal()&&unlocked());
+            return {ready,opened,pageLocked,gradient,fit,saved,unlockedOnSave,reopened,cleared,empty,relocked,unlockedOnCancel};
           })()`,40000)
           scenarioResults.push({theme,width,route,scenario:'vocabulary-note',activated:Object.values(check).every(v=>v===true),visiblePanel:check.fit===true,...check});
           continue

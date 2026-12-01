@@ -127,9 +127,9 @@ describe('Practice vocabulary selected date (SQLite)', () => {
   it('preserves date-less practice and supports the all-tabs scope for a selected date', async () => {
     expect((await repository.findForPractice(
       owner.id, 50, selectedTab.id, PracticeType.FLASHCARD,
-    )).map(word => word.id)).toEqual([
+    )).map(word => word.id).sort()).toEqual([
       beforeDay.id, startOfDay.id, midday.id, endOfDay.id, afterDay.id,
-    ]);
+    ].sort());
     expect((await repository.findForPractice(
       owner.id, 50, undefined, PracticeType.FLASHCARD, selectedDate,
     )).map(word => word.id).sort()).toEqual([
@@ -137,12 +137,12 @@ describe('Practice vocabulary selected date (SQLite)', () => {
     ].sort());
   });
 
-  it('changes the first pronunciation question on each retry without changing its date or tab scope', async () => {
-    const expected = [startOfDay.id, midday.id, endOfDay.id].sort();
+  it.each(playableModes)('changes the first %s question on each retry without changing its date or tab scope', async mode => {
+    const expected = (mode === PracticeType.IMAGE_GUESS ? [midday.id, endOfDay.id] : [startOfDay.id, midday.id, endOfDay.id]).sort();
     let previousFirstId: string | undefined;
     for (let round = 0; round < 6; round++) {
       const words = await repository.findForPractice(
-        owner.id, 10, selectedTab.id, PracticeType.PRONUNCIATION, selectedDate, previousFirstId,
+        owner.id, 10, selectedTab.id, mode, selectedDate, previousFirstId,
       );
       expect(words.map(word => word.id).sort()).toEqual(expected);
       expect(words[0].id).not.toBe(previousFirstId);
@@ -161,6 +161,41 @@ describe('Practice vocabulary selected date (SQLite)', () => {
       owner.id, 1, otherTab.id, PracticeType.PRONUNCIATION, undefined, otherTabWord.id,
     );
     expect(single.map(word => word.id)).toEqual([otherTabWord.id]);
+  });
+
+  it.each(playableModes)('counts exactly the eligible words and honors all for %s', async mode => {
+    const expected = mode === PracticeType.IMAGE_GUESS ? 2 : 3;
+    expect(await repository.countForPractice(owner.id, selectedTab.id, mode, selectedDate)).toBe(expected);
+    const all = await repository.findForPractice(owner.id, 'all', selectedTab.id, mode, selectedDate);
+    expect(all).toHaveLength(expected);
+    expect(new Set(all.map(w => w.id)).size).toBe(expected);
+    expect(await repository.countForPractice(other.id, selectedTab.id, mode, selectedDate)).toBe(0);
+    expect(await repository.countForPractice(owner.id, foreignTab.id, mode, selectedDate)).toBe(0);
+  });
+
+  it('supports a real all selection and numeric quantities above 50 without leaking words', async () => {
+    const words = db.getRepository(Vocabulary);
+    const extra = await words.save(Array.from({length: 61}, (_, i) => words.create({
+      userId: owner.id, word: 'quantity-test-' + i, meaning: 'meaning-' + i,
+      pronunciation: '/test/', image: i % 2 === 0 ? '/uploads/test.png' : '',
+      createdAt: new Date('2026-11-29T12:00:00Z'),
+    })));
+    const tabs = db.getRepository(VocabularyTab);
+    const tab = await tabs.save(tabs.create({userId: owner.id, name: 'Quantity test', vocabularies: extra}));
+    expect(await repository.countForPractice(owner.id, tab.id, PracticeType.TYPING)).toBe(61);
+    expect(await repository.findForPractice(owner.id, 55, tab.id, PracticeType.TYPING)).toHaveLength(55);
+    expect(await repository.findForPractice(owner.id, 'all', tab.id, PracticeType.TYPING)).toHaveLength(61);
+    expect(await repository.findForPractice(owner.id, 'all', tab.id, PracticeType.IMAGE_GUESS)).toHaveLength(31);
+    expect(await repository.countForPractice(owner.id, tab.id, PracticeType.IMAGE_GUESS)).toBe(31);
+    expect(await repository.findForPractice(other.id, 'all', tab.id)).toEqual([]);
+    await tabs.remove(tab);
+    await words.remove(extra);
+  });
+
+  it('rejects invalid numeric quantities', async () => {
+    for (const limit of [0,-1,1.5,NaN,Infinity]) {
+      await expect(repository.findForPractice(owner.id, limit, selectedTab.id)).rejects.toBeInstanceOf(BadRequestException);
+    }
   });
 
   it('rejects malformed or impossible date values while accepting a real leap day', async () => {

@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen bg-white dark:bg-black px-3 py-4 sm:p-4 md:p-8">
-    <div class="max-w-4xl mx-auto" :class="{ 'max-w-6xl': isBallShootingMode }">
+    <div class="mx-auto max-w-4xl">
       <h1
-        v-if="!isBallShootingMode && !selectedMode"
+        v-if="gameModalOpen || (!isBallShootingMode && !selectedMode)"
         class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent mb-8"
       >
         {{ t("practice.title") }}
@@ -18,7 +18,7 @@
       <!-- Practice Mode Selection -->
       <PracticeModeSelection
         v-if="
-          !practiceState.isStarted.value && !practiceState.showDateSelection.value && !selectedMode
+          gameModalOpen || (!practiceState.isStarted.value && !practiceState.showDateSelection.value && !selectedMode)
         "
         :practice-modes="practiceState.practiceModes.value"
         :loading-modes="practiceState.loadingModes.value"
@@ -54,28 +54,12 @@
         :loading-dates="practiceState.loadingDates.value"
         :selected-date="practiceState.selectedDate.value"
         :tab-name="selectedTabName"
+        :tab-id="selectedTabId"
         :tab-icon="selectedTabIcon"
         :loading-practice-data="practiceState.loadingPracticeData.value"
         @back="backToSetup"
         @date-select="practiceHandle.selectDate"
         @start-practice-by-date="beginDatePractice"
-      />
-
-      <!-- Ball Shooting Game Mode -->
-      <!-- Ball Shooting Game Mode -->
-      <BallShootingGame
-        v-else-if="isBallShootingMode && practiceState.isStarted.value"
-        :questions="ballShootingQuestions"
-        @back="backToModes"
-        @complete="handleBallShootingComplete"
-      />
-
-      <!-- Snake Game Mode -->
-      <SnakeGame
-        v-else-if="isSnakeMode && practiceState.isStarted.value"
-        :questions="snakeQuestions"
-        @back="backToModes"
-        @complete="handleSnakeComplete"
       />
 
       <PronunciationSession
@@ -124,13 +108,27 @@
 
       <!-- Exit Confirmation Modal -->
       <ExitConfirmationModal
-        v-if="!isBallShootingMode"
+        v-if="!gameModalOpen && !isBallShootingMode"
         :show="practiceState.showExitConfirmModal.value"
         :pronunciation="practiceState.session.mode === 'pronunciation'"
         @confirm="confirmExit"
         @cancel="practiceState.showExitConfirmModal.value = false"
       />
     </div>
+    <PracticeGameModal
+      v-if="gameModalOpen"
+      :title="t(isSnakeMode ? 'practice.snakeGame' : 'practice.ballShooting')"
+      :fit-snake="isSnakeMode"
+      :close-label="t('practice.backToMenu')"
+      :exit-title="t('practice.exitConfirmation.title')"
+      :confirming="practiceState.showExitConfirmModal.value"
+      @close="requestGameExit"
+      @cancel-exit="practiceState.showExitConfirmModal.value = false"
+      @confirm-exit="confirmGameExit"
+    >
+      <SnakeGame v-if="isSnakeMode" :questions="snakeQuestions" :paused="practiceState.showExitConfirmModal.value" @back="requestGameExit" @complete="handleSnakeComplete" />
+      <BallShootingGame v-else :questions="ballShootingQuestions" :paused="practiceState.showExitConfirmModal.value" @back="requestGameExit" @complete="handleBallShootingComplete" />
+    </PracticeGameModal>
   </div>
 </template>
 
@@ -145,6 +143,7 @@ import { usePracticeMount } from "./composable/manager-mount/usePracticeMount";
 import { usePracticeI18n } from "./composable/manager-i18n/usePracticeI18n";
 import { useBallShootingGame } from "./composable/manager-game/useBallShootingGame";
 import { useSnakeGame } from "./composable/manager-game/useSnakeGame";
+import PracticeGameModal from "./component/PracticeGameModal.vue";
 
 // Async Components
 const PracticeModeSelection = defineAsyncComponent(
@@ -210,6 +209,8 @@ const { ballShootingQuestions, isBallShootingMode, handleBallShootingComplete } 
 const { snakeQuestions, isSnakeMode, handleSnakeComplete } = useSnakeGame(
   computed(() => practiceState.session),
 );
+
+const gameModalOpen = computed(() => practiceState.isStarted.value && (isSnakeMode.value || isBallShootingMode.value));
 
 // Shared practice setup. Tabs are read from the same API as the vocabulary page.
 // The selection is local to Practice; it does not mutate the user's saved vocabulary tab.
@@ -278,7 +279,7 @@ function isAvailablePracticeMode(mode: PracticeMode): boolean {
   return practiceState.practiceModes.value.some((item) => item.key === mode && item.isActive);
 }
 
-async function beginSelectedPractice() {
+async function beginSelectedPractice(quantity: number | 'all' = 10) {
   const mode = selectedMode.value?.key;
   if (!mode || practiceState.loadingPracticeData.value || loadingTabs.value) return;
   if (mode === "practice_by_date") {
@@ -289,15 +290,16 @@ async function beginSelectedPractice() {
   const started = await practiceHandle.handleStartPractice(
     mode,
     selectedTabId.value,
+    quantity,
   );
   if (started) {
     practiceHandle.startPracticeSession();
   }
 }
 
-async function beginDatePractice(mode: PracticeMode) {
+async function beginDatePractice(mode: PracticeMode, quantity: number | 'all' = 10) {
   if (practiceState.loadingPracticeData.value || !isAvailablePracticeMode(mode)) return;
-  const started = await practiceHandle.startPracticeByDate(mode, selectedTabId.value);
+  const started = await practiceHandle.startPracticeByDate(mode, selectedTabId.value, quantity);
   if (started) practiceHandle.startPracticeSession();
 }
 
@@ -316,6 +318,15 @@ function backToSetup() {
   practiceState.showDateSelection.value = false;
   practiceState.selectedDate.value = null;
   practiceHandle.practiceError.value = "";
+}
+
+function requestGameExit() {
+  practiceState.showExitConfirmModal.value = true;
+}
+
+function confirmGameExit() {
+  practiceState.showExitConfirmModal.value = false;
+  backToModes();
 }
 
 function backToModes() {

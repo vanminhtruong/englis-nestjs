@@ -76,13 +76,17 @@ export class VocabularyService {
 
   async findForPractice(
     userId: string,
-    limit: number = 10,
+    limit: number | 'all' = 10,
     tabId?: string,
     practiceType?: PracticeType,
     date?: string,
     previousFirstId?: string,
   ) {
     return this.searchService.findForPractice(userId, limit, tabId, practiceType, date, previousFirstId);
+  }
+
+  async countForPractice(userId: string, tabId?: string, practiceType?: PracticeType, date?: string) {
+    return this.vocabularyRepository.countForPractice(userId, tabId, practiceType, date);
   }
 
   async toggleFavorite(id: string, userId: string) {

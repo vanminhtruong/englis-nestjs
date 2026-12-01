@@ -1,5 +1,6 @@
 import {
   Controller,
+  BadRequestException,
   Get,
   Post,
   Put,
@@ -82,19 +83,30 @@ export class VocabularyController {
     };
   }
 
+  @Get('practice/count')
+  @Header('Cache-Control', 'private, no-store')
+  async countForPractice(@Request() req, @Query('tabId') tabId?: string, @Query('practiceType') practiceType?: PracticeType, @Query('date') date?: string) {
+    if (practiceType !== undefined && !Object.values(PracticeType).includes(practiceType)) throw new BadRequestException('Invalid practice type');
+    return { count: await this.vocabularyService.countForPractice(req.user.id, tabId, practiceType, date) };
+  }
+
   @Get('practice')
   @Header('Cache-Control', 'private, no-store')
   async findForPractice(
     @Request() req,
-    @Query('limit') limit?: number,
+    @Query('limit') limit?: string,
     @Query('tabId') tabId?: string,
     @Query('practiceType') practiceType?: PracticeType,
     @Query('date') date?: string,
     @Query('previousFirstId') previousFirstId?: string,
   ) {
+    if (practiceType !== undefined && !Object.values(PracticeType).includes(practiceType)) throw new BadRequestException('Invalid practice type');
+    if (limit !== undefined && limit !== 'all' && (!/^\d+$/.test(limit) || !Number.isSafeInteger(Number(limit)) || Number(limit) < 1)) {
+      throw new BadRequestException('Practice limit must be a positive integer or all');
+    }
     return this.vocabularyService.findForPractice(
       req.user.id,
-      limit ? parseInt(limit.toString(), 10) : 10,
+      limit === 'all' ? 'all' : limit === undefined ? 10 : Number(limit),
       tabId,
       practiceType,
       date,

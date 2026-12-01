@@ -105,15 +105,16 @@ export class Renderer {
     this.foodPulse = (this.foodPulse + 0.1) % (Math.PI * 2);
     const pulseScale = 1 + Math.sin(this.foodPulse) * 0.1;
 
-    foods.forEach((food) => {
+    foods.forEach((food, index) => {
       const x = food.position.x * size + size / 2;
       const y = food.position.y * size + size / 2;
       const radius = size * 0.4 * pulseScale;
 
       // Glow
       this.ctx.shadowBlur = 15;
-      this.ctx.shadowColor = food.color;
-      this.ctx.fillStyle = food.color;
+      const shade = this.config.palette?.[index % 4] ?? [this.config.colors.foodCorrect, this.config.colors.foodIncorrect][index % 2]!;
+      this.ctx.shadowColor = shade;
+      this.ctx.fillStyle = shade;
 
       this.ctx.beginPath();
       this.ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -219,7 +220,7 @@ export class Renderer {
           vy: -1, // Floating up
           life: Math.random() * 0.5 + 0.5,
           maxLife: 1.0,
-          color: "#FFD700", // Gold sparkles
+          color: this.config.palette?.[i % 4] ?? "#FFD700", // Seasonal sparkles
           size: Math.random() * 3,
           type: "circle",
         });

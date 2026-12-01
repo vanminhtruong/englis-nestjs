@@ -21,7 +21,7 @@ export class FoodManager {
   spawnFood(
     occupied: Position[],
     currentVocab: Vocabulary,
-    otherVocab: Vocabulary,
+    otherVocab: Vocabulary | undefined,
     colors: { correct: string; incorrect: string },
   ) {
     this.foods = [];
@@ -36,7 +36,8 @@ export class FoodManager {
       color: colors.correct,
     });
 
-    // Spawn incorrect food
+    // No identical-looking false answer when a scope contains only one meaning.
+    if (!otherVocab || otherVocab.meaning.trim().normalize('NFKC').toLowerCase() === currentVocab.meaning.trim().normalize('NFKC').toLowerCase()) return;
     const incorrectPos = this.getRandomPosition([...occupied, correctPos]);
     this.foods.push({
       id: "incorrect",
@@ -45,6 +46,8 @@ export class FoodManager {
       isCorrect: false,
       color: colors.incorrect,
     });
+    // Randomize display slots independently of the answer flag.
+    if (Math.random() < 0.5) this.foods.reverse();
   }
 
   private getRandomPosition(exclude: Position[]): Position {
