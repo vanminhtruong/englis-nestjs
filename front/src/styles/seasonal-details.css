@@ -94,15 +94,26 @@
 }
 .seasonal-frame-left::before { left: 0; top: 100%; transform: rotate(-90deg); }
 .seasonal-frame-right::before { left: 100%; top: 0; transform: rotate(90deg); }
-/* Mobile Chrome dynamically changes its visual viewport during touch scroll.
-   Paint the same original artwork as vertical repeating SVG tiles directly on
-   the fixed rails. No transformed 150lvh pseudo-elements or stale paint bounds. */
+/* On Chrome Android the address bar hides/shows during a fling. A rail with
+   top:0 and bottom:0 can briefly retain its old painted height even after
+   the visual viewport expands. Keep both decorative rails pre-painted beyond
+   the largest viewport, anchored from one end with a constant height. This
+   also avoids any resize/repaint of the rail during browser chrome animation.
+   Only the slim rails get an isolated composited layer, not the entire page. */
 @media (max-width: 767px) {
   .seasonal-frame-left,
   .seasonal-frame-right {
+    top: -160px;
+    bottom: auto;
+    height: calc(100vh + 320px);
+    height: calc(100lvh + 320px);
     background-repeat: repeat-y, repeat-y;
     background-size: 145% auto, 145% auto;
-    background-position: 0 0, 100% calc(var(--rail-depth) * 5.4375);
+    /* Cancel the 160px overscan offset so the visible pattern starts at
+       the same position as before the browser chrome expands or retracts. */
+    background-position: 0 160px, 100% calc(160px + var(--rail-depth) * 5.4375);
+    contain: paint;
+    transform: translateZ(0);
   }
   .seasonal-frame-left {
     background-image: var(--seasonal-frame-left-art), var(--seasonal-frame-left-art);

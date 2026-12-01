@@ -375,13 +375,17 @@ try {
               const frameRect=frame?.getBoundingClientRect();
               const near=(a,b)=>Math.abs(a-b)<1.1;
               const edgeRects=edges.map(e=>e.getBoundingClientRect());
-              const flush=!!frameRect&&[shellStyle.paddingTop,shellStyle.paddingRight,shellStyle.paddingBottom,shellStyle.paddingLeft,getComputedStyle(header).top].every(v=>v==='0px')&&near(frameRect.left,0)&&near(frameRect.top,0)&&near(frameRect.right,innerWidth)&&near(frameRect.bottom,innerHeight)&&near(edgeRects[0]?.top,0)&&near(edgeRects[0]?.left,0)&&near(edgeRects[0]?.right,innerWidth)&&near(edgeRects[1]?.right,innerWidth)&&near(edgeRects[2]?.bottom,innerHeight)&&near(edgeRects[3]?.left,0)&&near(header.getBoundingClientRect().left,0)&&near(footer.getBoundingClientRect().left,0)&&near(header.getBoundingClientRect().width,innerWidth)&&near(footer.getBoundingClientRect().width,innerWidth);
+              const sideOverscan = mobileVerticalArt
+                ? [edgeRects[1],edgeRects[3]].every(r=>r.top<=-128&&r.bottom>=innerHeight+128)
+                : near(edgeRects[1]?.right,innerWidth)&&near(edgeRects[3]?.left,0);
+              const flush=!!frameRect&&[shellStyle.paddingTop,shellStyle.paddingRight,shellStyle.paddingBottom,shellStyle.paddingLeft,getComputedStyle(header).top].every(v=>v==='0px')&&near(frameRect.left,0)&&near(frameRect.top,0)&&near(frameRect.right,innerWidth)&&near(frameRect.bottom,innerHeight)&&near(edgeRects[0]?.top,0)&&near(edgeRects[0]?.left,0)&&near(edgeRects[0]?.right,innerWidth)&&sideOverscan&&near(edgeRects[2]?.bottom,innerHeight)&&near(edgeRects[1]?.right,innerWidth)&&near(edgeRects[3]?.left,0)&&near(header.getBoundingClientRect().left,0)&&near(footer.getBoundingClientRect().left,0)&&near(header.getBoundingClientRect().width,innerWidth)&&near(footer.getBoundingClientRect().width,innerWidth);
               const artworkOnly=edges.every(e=>{
                 const s=getComputedStyle(e,'::before');
                 if(mobileVerticalArt&&isSide(e)) {
                   const bg=getComputedStyle(e);
                   return bg.backgroundColor==='rgba(0, 0, 0, 0)'&&bg.backgroundImage.startsWith('url(')&&
-                    bg.backgroundRepeat==='repeat-y, repeat-y'&&!bg.backgroundSize.includes('vh')&&s.content==='none';
+                    bg.backgroundRepeat==='repeat-y, repeat-y'&&!bg.backgroundSize.includes('vh')&&
+                    bg.contain.includes('paint')&&bg.transform!=='none'&&s.content==='none';
                 }
                 return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backgroundImage.startsWith('url(')&&s.backgroundPosition.includes('85%')&&s.backgroundPosition.includes('100%');
               });
@@ -403,8 +407,9 @@ try {
                 const backButton=document.querySelector('#app-floating-actions .app-floating-action--right');
                 const buttonRect=backButton?.getBoundingClientRect();
                 if(!bottomRail||getComputedStyle(bottomRail).position!=='fixed'||
-                   !near(railRect.bottom,innerHeight)||!near(leftRect.bottom,innerHeight)||
-                   !near(rightRect.bottom,innerHeight)||
+                   !near(railRect.bottom,innerHeight)||
+                   (mobileVerticalArt && !(leftRect.top<=-128&&rightRect.top<=-128&&leftRect.bottom>=innerHeight+128&&rightRect.bottom>=innerHeight+128))||
+                   (!mobileVerticalArt && (!near(leftRect.bottom,innerHeight)||!near(rightRect.bottom,innerHeight)))||
                    (buttonRect&&buttonRect.bottom>railRect.top+1)) framePinnedOnScroll=false;
               }
               if(document.body.dataset.seasonalEvent==='christmas') {
