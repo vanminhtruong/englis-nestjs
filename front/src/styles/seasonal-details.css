@@ -94,6 +94,25 @@
 }
 .seasonal-frame-left::before { left: 0; top: 100%; transform: rotate(-90deg); }
 .seasonal-frame-right::before { left: 100%; top: 0; transform: rotate(90deg); }
+/* Mobile Chrome dynamically changes its visual viewport during touch scroll.
+   Paint the same original artwork as vertical repeating SVG tiles directly on
+   the fixed rails. No transformed 150lvh pseudo-elements or stale paint bounds. */
+@media (max-width: 767px) {
+  .seasonal-frame-left,
+  .seasonal-frame-right {
+    background-repeat: repeat-y, repeat-y;
+    background-size: 145% auto, 145% auto;
+    background-position: 0 0, 100% calc(var(--rail-depth) * 5.4375);
+  }
+  .seasonal-frame-left {
+    background-image: var(--seasonal-frame-left-art), var(--seasonal-frame-left-art);
+  }
+  .seasonal-frame-right {
+    background-image: var(--seasonal-frame-right-art), var(--seasonal-frame-right-art);
+  }
+  .seasonal-frame-left::before,
+  .seasonal-frame-right::before { content: none; }
+}
 .seasonal-header-spacer { display: none; }
 @media (min-width: 1024px) {
   .app-shell[data-seasonal-event='christmas'] > .seasonal-header[data-desktop-fixed] {

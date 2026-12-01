@@ -129,6 +129,18 @@ export function seasonalFrame(id: SeasonalEvent['id']): string | undefined {
   return frames[`../assets/seasonal/${id}-frame.svg`]
 }
 
+// Dedicated SVG tiles allow Chrome Android to paint each vertical rail with
+// repeat-y directly; no viewport-sized rotated pseudo-element is required.
+const verticalFrames = import.meta.glob('../assets/seasonal/*-frame-{left,right}.svg', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>
+
+export function seasonalVerticalFrame(id: SeasonalEvent['id'], side: 'left' | 'right'): string | undefined {
+  return verticalFrames[`../assets/seasonal/${id}-frame-${side}.svg`]
+}
+
 export function seasonalScene(id: SeasonalEvent['id']): string | undefined {
   return illustrations[`../assets/seasonal/${id}-scene.webp`]
 }
