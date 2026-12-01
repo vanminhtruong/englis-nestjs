@@ -110,8 +110,9 @@
 
       <!-- Quick Links -->
       <div v-scroll-reveal>
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.quickLinks") }}
+          <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
         </h3>
         <ul class="space-y-3">
           <li>
@@ -154,8 +155,9 @@
 
       <!-- Support -->
       <div v-scroll-reveal>
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.support") }}
+          <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
         </h3>
         <ul class="space-y-3">
           <li>
@@ -198,8 +200,9 @@
 
       <!-- Legal -->
       <div v-scroll-reveal>
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.legal") }}
+          <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
         </h3>
         <ul class="space-y-3">
           <li>
@@ -247,8 +250,9 @@
         class="bg-gray-50 dark:bg-white/5 rounded-2xl p-4 sm:p-6 lg:p-8 backdrop-blur-sm border border-gray-100 dark:border-none"
       >
         <div class="text-center mb-4 sm:mb-6">
-          <h3 class="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          <h3 class="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-2" :class="{ 'footer-menu-photo-heading': footerMenu }">
             {{ t("footer.stayUpdatedTitle") }}
+            <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
           </h3>
           <p class="text-gray-500 dark:text-gray-500">
             {{ t("footer.stayUpdatedSubtitle") }}
@@ -258,8 +262,9 @@
           @submit.prevent="handleSubscribe"
           class="max-w-md mx-auto flex flex-col gap-3 xs:flex-row"
         >
-          <div class="relative flex-1">
-            <svg
+          <div class="relative flex-1 min-w-0">
+            <img v-if="newsletter" :src="newsletter.email" alt="" class="newsletter-email-art" />
+            <svg v-else
               xmlns="http://www.w3.org/2000/svg"
               width="18"
               height="18"
@@ -276,16 +281,21 @@
               type="email"
               v-model="email"
               :placeholder="t('footer.subscribePlaceholder')"
+              :class="{ 'newsletter-email-input': newsletter }"
+              :aria-label="t('footer.subscribePlaceholder')"
               class="w-full pl-10 pr-4 py-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               required
             />
           </div>
           <button
             type="submit"
+            :class="{ 'newsletter-photo-submit': newsletter }"
             class="px-6 py-3 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary-500/25 transition-all flex items-center justify-center gap-2"
           >
             <span>{{ t("footer.subscribeCta") }}</span>
-            <svg
+            <img v-if="newsletter" :src="newsletter.arrow" alt="" class="newsletter-arrow-art" />
+            <img v-if="newsletter" :src="newsletter.badge" alt="" class="newsletter-badge-art" />
+            <svg v-else
               xmlns="http://www.w3.org/2000/svg"
               width="18"
               height="18"
@@ -335,12 +345,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, inject } from "vue";
+import { seasonalUiArtworkKey } from "../../utils/seasonalDecor";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 import AppHeaderLogo from "./app-header/AppHeaderLogo.vue";
 import SeasonalActionIcon from "../common/SeasonalActionIcon.vue";
 
+const seasonalArtwork = inject(seasonalUiArtworkKey);
+const newsletter = computed(() => seasonalArtwork?.value?.newsletter);
+const footerMenu = computed(() => seasonalArtwork?.value?.footerMenu);
 const email = ref("");
 const currentYear = computed(() => new Date().getFullYear());
 const { t } = useI18n();
@@ -360,6 +374,16 @@ export default {
 </script>
 
 <style scoped>
+.footer-menu-photo-heading::after { content: none !important; display: none !important; }
+.footer-menu-photo-icon { display: inline-block; width: 30px; height: 30px; object-fit: contain; vertical-align: middle; margin-inline-start: 5px; pointer-events: none; }
+
+.newsletter-email-art { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:30px; height:30px; object-fit:contain; pointer-events:none; }
+.newsletter-email-input { padding-left:48px; }
+.newsletter-photo-submit { position:relative; overflow:visible; }
+.newsletter-photo-submit::before { content:none !important; display:none !important; }
+.newsletter-arrow-art { width:36px; height:28px; object-fit:contain; flex:none; pointer-events:none; }
+.newsletter-badge-art { position:absolute; top:-14px; right:-6px; width:38px; height:32px; object-fit:contain; pointer-events:none; }
+
 .footer-brand {
   display: flex;
   min-width: 0;

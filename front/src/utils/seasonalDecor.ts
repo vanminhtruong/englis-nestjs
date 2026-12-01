@@ -41,6 +41,8 @@ interface SeasonalUiArtwork {
   brand?: string
   actions?: string
   spinner?: string
+  newsletter?: { email: string; arrow: string; badge: string }
+  footerMenu?: string
   languageSelection?: { src: string; position: string }
 }
 
@@ -86,6 +88,17 @@ const languageSelectionMotif = {
   christmas: 1, // Fir tree
 } satisfies Record<SeasonalEvent['id'], number>
 
+const footerMenuArtwork = import.meta.glob('../assets/seasonal/footer-menu/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>
+
+const newsletterArtwork = import.meta.glob('../assets/seasonal/newsletter/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>
+
+function seasonalNewsletter(id: SeasonalEvent['id']) {
+  const email = newsletterArtwork[`../assets/seasonal/newsletter/${id}-email.webp`]
+  const arrow = newsletterArtwork[`../assets/seasonal/newsletter/${id}-arrow.webp`]
+  const badge = newsletterArtwork[`../assets/seasonal/newsletter/${id}-badge.webp`]
+  return email && arrow && badge ? { email, arrow, badge } : undefined
+}
+
 export function seasonalUiArtwork(id: SeasonalEvent['id']): SeasonalUiArtwork {
   const motif = seasonalMotifArtwork(id)
   const position = languageSelectionMotif[id] * 100 / Math.max(1, seasonalDecor[id].motifs.length - 1)
@@ -94,6 +107,8 @@ export function seasonalUiArtwork(id: SeasonalEvent['id']): SeasonalUiArtwork {
     menu: headerIcons[`../assets/seasonal/header/${id}-menu.webp`],
     brand: brandArtwork[`../assets/seasonal/brand/${id}-brand.webp`],
     actions: actionArtwork[`../assets/seasonal/actions/${id}-actions.webp`],
+    newsletter: seasonalNewsletter(id),
+    footerMenu: footerMenuArtwork[`../assets/seasonal/footer-menu/${id}.webp`],
     spinner: spinnerArtwork[`../assets/seasonal/spinners/${id}.webp`],
     languageSelection: motif ? { src: motif, position: `${position}% center` } : undefined,
   }
