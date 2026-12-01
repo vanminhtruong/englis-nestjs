@@ -125,8 +125,42 @@ const frames = import.meta.glob('../assets/seasonal/*-frame.svg', {
   query: '?url',
 }) as Record<string, string>
 
+// Realistic frame assets are separate from the original vector fallback.
+const photoFrames = import.meta.glob('../assets/seasonal/photo-frames/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>
+
+const organicFrames = import.meta.glob('../assets/seasonal/organic-frames/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>
+
+const decoratedFrames = import.meta.glob('../assets/seasonal/decorated-frames/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+}) as Record<string, string>
+
+function photoFrame(id: SeasonalEvent['id'], variant: string): string | undefined {
+  const artworkId = id === 'vietnamWomensDay' ? 'womensDay' : id
+  return decoratedFrames[`../assets/seasonal/decorated-frames/${id}-${variant}.webp`]
+    ?? organicFrames[`../assets/seasonal/organic-frames/${artworkId}-${variant}.webp`]
+    ?? photoFrames[`../assets/seasonal/photo-frames/${id}-${variant}.webp`]
+}
+
+export function seasonalBottomFrame(id: SeasonalEvent['id']): string | undefined {
+  return photoFrame(id, 'frame-bottom') ?? seasonalFrame(id)
+}
+
 export function seasonalFrame(id: SeasonalEvent['id']): string | undefined {
-  return frames[`../assets/seasonal/${id}-frame.svg`]
+  return photoFrame(id, 'frame') ?? frames[`../assets/seasonal/${id}-frame.svg`]
+}
+
+export function seasonalCornerFrame(id: SeasonalEvent['id']): string | undefined {
+  return photoFrame(id, 'corners')
 }
 
 // Dedicated SVG tiles allow Chrome Android to paint each vertical rail with
@@ -138,7 +172,7 @@ const verticalFrames = import.meta.glob('../assets/seasonal/*-frame-{left,right}
 }) as Record<string, string>
 
 export function seasonalVerticalFrame(id: SeasonalEvent['id'], side: 'left' | 'right'): string | undefined {
-  return verticalFrames[`../assets/seasonal/${id}-frame-${side}.svg`]
+  return photoFrame(id, `frame-${side}`) ?? verticalFrames[`../assets/seasonal/${id}-frame-${side}.svg`]
 }
 
 export function seasonalScene(id: SeasonalEvent['id']): string | undefined {

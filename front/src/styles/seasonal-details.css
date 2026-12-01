@@ -34,95 +34,101 @@
 .vocab-tabs-wrapper .app-choice-tab > span:first-of-type:not(.truncate) { flex-shrink: 0; }
 .vocab-tabs-wrapper .app-choice-tab > span.truncate { max-width: min(100%, 12rem); }
 
-/* Full-bleed artwork: overlap the original vector garlands, not a colored fill.
-   The second repeat is staggered half a tile and pushed toward the outer edge. */
+/* Organic photographic garlands: paint the full alpha silhouette at its
+   natural aspect ratio. No enlarged background or clipped inner contour. */
 .app-shell[data-seasonal-event] {
-  --frame-thickness: 18px;
-  --frame-side: 14px;
+  --frame-thickness: 28px;
+  --frame-side: 24px;
+  --frame-corner-size: 48px;
 }
 .seasonal-frame {
   pointer-events: none;
   z-index: 51;
 }
-/* Anchor the rails to the native viewport, like BackToTop's fixed button.
-   A bottom-anchored absolute rail inside another fixed box can lag behind
-   Chrome Android's collapsing/expanding browser UI while scrolling. */
 .seasonal-frame-edge {
   position: fixed;
   pointer-events: none;
-  overflow: hidden;
   background-color: transparent;
-}
-.seasonal-frame-edge::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  background-image: var(--seasonal-frame-art), var(--seasonal-frame-art);
-  background-repeat: repeat-x;
-  background-size: auto 145%, auto 145%;
-  background-position: 0 85%, calc(var(--rail-depth) * 5.4375) 100%;
 }
 .seasonal-frame-top, .seasonal-frame-bottom {
   left: 0;
   right: 0;
   height: var(--frame-thickness);
-  --rail-depth: var(--frame-thickness);
+  background-repeat: repeat-x;
+  background-size: auto 100%;
   z-index: 2;
 }
-.seasonal-frame-top { top: 0; }
-.seasonal-frame-bottom { bottom: 0; }
-.seasonal-frame-top::before, .seasonal-frame-bottom::before { inset: 0; }
-.seasonal-frame-bottom::before { transform: rotate(180deg); }
+.seasonal-frame-top {
+  top: 0;
+  background-image: var(--seasonal-frame-art);
+  background-position: left top;
+}
+.seasonal-frame-bottom {
+  bottom: 0;
+  background-image: var(--seasonal-frame-bottom-art);
+  background-position: left bottom;
+}
 .seasonal-frame-left, .seasonal-frame-right {
   top: 0;
   bottom: 0;
   width: var(--frame-side);
-  --rail-depth: var(--frame-side);
+  background-repeat: repeat-y;
+  background-size: 100% auto;
   z-index: 1;
 }
-.seasonal-frame-left { left: 0; }
-.seasonal-frame-right { right: 0; }
-.seasonal-frame-left::before, .seasonal-frame-right::before {
-  /* The horizontal art rotates into a vertical repeat. Give it more than
-     the largest viewport height so expanding/collapsing Chrome's mobile
-     toolbar cannot expose an unpainted section at the lower edge. The rail
-     itself clips the surplus without changing the artwork or tile scale. */
-  width: 150vh;
-  width: 150lvh;
-  height: var(--frame-side);
-  transform-origin: top left;
+.seasonal-frame-left {
+  left: 0;
+  background-image: var(--seasonal-frame-left-art);
+  background-position: left top;
 }
-.seasonal-frame-left::before { left: 0; top: 100%; transform: rotate(-90deg); }
-.seasonal-frame-right::before { left: 100%; top: 0; transform: rotate(90deg); }
-/* On Chrome Android the address bar hides/shows during a fling. A rail with
-   top:0 and bottom:0 can briefly retain its old painted height even after
-   the visual viewport expands. Keep both decorative rails pre-painted beyond
-   the largest viewport, anchored from one end with a constant height. This
-   also avoids any resize/repaint of the rail during browser chrome animation.
-   Only the slim rails get an isolated composited layer, not the entire page. */
+.seasonal-frame-right {
+  right: 0;
+  background-image: var(--seasonal-frame-right-art);
+  background-position: right top;
+}
+/* Preserve the existing mobile overscan and native fixed positioning. */
 @media (max-width: 767px) {
-  .seasonal-frame-left,
-  .seasonal-frame-right {
+  .seasonal-frame-left, .seasonal-frame-right {
     top: -160px;
     bottom: auto;
     height: calc(100vh + 320px);
     height: calc(100lvh + 320px);
-    background-repeat: repeat-y, repeat-y;
-    background-size: 145% auto, 145% auto;
-    /* Cancel the 160px overscan offset so the visible pattern starts at
-       the same position as before the browser chrome expands or retracts. */
-    background-position: 0 160px, 100% calc(160px + var(--rail-depth) * 5.4375);
+    background-position-y: 160px;
     contain: paint;
     transform: translateZ(0);
   }
-  .seasonal-frame-left {
-    background-image: var(--seasonal-frame-left-art), var(--seasonal-frame-left-art);
+  .app-shell[data-seasonal-event] { --frame-corner-size: 27px; }
+}
+.seasonal-frame-corner {
+  position: fixed;
+  width: var(--frame-corner-size);
+  height: var(--frame-corner-size);
+  z-index: 3;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+}
+.seasonal-frame-corner--top-left {
+  top: 0; left: 0; background-position: left top;
+}
+.seasonal-frame-corner--top-right {
+  top: 0; right: 0; background-position: right top;
+}
+.seasonal-frame-corner--bottom-left {
+  bottom: 0; left: 0; background-position: left bottom;
+}
+.seasonal-frame-corner--bottom-right {
+  bottom: 0; right: 0; background-position: right bottom;
+}
+.app-shell[data-seasonal-event] .app-floating-actions { z-index: 52; }
+/* The slightly deeper garland must not touch the floating action controls. */
+.app-shell[data-seasonal-event] .app-floating-actions > .app-floating-action {
+  bottom: max(calc(var(--frame-thickness) + 4px), 2rem);
+}
+@media (max-width: 767px) {
+  .app-shell[data-seasonal-event] .app-floating-actions > .app-floating-action {
+    bottom: max(calc(var(--frame-thickness) + 4px), calc(1rem + env(safe-area-inset-bottom, 0px)));
   }
-  .seasonal-frame-right {
-    background-image: var(--seasonal-frame-right-art), var(--seasonal-frame-right-art);
-  }
-  .seasonal-frame-left::before,
-  .seasonal-frame-right::before { content: none; }
 }
 .seasonal-header-spacer { display: none; }
 @media (min-width: 1024px) {
@@ -147,10 +153,10 @@
   padding-bottom: calc(var(--frame-thickness) + 2px);
 }
 @media(min-width: 1100px) {
-  .app-shell[data-seasonal-event] { --frame-thickness: 22px; --frame-side: 18px; }
+  .app-shell[data-seasonal-event] { --frame-thickness: 34px; --frame-side: 28px; --frame-corner-size: 56px; }
 }
 @media(max-width: 639px) {
-  .app-shell[data-seasonal-event] { --frame-thickness: 9px; --frame-side: 7px; }
+  .app-shell[data-seasonal-event] { --frame-thickness: 19px; --frame-side: 16px; }
   .vocab-tabs-wrapper .app-choice-tab > span.truncate { max-width: min(100%, 7.5rem); }
 }
 

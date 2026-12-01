@@ -6,7 +6,7 @@
     :style="eventStyles"
     :data-seasonal-preview="previewing ? 'true' : undefined"
   >
-    <SeasonalFrame v-if="activeEvent" />
+    <SeasonalFrame v-if="activeEvent" :event-id="activeEvent.id" />
     <AppHeader ref="header" class="seasonal-header" :seasonal-event-id="activeEvent?.id" :data-desktop-fixed="headerHeight > 0 || undefined" />
     <div v-if="headerHeight > 0" class="seasonal-header-spacer" aria-hidden="true" :style="{ height: headerHeight + 'px' }"></div>
     <div v-if="activeEvent" class="seasonal-garland" aria-hidden="true"><SeasonalMotifStrip :event-id="activeEvent.id" /></div>
@@ -48,6 +48,7 @@ import {
   seasonalIllustration,
   seasonalScene,
   seasonalFrame,
+  seasonalBottomFrame,
   seasonalVerticalFrame,
   seasonalUiArtwork,
   seasonalUiArtworkKey,
@@ -132,13 +133,14 @@ const eventStyles = computed(() => {
     "--seasonal-extra-mark": JSON.stringify(decor.motifs[3]),
     "--seasonal-artwork": illustration ? `url("${illustration}")` : undefined,
     "--seasonal-frame-art": `url("${seasonalFrame(id)}")`,
+    "--seasonal-frame-bottom-art": `url("${seasonalBottomFrame(id)}")`,
     "--seasonal-frame-left-art": `url("${seasonalVerticalFrame(id, "left")}")`,
     "--seasonal-frame-right-art": `url("${seasonalVerticalFrame(id, "right")}")`,
   };
 });
 
 // Teleported menus and dialogs live under body, outside the route layout.
-const seasonalBodyKeys = ["--seasonal-action-mark", "--seasonal-ornament-mark", "--seasonal-detail-mark", "--seasonal-extra-mark", "--seasonal-artwork", "--seasonal-frame-art", "--seasonal-frame-left-art", "--seasonal-frame-right-art"] as const;
+const seasonalBodyKeys = ["--seasonal-action-mark", "--seasonal-ornament-mark", "--seasonal-detail-mark", "--seasonal-extra-mark", "--seasonal-artwork", "--seasonal-frame-art", "--seasonal-frame-bottom-art", "--seasonal-frame-left-art", "--seasonal-frame-right-art"] as const;
 function clearSeasonalTheme() {
   delete document.documentElement.dataset.seasonalTone;
   delete document.body.dataset.seasonalEvent;

@@ -548,9 +548,14 @@ try {
               const mobileVerticalArt=innerWidth<=767;
               const isSide=e=>e.matches('.seasonal-frame-left,.seasonal-frame-right');
               const frameOk=!!frame&&getComputedStyle(frame).pointerEvents==='none'&&edges.length===4&&edges.every(e=>{
-                const bg=mobileVerticalArt&&isSide(e)?getComputedStyle(e).backgroundImage:getComputedStyle(e,'::before').backgroundImage;
-                return bg!=='none'&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-              });
+                const bg=getComputedStyle(e).backgroundImage;
+                return bg.includes('/decorated-frames/')&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+              })&&(await Promise.all(edges.map(async e=>{
+                const image=new Image();
+                image.src=getComputedStyle(e).backgroundImage.slice(4,-1).replaceAll('"','');
+                try { await image.decode(); return isSide(e)?image.naturalHeight>image.naturalWidth:image.naturalWidth>image.naturalHeight; }
+                catch { return false; }
+              }))).every(Boolean);
               const shell=document.querySelector('.app-shell');
               const header=document.querySelector('.seasonal-header');
               const shellStyle=getComputedStyle(shell);
@@ -562,14 +567,11 @@ try {
                 : near(edgeRects[1]?.right,innerWidth)&&near(edgeRects[3]?.left,0);
               const flush=!!frameRect&&[shellStyle.paddingTop,shellStyle.paddingRight,shellStyle.paddingBottom,shellStyle.paddingLeft,getComputedStyle(header).top].every(v=>v==='0px')&&near(frameRect.left,0)&&near(frameRect.top,0)&&near(frameRect.right,innerWidth)&&near(frameRect.bottom,innerHeight)&&near(edgeRects[0]?.top,0)&&near(edgeRects[0]?.left,0)&&near(edgeRects[0]?.right,innerWidth)&&sideOverscan&&near(edgeRects[2]?.bottom,innerHeight)&&near(edgeRects[1]?.right,innerWidth)&&near(edgeRects[3]?.left,0)&&near(header.getBoundingClientRect().left,0)&&near(footer.getBoundingClientRect().left,0)&&near(header.getBoundingClientRect().width,innerWidth)&&near(footer.getBoundingClientRect().width,innerWidth);
               const artworkOnly=edges.every(e=>{
-                const s=getComputedStyle(e,'::before');
-                if(mobileVerticalArt&&isSide(e)) {
-                  const bg=getComputedStyle(e);
-                  return bg.backgroundColor==='rgba(0, 0, 0, 0)'&&bg.backgroundImage.startsWith('url(')&&
-                    bg.backgroundRepeat==='repeat-y, repeat-y'&&!bg.backgroundSize.includes('vh')&&
-                    bg.contain.includes('paint')&&bg.transform!=='none'&&s.content==='none';
-                }
-                return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backgroundImage.startsWith('url(')&&s.backgroundPosition.includes('85%')&&s.backgroundPosition.includes('100%');
+                const bg=getComputedStyle(e), side=isSide(e);
+                return bg.backgroundColor==='rgba(0, 0, 0, 0)'&&bg.backgroundImage.startsWith('url(')&&
+                  bg.backgroundRepeat===(side?'repeat-y':'repeat-x')&&bg.backgroundSize===(side?'100% auto':'auto 100%')&&
+                  bg.pointerEvents==='none'&&bg.position==='fixed'&&
+                  (!mobileVerticalArt||!side||(bg.contain.includes('paint')&&bg.transform!=='none'));
               });
               const headerInner=header.querySelector('.seasonal-header-inner');
               const headBox=headerInner.getBoundingClientRect();
