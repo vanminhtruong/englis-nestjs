@@ -80,8 +80,9 @@ export class VocabularyService {
     tabId?: string,
     practiceType?: PracticeType,
     date?: string,
+    previousFirstId?: string,
   ) {
-    return this.searchService.findForPractice(userId, limit, tabId, practiceType, date);
+    return this.searchService.findForPractice(userId, limit, tabId, practiceType, date, previousFirstId);
   }
 
   async toggleFavorite(id: string, userId: string) {

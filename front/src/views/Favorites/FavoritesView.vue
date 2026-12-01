@@ -148,19 +148,22 @@
                     ></polygon>
                   </svg>
                 </button>
-                <span
-                  :class="{
-                    'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400':
-                      vocab.difficulty === 'easy',
-                    'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400':
-                      vocab.difficulty === 'medium',
-                    'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400':
-                      vocab.difficulty === 'hard',
-                  }"
-                  class="px-3 py-1 rounded-full text-xs font-semibold"
-                >
-                  {{ t("favorites." + vocab.difficulty) }}
-                </span>
+                <div class="flex items-center justify-end gap-1" data-grid-learning-status>
+                  <span
+                    :class="{
+                      'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400':
+                        vocab.difficulty === 'easy',
+                      'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400':
+                        vocab.difficulty === 'medium',
+                      'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400':
+                        vocab.difficulty === 'hard',
+                    }"
+                    class="px-3 py-1 rounded-full text-xs font-semibold"
+                  >
+                    {{ t("favorites." + vocab.difficulty) }}
+                  </span>
+                  <VocabularyLearningStatus compact :vocabulary-id="vocab.id" :word="vocab.word" :on-image="hasBackground" />
+                </div>
               </div>
             </div>
 
@@ -270,6 +273,7 @@ import VocabularyCardWrapper from "@/components/common/VocabularyCardWrapper.vue
 import VocabularyCollection from '@/components/common/VocabularyCollection.vue'
 import { displayedMeaning } from '@/views/Vocabulary/utils/synonyms';
 import VocabularyWordSwitcher from "@/components/common/VocabularyWordSwitcher.vue";
+import VocabularyLearningStatus from "@/components/common/VocabularyLearningStatus.vue";
 import VocabularyMediaPlaceholder from "@/views/Vocabulary/component/VocabularyMediaPlaceholder.vue";
 import { resolveAssetUrl } from "@/utils/assetUrl";
 import { ref, defineAsyncComponent } from "vue";

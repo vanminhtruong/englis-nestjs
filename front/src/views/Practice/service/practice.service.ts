@@ -23,9 +23,12 @@ export class PracticeService {
     tabId?: string | null,
     practiceType?: PracticeModeKey,
     date?: string,
+    previousFirstId?: string,
   ) {
     try {
-      const response = await apiService.vocabulary.getForPractice(limit, tabId, practiceType, date);
+      const response = await apiService.vocabulary.getForPractice(
+        limit, tabId, practiceType, date, previousFirstId,
+      );
       const data = practiceType === "image_guess"
         ? response.data.filter(hasPracticeImage)
         : response.data;
@@ -67,9 +70,10 @@ export class PracticeService {
     limit: number = 10,
     tabId?: string | null,
     practiceType?: PracticeModeKey,
+    previousFirstId?: string,
   ): Promise<{ success: boolean; data?: any[]; error?: string }> {
     // The server applies day, tab and mode filters before sampling the question limit.
-    return this.getVocabulariesForPractice(limit, tabId, practiceType, date);
+    return this.getVocabulariesForPractice(limit, tabId, practiceType, date, previousFirstId);
   }
 
   // getPracticeModes() removed - practice modes are now hardcoded in usePracticeState.ts

@@ -139,6 +139,7 @@
                 >
                   {{ item.word }}
                 </p>
+                <VocabularyLearningStatus :vocabulary-id="item.vocabularyId" :word="item.word" />
                 <PartOfSpeechLabel :value="item.partOfSpeech" />
                 <span
                   class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
@@ -300,6 +301,7 @@
                 >{{ t("srs.practiceBadge") }}</span>
               </div>
             </div>
+            <VocabularyLearningStatus :vocabulary-id="item.vocabularyId" :word="item.word" />
             <span
               class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
               :class="ratingStyle(item.rating)"
@@ -358,6 +360,7 @@
 <script setup lang="ts">
 import VocabularySynonymReview from "@/components/common/VocabularySynonymReview.vue";
 import PartOfSpeechLabel from "@/components/common/PartOfSpeechLabel.vue";
+import VocabularyLearningStatus from "@/components/common/VocabularyLearningStatus.vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import Pagination from "../../../components/Pagination.vue";

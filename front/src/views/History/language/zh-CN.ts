@@ -16,6 +16,13 @@ export default {
         multiple_choice: '选择题',
         typing: '拼写',
         listening: '听力',
+        pronunciation: '发音练习',
+    },
+    pronunciation: {
+        target: '目标单词',
+        heard: '识别结果',
+        matched: '识别结果匹配',
+        unmatched: '识别结果不匹配',
     },
     result: {
         correct: '正确',

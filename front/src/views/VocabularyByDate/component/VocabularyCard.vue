@@ -31,7 +31,7 @@
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 mb-2">
-          <VocabularyWordSwitcher :source="vocabulary" heading="h4" word-class="text-lg sm:text-xl font-bold" />
+          <VocabularyWordSwitcher show-learning-status :source="vocabulary" heading="h4" word-class="text-lg sm:text-xl font-bold" />
           <button v-if="vocabulary.isFavorite" class="p-1 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-lg transition-all ml-auto">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="text-yellow-500">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>

@@ -87,7 +87,7 @@
                 ]"
               >
                 {{ history.action === "practice_pronunciation"
-                  ? $t("practice.pronunciationTraining")
+                  ? $t("history.practiceTypes.pronunciation")
                   : history.action.replace("_", " ") }}
 
               </span>
@@ -108,6 +108,11 @@
             <p class="text-gray-900 dark:text-white font-medium mb-2">
               {{ getDescription(history) }}
             </p>
+
+            <div v-if="history.action === 'practice_pronunciation'" class="mb-3 space-y-1 text-sm break-words">
+              <p v-if="history.metadata?.word || history.vocabulary?.word"><span class="text-gray-500 dark:text-gray-400">{{ t('history.pronunciation.target') }}:</span> {{ history.metadata?.word || history.vocabulary?.word }}</p>
+              <p v-if="history.metadata?.userAnswer"><span class="text-gray-500 dark:text-gray-400">{{ t('history.pronunciation.heard') }}:</span> {{ history.metadata.userAnswer }}</p>
+            </div>
 
             <!-- Metadata Details -->
             <div class="flex flex-wrap gap-2 text-sm">
@@ -197,6 +202,9 @@ defineEmits<{
 }>();
 
 function getDescription(history: History): string {
+  if (history.action === 'practice_pronunciation') {
+    return t(history.metadata?.isCorrect ? 'history.pronunciation.matched' : 'history.pronunciation.unmatched');
+  }
   // If metadata has descriptionKey, use i18n
   if (history.metadata?.descriptionKey) {
     return t(

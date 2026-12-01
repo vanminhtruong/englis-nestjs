@@ -6,11 +6,13 @@ export class HistoryService {
   private historyCreatedCallback: ((data: History) => void) | null = null
   private historyDeletedCallback: ((data: { historyId: string }) => void) | null = null
 
-  async loadHistory(params?: { page?: number; limit?: number }): Promise<{ success: boolean; data?: History[]; meta?: { page: number; limit: number; total: number; pageCount: number }; error?: string }> {
+  async loadHistory(params?: { page?: number; limit?: number; action?: string; from?: string }): Promise<{ success: boolean; data?: History[]; meta?: { page: number; limit: number; total: number; pageCount: number }; error?: string }> {
     try {
       const response = await apiService.history.getAll({
         page: params?.page,
         limit: params?.limit,
+        action: params?.action,
+        from: params?.from,
       })
       const { data, meta } = response.data
       return { success: true, data, meta }

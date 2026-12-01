@@ -5,6 +5,7 @@
       <button v-if="active.word" type="button" data-synonym-speak :title="t('vocabulary.speak')" :aria-label="t('vocabulary.speak')+': '+active.word" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-primary-500" :class="onImage?'bg-black/30 text-white hover:bg-black/50':'text-primary-500 hover:bg-primary-500/10 dark:text-primary-400'" @pointerenter="prepareSpeech(active.word)" @focus="prepareSpeech(active.word)" @click.stop="speakPreferred(active.word)">
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg>
       </button>
+      <VocabularyLearningStatus v-if="showLearningStatus && recordId" :vocabulary-id="recordId" :word="source?.word" :on-image="onImage" />
     </div>
     <div v-if="active.pronunciation || active.partOfSpeech && active.partOfSpeech!=='unspecified'" class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <PartOfSpeechLabel :value="active.partOfSpeech" :on-image="onImage"/>
@@ -43,10 +44,11 @@ import { synonymSelectionEvents as localSelections } from '../../views/Vocabular
 import { useI18n } from 'vue-i18n'
 import ModalSelect from './ModalSelect.vue'
 import PartOfSpeechLabel from './PartOfSpeechLabel.vue'
+import VocabularyLearningStatus from './VocabularyLearningStatus.vue'
 import { speakPreferred, prepareSpeech } from '../../composables/usePreferredVoice'
 import { synonymEntries, synonymMeaning, type SynonymSource } from '../../views/Vocabulary/utils/synonyms'
 
-const props=withDefaults(defineProps<{source?:SynonymSource|null;onImage?:boolean; heading?:string;wordClass?:string}>(),{heading:'h3',wordClass:'text-2xl font-bold'})
+const props=withDefaults(defineProps<{source?:SynonymSource|null;onImage?:boolean; heading?:string;wordClass?:string;showLearningStatus?:boolean}>(),{heading:'h3',wordClass:'text-2xl font-bold'})
 const {t}=useI18n()
 const entries=computed(()=>props.source?[{word:props.source.word,pronunciation:props.source.pronunciation,partOfSpeech:props.source.partOfSpeech},...synonymEntries(props.source).map(item=>({...item,partOfSpeech:item.partOfSpeech??props.source?.partOfSpeech}))]:[])
 const selected=ref('')

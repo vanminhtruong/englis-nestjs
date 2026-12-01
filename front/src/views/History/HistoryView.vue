@@ -132,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from "vue";
+import { defineAsyncComponent, ref, watch } from "vue";
 import CustomCheckbox from "../../components/CustomCheckbox.vue";
 import { useI18n } from "vue-i18n";
 import { useHistoryState } from "./composable/manager-state/useHistoryState";
@@ -211,6 +211,12 @@ useHistoryMount(
   handleNewHistory,
   handleHistoryDeleted
 );
+
+watch(filter, () => {
+  clearSelection();
+  setPage(1);
+  void loadHistory(1);
+}, { deep: true });
 
 function handlePageChange(p: number) {
   setPage(p);

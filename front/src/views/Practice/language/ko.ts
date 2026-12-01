@@ -37,6 +37,7 @@ export default {
   // Mode descriptions
   pronunciationTraining: "발음 연습",
   pronunciationPractice: {
+    accuracy: "일치율",
     exitWarning: "완료한 시도는 기록에 남습니다. 현재 단어의 저장하지 않은 결과는 삭제됩니다.",
     complete: "발음 연습 완료",
     matched: "일치",

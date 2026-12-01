@@ -18,8 +18,9 @@ export class VocabularySearchService {
     tabId?: string,
     practiceType?: PracticeType,
     date?: string,
+    previousFirstId?: string,
   ) {
-    return this.vocabularyRepository.findForPractice(userId, limit, tabId, practiceType, date);
+    return this.vocabularyRepository.findForPractice(userId, limit, tabId, practiceType, date, previousFirstId);
   }
 
   async findByLearningDate(userId: string, tabId?: string, practiceType?: PracticeType) {

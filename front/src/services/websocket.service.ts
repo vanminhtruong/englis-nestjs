@@ -59,6 +59,7 @@ class WebSocketService {
       "vocabulary:created",
       "vocabulary:updated",
       "vocabulary:synonym-selected",
+      "vocabulary:learning-status-changed",
       "vocabulary:deleted",
       "vocabulary:pinned",
       "vocabulary:bydate:refresh",

@@ -22,6 +22,11 @@ export interface PracticeStats {
     typingCount: number
     listeningCount: number
     pronunciationCount?: number
+    pronunciationCorrect?: number
+    pronunciationWrong?: number
+    pronunciationAccuracy?: number
+    pronunciationScore?: number
+    pronunciationTimeSpent?: number
     snakeCount: number
     correctAnswers: number
     wrongAnswers: number

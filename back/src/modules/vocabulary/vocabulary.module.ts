@@ -4,6 +4,8 @@ import { Vocabulary } from '../../entities/vocabulary.entity';
 import { Category } from '../../entities/category.entity';
 import { CategoryDateTopic } from '../../entities/category-date-topic.entity';
 import { VocabularyController } from './vocabulary.controller';
+import { VocabularyLearningStatusController } from './vocabulary-learning-status.controller';
+import { VocabularyLearningStatusService } from './services/vocabulary-learning-status.service';
 import { VocabularyDateBackground } from '../../entities/vocabulary-date-background.entity';
 import { VocabularyDateBackgroundService } from './services/vocabulary-date-background.service';
 import { VocabularyService } from './services/vocabulary.service';
@@ -25,9 +27,10 @@ import { VocabularyTabModule } from '../vocabulary-tab/vocabulary-tab.module';
     forwardRef(() => WebsocketModule),
     VocabularyTabModule,
   ],
-  controllers: [VocabularyController],
+  controllers: [VocabularyController, VocabularyLearningStatusController],
   providers: [
     VocabularyService,
+    VocabularyLearningStatusService,
     VocabularyCrudService,
     VocabularySearchService,
     VocabularyDateBackgroundService,

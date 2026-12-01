@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-12-01T09:38:28.616Z",
+  "widths": [
+    390,
+    1280
+  ],
+  "height": 820,
+  "locale": "vi",
+  "longContent": false,
+  "themes": [
+    "light"
+  ],
+  "routes": [
+    "/vocabulary"
+  ],
+  "results": [],
+  "scenarios": [
+    {
+      "theme": "light",
+      "width": 390,
+      "route": "/vocabulary",
+      "scenario": "vocabulary-learning-status",
+      "ready": true,
+      "opened": true,
+      "fits": true,
+      "rows": true,
+      "forgotten": true,
+      "score": true,
+      "dark": true,
+      "compact": true,
+      "sharedScrollbar": true,
+      "fixedSummary": true,
+      "grade": true,
+      "review": true,
+      "described": true,
+      "untrained": true,
+      "noOverflow": true,
+      "batches": true,
+      "seasonalPalette": true,
+      "touch": true,
+      "activated": true,
+      "visiblePanel": true
+    },
+    {
+      "theme": "light",
+      "width": 1280,
+      "route": "/vocabulary",
+      "scenario": "vocabulary-learning-status",
+      "ready": true,
+      "opened": true,
+      "fits": true,
+      "rows": true,
+      "forgotten": true,
+      "score": true,
+      "dark": true,
+      "compact": true,
+      "sharedScrollbar": true,
+      "fixedSummary": true,
+      "grade": true,
+      "review": true,
+      "described": true,
+      "untrained": true,
+      "noOverflow": true,
+      "batches": true,
+      "seasonalPalette": true,
+      "touch": true,
+      "activated": true,
+      "visiblePanel": true
+    }
+  ],
+  "errors": [],
+  "consoleWarnings": []
+}

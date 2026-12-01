@@ -16,6 +16,13 @@ export default {
     multiple_choice: '객관식',
     typing: '타이핑',
     listening: '듣기',
+    pronunciation: '발음 연습',
+  },
+  pronunciation: {
+    target: '목표 단어',
+    heard: '인식된 음성',
+    matched: '단어와 일치합니다',
+    unmatched: '단어와 일치하지 않습니다',
   },
   result: {
     correct: '정답',

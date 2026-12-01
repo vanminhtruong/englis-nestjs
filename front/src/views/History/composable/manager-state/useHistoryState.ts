@@ -14,41 +14,8 @@ export function useHistoryState() {
     dateRange: 'all',
   })
 
-  const filteredHistories = computed(() => {
-    let result = [...histories.value]
-
-    // Filter by action
-    if (filter.value.action && filter.value.action !== 'all') {
-      result = result.filter(h => h.action === filter.value.action)
-    }
-
-    // Filter by date range
-    if (filter.value.dateRange && filter.value.dateRange !== 'all') {
-      const now = new Date()
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-
-      result = result.filter(h => {
-        const historyDate = new Date(h.createdAt)
-
-        switch (filter.value.dateRange) {
-          case 'today':
-            return historyDate >= today
-          case 'week':
-            const weekAgo = new Date(today)
-            weekAgo.setDate(weekAgo.getDate() - 7)
-            return historyDate >= weekAgo
-          case 'month':
-            const monthAgo = new Date(today)
-            monthAgo.setMonth(monthAgo.getMonth() - 1)
-            return historyDate >= monthAgo
-          default:
-            return true
-        }
-      })
-    }
-
-    return result
-  })
+  // The server filters the full history before applying pagination.
+  const filteredHistories = computed(() => histories.value)
 
   const selectedIds = ref<Set<string>>(new Set())
 

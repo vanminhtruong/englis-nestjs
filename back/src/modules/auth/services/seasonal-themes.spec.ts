@@ -2,6 +2,7 @@ import { join } from 'path';
 import { validate } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { User } from '../../../entities/user.entity';
+import { PracticeHistory } from '../../../entities/practice-history.entity';
 import { AddSeasonalThemesPreference1796100000000 } from '../../../migrations/1796100000000-AddSeasonalThemesPreference';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { UserRepository } from '../repositories/user.repository';
@@ -37,7 +38,7 @@ describe('Seasonal theme preference', () => {
 
     try {
       const users = new UserRepository(db.getRepository(User));
-      const service = new AuthService(users, {} as never, {} as never, {} as never, {} as never);
+      const service = new AuthService(users, {} as never, {} as never, {} as never, db.getRepository(PracticeHistory));
       const first = await users.create({ fullName: 'First', theme: 'dark' });
       const second = await users.create({ fullName: 'Second' });
 

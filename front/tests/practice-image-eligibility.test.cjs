@@ -101,7 +101,7 @@ test("a tab without images cannot start Image Guess", async () => {
   assert.equal(await handle.handleStartPractice("image_guess", "no-images"), false);
   assert.equal(starts.length, 0);
   assert.equal(handle.practiceError.value, "practice.setupNoImages");
-  assert.deepEqual(calls, [["practice", 10, "no-images", "image_guess", undefined]]);
+  assert.deepEqual(calls, [["practice", 10, "no-images", "image_guess", undefined, undefined]]);
   assert.equal(loading.value, false);
 });
 
@@ -111,7 +111,7 @@ test("All Vocabulary also refuses to start when no image words exist", async () 
   });
   assert.equal(await handle.handleStartPractice("image_guess", null), false);
   assert.equal(starts.length, 0);
-  assert.deepEqual(calls, [["practice", 10, null, "image_guess", undefined]]);
+  assert.deepEqual(calls, [["practice", 10, null, "image_guess", undefined, undefined]]);
 });
 
 test("mixed tabs start Image Guess with image-bearing words only", async () => {
@@ -136,6 +136,55 @@ test("other practice modes keep words without images", async () => {
   }
 });
 
+test("pronunciation replay starts a fresh round with the same tab or date and its previous first word", async () => {
+  for (const date of [undefined, "2026-11-30"]) {
+    const { handle, starts, selectedDate, calls } = setup({
+      getForPractice: async (_limit, _tab, _mode, _date, previousFirstId) => ({
+        data: (previousFirstId === "alpha" ? ["beta", "alpha"] : ["alpha", "beta"])
+          .map((id) => word(id, null)),
+      }),
+    });
+    const tab = "original-tab";
+    const first = date
+      ? await handle.startPracticeByDate("pronunciation", tab)
+      : await handle.handleStartPractice("pronunciation", tab);
+    assert.equal(first, true);
+    selectedDate.value = "2026-12-01";
+    assert.equal(await handle.restartPronunciation(), true);
+    assert.equal(await handle.restartPronunciation(), true);
+    assert.deepEqual(starts.map((round) => round.questions[0].vocabularyId), ["alpha", "beta", "alpha"]);
+    assert.deepEqual(calls, [
+      ["practice", 10, tab, "pronunciation", date, undefined],
+      ["practice", 10, tab, "pronunciation", date, "alpha"],
+      ["practice", 10, tab, "pronunciation", date, "beta"],
+    ]);
+  }
+});
+
+test("a failed or canceled pronunciation replay does not replace the previous round", async () => {
+  const pending = deferred();
+  let requests = 0;
+  const { handle, starts, loading } = setup({
+    getForPractice: async () => {
+      requests++;
+      if (requests === 1) return { data: [word("alpha", null)] };
+      if (requests === 2) throw new Error("Synthetic API failure");
+      return pending.promise;
+    },
+  });
+  assert.equal(await handle.handleStartPractice("pronunciation", null), true);
+  assert.equal(await handle.restartPronunciation(), false);
+  assert.equal(handle.practiceError.value, "practice.setupStartError");
+  assert.equal(starts.length, 1);
+  const replay = handle.restartPronunciation();
+  assert.equal(loading.value, true);
+  assert.equal(await handle.restartPronunciation(), false);
+  handle.backToModeSelection();
+  pending.resolve({ data: [word("beta", null)] });
+  assert.equal(await replay, false);
+  assert.equal(starts.length, 1);
+});
+
 test("date practice sends all filters to the server and retains client image checks", async () => {
   const date = "2026-11-30";
   const vocabularies = Array.from({ length: 20 }, (_, index) => word("plain-" + index, null));
@@ -146,7 +195,7 @@ test("date practice sends all filters to the server and retains client image che
   const result = await service.getVocabulariesByDate(date, 1, "mixed", "image_guess");
   assert.equal(result.success, true);
   assert.deepEqual(Array.from(result.data, (v) => v.id), ["last-with-image"]);
-  assert.deepEqual(calls, [["practice", 1, "mixed", "image_guess", date]]);
+  assert.deepEqual(calls, [["practice", 1, "mixed", "image_guess", date, undefined]]);
 });
 
 test("a selected date without images cannot start Image Guess", async () => {
@@ -157,7 +206,7 @@ test("a selected date without images cannot start Image Guess", async () => {
   assert.equal(await handle.handleStartPracticeByDate("image_guess", date, "plain-tab"), false);
   assert.equal(starts.length, 0);
   assert.equal(handle.practiceError.value, "practice.setupNoImagesDate");
-  assert.deepEqual(calls, [["practice", 10, "plain-tab", "image_guess", date]]);
+  assert.deepEqual(calls, [["practice", 10, "plain-tab", "image_guess", date, undefined]]);
 });
 
 test("backend empty image-filtered date results show the no-image message", async () => {
@@ -175,7 +224,7 @@ test("date practice still starts other modes for words without images", async ()
     });
     assert.equal(await handle.handleStartPracticeByDate(mode, date, "plain-tab"), true, mode);
     assert.equal(starts[0].questions.length, 1, mode);
-    assert.deepEqual(calls, [["practice", 10, "plain-tab", mode, date]]);
+    assert.deepEqual(calls, [["practice", 10, "plain-tab", mode, date, undefined]]);
   }
 });
 
@@ -281,7 +330,7 @@ test("every date mode starts with the correct mode, tab and date and uses its ow
     });
     assert.equal(await handle.startPracticeByDate(key, "selected-tab"), true, key);
     assert.equal(starts[0].mode, key);
-    assert.deepEqual(calls, [["practice", 10, "selected-tab", key, "2026-11-30"]]);
+    assert.deepEqual(calls, [["practice", 10, "selected-tab", key, "2026-11-30", undefined]]);
     handle.startPracticeSession();
     const genericSession = !["ball_shooting", "snake", "pronunciation"].includes(key);
     assert.equal(timerStarts.value, genericSession ? 1 : 0, key);

@@ -1,5 +1,6 @@
 import {
   Controller,
+  BadRequestException,
   Get,
   Delete,
   Post,
@@ -9,6 +10,7 @@ import {
   Request,
   Query,
 } from '@nestjs/common';
+import { HistoryAction } from '../../entities/history.entity';
 import { HistoryService } from './services/history.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
@@ -22,10 +24,15 @@ export class HistoryController {
     @Request() req,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
+    @Query('action') action?: string,
+    @Query('from') from?: string,
   ) {
-    const p = page ? parseInt(page.toString(), 10) : 1;
-    const l = limit ? parseInt(limit.toString(), 10) : 6;
-    const result = await this.historyService.findByUserPaginated(req.user.id, p, l);
+    const p = Math.max(1, parseInt(String(page ?? 1), 10) || 1);
+    const l = Math.min(100, Math.max(1, parseInt(String(limit ?? 6), 10) || 6));
+    if (action && action !== 'all' && !Object.values(HistoryAction).includes(action as HistoryAction)) throw new BadRequestException('Invalid history action');
+    const fromDate = from ? new Date(from) : undefined;
+    if (fromDate && !Number.isFinite(fromDate.getTime())) throw new BadRequestException('Invalid history date');
+    const result = await this.historyService.findByUserPaginated(req.user.id, p, l, { action: action && action !== 'all' ? action as HistoryAction : undefined, from: fromDate });
     return {
       data: result.items,
       meta: {

@@ -137,6 +137,32 @@ describe('Practice vocabulary selected date (SQLite)', () => {
     ].sort());
   });
 
+  it('changes the first pronunciation question on each retry without changing its date or tab scope', async () => {
+    const expected = [startOfDay.id, midday.id, endOfDay.id].sort();
+    let previousFirstId: string | undefined;
+    for (let round = 0; round < 6; round++) {
+      const words = await repository.findForPractice(
+        owner.id, 10, selectedTab.id, PracticeType.PRONUNCIATION, selectedDate, previousFirstId,
+      );
+      expect(words.map(word => word.id).sort()).toEqual(expected);
+      expect(words[0].id).not.toBe(previousFirstId);
+      previousFirstId = words[0].id;
+    }
+  });
+
+  it('shuffles undated pronunciation within the current tab, respects the limit and allows a single word', async () => {
+    const first = await repository.findForPractice(owner.id, 2, selectedTab.id, PracticeType.PRONUNCIATION);
+    const replay = await repository.findForPractice(
+      owner.id, 2, selectedTab.id, PracticeType.PRONUNCIATION, undefined, first[0].id,
+    );
+    expect(first).toHaveLength(2);
+    expect(replay.map(word => word.id)).toEqual(first.map(word => word.id).reverse());
+    const single = await repository.findForPractice(
+      owner.id, 1, otherTab.id, PracticeType.PRONUNCIATION, undefined, otherTabWord.id,
+    );
+    expect(single.map(word => word.id)).toEqual([otherTabWord.id]);
+  });
+
   it('rejects malformed or impossible date values while accepting a real leap day', async () => {
     for (const date of [
       '', 'not-a-date', '2026-2-03', '2026-11-30T00:00:00.000Z',

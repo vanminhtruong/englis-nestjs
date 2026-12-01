@@ -38,6 +38,7 @@ export default {
   // Mode descriptions
   pronunciationTraining: "Pronunciation",
   pronunciationPractice: {
+    accuracy: "Match rate",
     exitWarning: "Completed attempts stay in your history. Any unsaved result for the current word will be discarded.",
     complete: "Pronunciation practice complete",
     matched: "Matched",

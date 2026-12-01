@@ -80,8 +80,13 @@
 
       <PronunciationSession
         v-else-if="practiceState.session.mode === 'pronunciation' && practiceState.isStarted.value"
+        :key="pronunciationRound"
         :questions="practiceState.session.questions"
         :paused="practiceState.showExitConfirmModal.value"
+        :replaying="practiceState.loadingPracticeData.value"
+        :replay-error="practiceHandle.practiceError.value"
+        @replay="replayPronunciation"
+        @correct="handlePronunciationCorrect"
         @exit="practiceState.showExitConfirmModal.value = true"
         @finish="backToModes"
       />
@@ -162,8 +167,13 @@ const { t } = usePracticeI18n();
 
 const practiceState = usePracticeState();
 
+const pronunciationRound = ref(0);
+
 const practiceHandle = usePracticeHandle(
-  practiceState.startSession,
+  (mode, questions) => {
+    if (mode === "pronunciation") pronunciationRound.value++;
+    practiceState.startSession(mode, questions);
+  },
   practiceState.session,
   practiceState.currentQuestion,
   practiceState.userAnswer,
@@ -289,6 +299,16 @@ async function beginDatePractice(mode: PracticeMode) {
   if (practiceState.loadingPracticeData.value || !isAvailablePracticeMode(mode)) return;
   const started = await practiceHandle.startPracticeByDate(mode, selectedTabId.value);
   if (started) practiceHandle.startPracticeSession();
+}
+
+function replayPronunciation() {
+  return practiceHandle.restartPronunciation();
+}
+
+function handlePronunciationCorrect() {
+  if (!practiceState.isStarted.value || practiceState.session.mode !== "pronunciation") return;
+  practiceState.answerEffectType.value = "correct";
+  practiceState.answerEffectKey.value++;
 }
 
 function backToSetup() {

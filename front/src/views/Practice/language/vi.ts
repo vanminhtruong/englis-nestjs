@@ -38,6 +38,7 @@ export default {
   // Mode descriptions
   pronunciationTraining: "Luyện phát âm",
   pronunciationPractice: {
+    accuracy: "Tỷ lệ khớp",
     exitWarning: "Các từ bạn đã chuyển qua vẫn có trong lịch sử. Kết quả chưa lưu của từ đang luyện sẽ bị bỏ qua.",
     complete: "Đã hoàn thành phiên luyện phát âm",
     matched: "Khớp",

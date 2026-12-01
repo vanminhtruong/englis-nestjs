@@ -16,6 +16,13 @@ export default {
     multiple_choice: 'Multiple Choice',
     typing: 'Typing',
     listening: 'Listening',
+    pronunciation: 'Pronunciation',
+  },
+  pronunciation: {
+    target: 'Target word',
+    heard: 'Recognized speech',
+    matched: 'Speech matched the word',
+    unmatched: 'Speech did not match the word',
   },
   result: {
     correct: 'Correct',

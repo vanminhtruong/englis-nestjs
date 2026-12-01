@@ -29,11 +29,14 @@ const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progr
 const uploadAudit = process.argv.includes('--upload-only')
 const synonymAudit = process.argv.includes('--synonym-only')
 const drawerAudit = process.argv.includes('--drawer-only')
+const learningStatusAudit = process.argv.includes('--learning-status-only')
+const learningThemeAudit = learningStatusAudit && process.argv.includes('--learning-themes')
+const learningBatches = []
 const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
 const base = 'http://127.0.0.1:5199'
 const api = 'http://127.0.0.1:3055'
-const output = resolve(root, 'tests', 'responsive-audit-report.json')
+const output = resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -41,7 +44,7 @@ const selectedRoutes = process.argv.find((arg) => arg.startsWith('--routes='))?.
 const defaultRoutes = ['/', '/about', '/login', '/forgot-password', '/register', '/vocabulary', '/vocabulary/by-date',
   '/favorites', '/history', '/profile', '/voice-settings', '/categories', '/categories/audit-category',
   '/tags', '/tags/audit-tag', '/practice', '/srs', '/learning-progress']
-const routes = selectedRoutes || defaultRoutes
+const routes = selectedRoutes || (learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
 const guestRoutes = new Set(['/login', '/forgot-password', '/register'])
 const tempDir = mkdtempSync(resolve(tmpdir(), 'vocab-responsive-'))
 const children = []
@@ -80,6 +83,24 @@ const auditTabs=[{id:'tab1',name:'English',icon:'book',vocabularies:words}];
 let uploadActive=null;
 function mockPayload(url, method, postData, currentRoute) {
   const path = new URL(url).pathname
+  if (path === '/vocabulary-progress/batch' && method === 'POST') {
+    const ids = JSON.parse(postData || '{}').vocabularyIds || [];
+    learningBatches.push(ids);
+    return {data:ids.map(vocabularyId => {
+      const trained = vocabularyId !== 'word2';
+      const skills = ['meaning','typing','pronunciation','image_guess','ball_shooting','snake','listening'].map((key,i)=>{
+        const applicable = key !== 'image_guess' && key !== 'listening';
+        const attempts = trained && applicable && i < 5 ? 5 : 0;
+        const correct = attempts ? (i===0?5:i===2?4:2) : 0;
+        const score = attempts ? Math.round(100*correct/attempts) : 0;
+        return {key,applicable,attempts,correct,wrong:attempts-correct,accuracy:score,score,state:!applicable?'unavailable':!attempts?'untrained':score>=80?'achieved':'learning'};
+      });
+      return {vocabularyId,version:1,score:trained?44:0,state:trained?'review':'untrained',practiceScore:trained?44:0,achievedSkills:trained?2:0,totalSkills:5,skills,smart:{attempts:trained?10:0,again:trained?3:0,hard:trained?2:0,good:trained?4:0,easy:trained?1:0,forgotten:trained?3:0,scheduledForgotten:trained?2:0,extraForgotten:trained?1:0,score:trained?60:0,state:trained?'learning':'untrained',lastRating:trained?'again':null,repetitions:0,intervalDays:0,nextReviewAt:null}};
+    })};
+  }
+  if (learningStatusAudit && path === '/vocabulary/tags') return words;
+  if (learningStatusAudit && path === '/srs/upcoming') return {data:words.map(w=>({...w,vocabularyId:w.id,nextReviewAt:'2026-12-08T00:00:00Z',intervalDays:7,isDue:false})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
+  if (learningStatusAudit && path === '/srs/history') return {data:words.map(w=>({...w,id:'review-'+w.id,vocabularyId:w.id,rating:'again',reviewedAt:'2026-11-30T09:00:00Z',nextReviewAt:'2026-12-08T00:00:00Z'})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
   if (path === '/auth/me') return user
   if (path === '/auth/recalculate-words') return {totalWords:12}
   if (path === '/auth/theme') return {success:true}
@@ -136,8 +157,9 @@ function mockPayload(url, method, postData, currentRoute) {
     Object.assign(word,patch);
     return word;
   }
-  if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1}
+  if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1,meta:{page:1,limit:6,total:words.length,pageCount:1}}
   if (path === '/vocabulary/by-learning-date') {
+    if (learningStatusAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
     if (datePaginationAudit) return Array.from({ length: 9 }, (_, i) => {
       const date = '2026-11-' + (24 - i);
       return { date, count: 1, vocabularies: [{ ...words[0], id: date, createdAt: date + 'T09:00:00Z' }] };
@@ -313,11 +335,13 @@ try {
     activeTheme=theme; user.theme=theme
     for (const width of widths) {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
+      if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:height})
       for (const route of routes) {
         currentRoute=route
+        if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = dateProgressAudit || datePaginationAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+        const auditStorage = dateProgressAudit || datePaginationAudit || learningStatusAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
           localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
@@ -341,6 +365,123 @@ try {
           await pause(250)
         }
         if (!m?.viewport) console.log('NOT_RENDERED '+theme+' '+width+' '+route+' '+JSON.stringify(m))
+        if (learningStatusAudit) {
+          const check = await evaluate(`(async()=>{
+            const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return true;await new Promise(r=>setTimeout(r,100))}return false};
+            const ring=()=>document.querySelector('.learning-status-ring[data-state="review"]');
+            if(location.pathname==='/vocabulary/by-date'){
+              await wait(()=>document.querySelector('[data-date-header]'));
+              await wait(()=>document.querySelector('[data-date-group-toggle]'));
+              const toggle=document.querySelector('[data-date-group-toggle]');
+              if(toggle?.getAttribute('aria-expanded')!=='true')toggle?.click();
+              const category=()=>document.querySelector('button.w-full.flex.items-center.justify-between.gap-2.p-2.rounded-lg');
+              await wait(category);
+              if(!document.querySelector('.learning-status-ring'))category()?.click();
+              await new Promise(r=>setTimeout(r,600));
+            }
+            const ready=await wait(ring);
+            if(!ready)return {ready:false,location:location.pathname,ringCount:document.querySelectorAll('.learning-status-ring').length};
+            const el=ring();el.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,400));
+            el.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
+            const tooltip=()=>document.querySelector('.learning-status-tooltip');
+            const opened=await wait(()=>tooltip()&&getComputedStyle(tooltip()).visibility==='visible');
+            const rect=tooltip()?.getBoundingClientRect();
+            const fits=!!rect&&rect.left>=0&&rect.top>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1;
+            const rows=tooltip()?.querySelectorAll('.skill-row').length===6;
+            const forgotten=tooltip()?.querySelector('.forgot-row strong')?.textContent==='3';
+            const score=el.querySelector('.ring-number')?.textContent==='44%';
+            const style=tooltip()?getComputedStyle(tooltip()):null;
+            const rgb=color=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
+            const neutral=color=>{const [r,g,b]=rgb(color);return Math.max(r,g,b)-Math.min(r,g,b)<=5};
+            const dark=!!style&&neutral(style.backgroundColor)&&neutral(style.color)&&
+              (document.documentElement.classList.contains('dark')?rgb(style.backgroundColor)[0]<45&&rgb(style.color)[0]>240:rgb(style.backgroundColor)[0]>245&&rgb(style.color)[0]<25);
+            const scroll=tooltip()?.querySelector('.tooltip-scroll');
+            const compact=!!rect&&rect.width<=321&&rect.height<=531&&scroll&&scroll.scrollWidth<=scroll.clientWidth+1;
+            const sharedScrollbar=!!scroll&&scroll.classList.contains('scrollbar-custom')&&getComputedStyle(scroll).scrollbarWidth==='auto'&&getComputedStyle(scroll,'::-webkit-scrollbar').width==='8px';
+            const fixedSummary=!!scroll&&tooltip().querySelector('.assessment').parentElement===tooltip()&&!scroll.contains(tooltip().querySelector('.assessment'))&&tooltip().querySelector('.tooltip-heading').parentElement===tooltip();
+            const grade=tooltip()?.querySelector('.overall-grade')?.getAttribute('data-grade')==='2'&&tooltip()?.querySelector('.assessment')?.getAttribute('data-grade')==='2'&&tooltip()?.querySelector('.grade-scale .filled')?.parentElement.querySelectorAll('.filled').length===2&&tooltip()?.querySelector('.overall-grade')?.textContent===tooltip()?.querySelector('.final-grade')?.textContent;
+            const review=!!tooltip()?.querySelector('.review-note');
+            const described=el.getAttribute('aria-describedby')===tooltip()?.id;
+            const untrained=!!document.querySelector('.learning-status-ring[data-state="untrained"]');
+            const noOverflow=document.documentElement.scrollWidth<=innerWidth+2;
+            return {ready,opened,fits,rows,forgotten,score,dark,compact,sharedScrollbar,fixedSummary,grade,review,described,untrained,noOverflow};
+          })()`,30000)
+          const batches=learningBatches.length>0&&learningBatches.every(ids=>ids.length<=100&&new Set(ids).size===ids.length)&&learningBatches.some(ids=>ids.length>=2);
+          const first={...check,batches};
+          if(check.opened && route==='/vocabulary'){
+            mkdirSync(screenshotFolder,{recursive:true});
+            const snap=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
+            writeFileSync(resolve(screenshotFolder,'learning-status-tooltip-'+width+'-'+theme+'.png'),Buffer.from(snap.data,'base64'));
+          }
+          const touch = await evaluate(`(async()=>{
+            const wait=async fn=>{for(let i=0;i<40;i++){if(fn())return true;await new Promise(r=>setTimeout(r,50))}return false};
+            const el=document.querySelector('.learning-status-ring[data-state="review"]');
+            if(!el)return false;
+            document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+            await wait(()=>!document.querySelector('.learning-status-tooltip'));
+            el.click();
+            const opened=await wait(()=>document.querySelector('.learning-status-tooltip'));
+            document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));
+            return opened&&await wait(()=>!document.querySelector('.learning-status-tooltip'));
+          })()`);
+          if(learningThemeAudit && route==='/vocabulary' && check.ready){
+            const themesCheck=await evaluate(`(async()=>{
+              const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+              const wait=async fn=>{for(let i=0;i<70;i++){if(fn())return true;await sleep(80)}return false};
+              const ring=()=>document.querySelector('.learning-status-ring[data-state="review"]');
+              const tip=()=>document.querySelector('.learning-status-tooltip');
+              const rgb=color=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
+              const same=(a,b)=>rgb(a).every((x,i)=>Math.abs(x-rgb(b)[i])<=1);
+              const luminance=c=>rgb(c).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+              const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+              const color=()=>getComputedStyle(ring()).color;
+              const key='vocabmaster.seasonal-preview', normal=color(), cases=[];
+              for(const event of ['newYear','tet','womensDay','hungKings','aprilMay','nationalDay','midAutumn','vietnamWomensDay','halloween','teachersDay','christmas']){
+                document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+                localStorage.setItem(key,event);
+                window.dispatchEvent(new StorageEvent('storage',{key,newValue:event}));
+                if(!await wait(()=>document.body.dataset.seasonalEvent===event&&ring())){cases.push({event,pass:false,reason:'activation'});continue;}
+                await sleep(180);
+                ring().scrollIntoView({block:'center',behavior:'instant'});
+                await sleep(250);
+                ring().click();
+                if(!await wait(()=>tip()&&getComputedStyle(tip()).visibility==='visible')){cases.push({event,pass:false,reason:'tooltip'});continue;}
+                const css=getComputedStyle(tip()), rcss=getComputedStyle(ring()), body=getComputedStyle(document.body);
+                const accent=body.getPropertyValue('--seasonal-accent').trim();
+                const ink=document.documentElement.classList.contains('dark')?'white':'black';
+                const palette=['--practice-one','--seasonal-fir','--seasonal-gold','--seasonal-teal'].map((name,i)=>body.getPropertyValue(name).trim()||body.getPropertyValue(['--practice-one','--practice-two','--practice-three','--practice-four'][i]).trim());
+                const mix=(c,n)=>'color-mix(in srgb,'+c+' '+n+'%,'+ink+')';
+                const tone=mix(accent,44),fill=mix(accent,80);
+                const tokens=['--panel-a','--panel-b','--panel-c','--panel-d'].map(n=>css.getPropertyValue(n).trim());
+                const colors=Array.from(tip().querySelectorAll('.rating-grid strong')).map(el=>getComputedStyle(el).color);
+                const expected=[palette[0],palette[2],palette[1],palette[3]];
+                const shared=!!accent&&palette.every(Boolean)&&tokens.every((c,i)=>same(c,palette[i]))&&same(rcss.color,tone)&&same(getComputedStyle(ring().querySelector('.ring-value')).stroke,fill)&&same(getComputedStyle(tip().querySelector('.tooltip-score')).color,mix(palette[0],44))&&same(getComputedStyle(tip().querySelector('.hero-value')).stroke,palette[1])&&colors.every((c,i)=>same(c,mix(expected[i],46)))&&new Set(colors.map(c=>rgb(c).join(','))).size>=3;
+                const scroll=tip().querySelector('.tooltip-scroll');
+                const scrollbar=!!scroll&&getComputedStyle(scroll).scrollbarWidth==='auto'&&getComputedStyle(scroll,'::-webkit-scrollbar').width==='8px'&&getComputedStyle(scroll,'::-webkit-scrollbar-thumb').backgroundImage.includes('linear-gradient');
+                const footerVisible=tip().querySelector('.assessment').getBoundingClientRect().bottom<=tip().getBoundingClientRect().bottom+1;
+                const rect=tip().getBoundingClientRect();
+                const fits=rect.left>=0&&rect.top>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1;
+                const base=css.backgroundColor;
+                const legible=contrast(css.color,base)>=4.5&&contrast(getComputedStyle(tip().querySelector('.final-grade')).color,base)>=4.5&&contrast(rcss.color,rcss.backgroundColor)>=4.5&&Array.from(tip().querySelectorAll('.rating-grid strong')).every(el=>contrast(getComputedStyle(el).color,getComputedStyle(el.parentElement).backgroundColor)>=4.5);
+                const intact=tip().querySelector('.forgot-row strong')?.textContent==='3'&&tip().querySelector('.assessment')?.getAttribute('data-grade')==='2';
+                const changed=!same(color(),normal);
+                cases.push({event,pass:shared&&fits&&legible&&intact&&changed&&scrollbar&&footerVisible,shared,fits,legible,intact,changed,scrollbar,footerVisible});
+              }
+              document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+              localStorage.removeItem(key);
+              window.dispatchEvent(new StorageEvent('storage',{key,newValue:null}));
+              const restored=await wait(()=>!document.body.dataset.seasonalEvent&&same(color(),normal));
+              return {cases,restored,passed:cases.every(c=>c.pass)&&restored};
+            })()`,90000);
+            console.log('LEARNING_THEME '+JSON.stringify({theme,width,...themesCheck}));
+            first.seasonalPalette=themesCheck.passed===true;
+          }
+          const passed=Object.values(first).every(v=>v===true)&&touch===true;
+          const result={theme,width,route,scenario:'vocabulary-learning-status',...first,touch,activated:passed,visiblePanel:check.opened===true};
+          console.log('LEARNING_STATUS '+JSON.stringify(result));
+          scenarioResults.push(result);
+          continue;
+        }
         if (datePaginationAudit && route === '/vocabulary/by-date') {
           const check = await evaluate(`(async () => {
             const wait = async f => { for (let i = 0; i < 250; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 60)); } return false; };

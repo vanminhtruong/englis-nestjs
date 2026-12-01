@@ -37,6 +37,7 @@ export default {
   // Mode descriptions
   pronunciationTraining: "发音练习",
   pronunciationPractice: {
+    accuracy: "匹配率",
     exitWarning: "已完成的练习会保留在历史中，当前单词未保存的结果将被丢弃。",
     complete: "发音练习已完成",
     matched: "匹配",

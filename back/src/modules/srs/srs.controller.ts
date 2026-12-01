@@ -12,11 +12,12 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ReviewSrsDto } from './dto/review-srs.dto';
 import { SrsService } from './srs.service';
+import { VocabularyWebSocketGateway } from '../websocket/websocket.gateway';
 
 @Controller('srs')
 @UseGuards(JwtAuthGuard)
 export class SrsController {
-  constructor(private readonly service: SrsService) {}
+  constructor(private readonly service: SrsService, private readonly gateway: VocabularyWebSocketGateway) {}
 
   @Get('overview')
   getOverview(
@@ -57,20 +58,24 @@ export class SrsController {
   }
 
   @Post(':vocabularyId/practice')
-  practice(
+  async practice(
     @Request() req: { user: { id: string } },
     @Param('vocabularyId') vocabularyId: string,
     @Body() dto: ReviewSrsDto,
   ) {
-    return this.service.submitPracticeRating(req.user.id, vocabularyId, dto.rating);
+    const result = await this.service.submitPracticeRating(req.user.id, vocabularyId, dto.rating);
+    this.gateway.emitVocabularyLearningStatusChanged(req.user.id, vocabularyId);
+    return result;
   }
 
   @Post(':vocabularyId/review')
-  review(
+  async review(
     @Request() req: { user: { id: string } },
     @Param('vocabularyId') vocabularyId: string,
     @Body() dto: ReviewSrsDto,
   ) {
-    return this.service.submitReview(req.user.id, vocabularyId, dto.rating);
+    const result = await this.service.submitReview(req.user.id, vocabularyId, dto.rating);
+    this.gateway.emitVocabularyLearningStatusChanged(req.user.id, vocabularyId);
+    return result;
   }
 }

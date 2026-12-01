@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { History } from '../../../entities/history.entity';
+import { History, HistoryAction } from '../../../entities/history.entity';
 import { CreateHistoryDto } from '../dto/create-history.dto';
 
 @Injectable()
@@ -29,13 +29,16 @@ export class HistoryRepository {
     userId: string,
     page: number,
     limit: number,
+    filter: { action?: HistoryAction; from?: Date } = {},
   ): Promise<{ items: History[]; total: number }> {
     const qb = this.repository
       .createQueryBuilder('history')
       .leftJoinAndSelect('history.vocabulary', 'vocabulary')
       .leftJoinAndSelect('history.user', 'user')
-      .where('history.userId = :userId', { userId })
-      .orderBy('history.createdAt', 'DESC')
+      .where('history.userId = :userId', { userId });
+    if (filter.action) qb.andWhere('history.action = :action', { action: filter.action });
+    if (filter.from) qb.andWhere('history.createdAt >= :from', { from: filter.from });
+    qb.orderBy('history.createdAt', 'DESC').addOrderBy('history.id', 'DESC')
       .skip((Math.max(page, 1) - 1) * limit)
       .take(limit)
 

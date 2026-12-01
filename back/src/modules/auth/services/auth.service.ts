@@ -38,6 +38,10 @@ export class AuthService {
     private readonly practiceHistoryRepository: Repository<PracticeHistory>,
   ) { }
 
+  async getPracticeScore(userId: string): Promise<number> {
+    return (await this.practiceHistoryRepository.sum('score', { userId })) ?? 0;
+  }
+
   async validateGoogleUser(googleUser: { email: string; fullName: string; avatar: string; accessToken: string }) {
     let user = await this.userRepository.findByEmail(googleUser.email);
 
@@ -81,7 +85,7 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         avatar: user.avatar,
-        totalScore: user.totalScore,
+        totalScore: await this.getPracticeScore(user.id),
         totalWords: user.totalWords,
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,
@@ -132,7 +136,7 @@ export class AuthService {
       email: updatedUser.email,
       fullName: updatedUser.fullName,
       avatar: updatedUser.avatar,
-      totalScore: updatedUser.totalScore,
+      totalScore: await this.getPracticeScore(updatedUser.id),
       totalWords: updatedUser.totalWords,
       theme: updatedUser.theme || 'light',
       seasonalThemesEnabled: updatedUser.seasonalThemesEnabled,
@@ -171,7 +175,7 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         avatar: user.avatar,
-        totalScore: user.totalScore,
+        totalScore: await this.getPracticeScore(user.id),
         totalWords: user.totalWords,
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,

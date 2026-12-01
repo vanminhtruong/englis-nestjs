@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   Query,
+  Header,
   UploadedFile,
   UseInterceptors,
   Patch,
@@ -82,12 +83,14 @@ export class VocabularyController {
   }
 
   @Get('practice')
+  @Header('Cache-Control', 'private, no-store')
   async findForPractice(
     @Request() req,
     @Query('limit') limit?: number,
     @Query('tabId') tabId?: string,
     @Query('practiceType') practiceType?: PracticeType,
     @Query('date') date?: string,
+    @Query('previousFirstId') previousFirstId?: string,
   ) {
     return this.vocabularyService.findForPractice(
       req.user.id,
@@ -95,6 +98,7 @@ export class VocabularyController {
       tabId,
       practiceType,
       date,
+      previousFirstId,
     );
   }
 

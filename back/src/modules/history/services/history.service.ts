@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { HistoryAction } from '../../../entities/history.entity';
 import { HistoryRepository } from '../repositories/history.repository';
 import { CreateHistoryDto } from '../dto/create-history.dto';
 import { VocabularyWebSocketGateway } from '../../websocket/websocket.gateway';
@@ -23,8 +24,8 @@ export class HistoryService {
     return this.historyRepository.findByUser(userId);
   }
 
-  async findByUserPaginated(userId: string, page: number, limit: number) {
-    return this.historyRepository.findByUserPaginated(userId, page, limit);
+  async findByUserPaginated(userId: string, page: number, limit: number, filter: { action?: HistoryAction; from?: Date } = {}) {
+    return this.historyRepository.findByUserPaginated(userId, page, limit, filter);
   }
 
   async getStatistics(userId: string) {

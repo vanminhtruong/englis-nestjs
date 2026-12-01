@@ -100,7 +100,7 @@
           <div class="flex-1 w-full min-w-0">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-2">
               <div class="min-w-0">
-                <VocabularyWordSwitcher :source="vocab" :on-image="hasBackground" />
+                <VocabularyWordSwitcher show-learning-status :source="vocab" :on-image="hasBackground" />
               </div>
               <span
                 :class="{

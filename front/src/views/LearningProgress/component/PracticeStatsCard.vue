@@ -107,7 +107,9 @@
           <span aria-hidden="true" class="text-xl">🎙️</span>
         </div>
         <span class="practice-count">{{ practiceStats.pronunciationCount ?? 0 }}</span>
-        <span class="practice-label">{{ t("practice.pronunciationTraining") }}</span>
+        <span class="practice-label">{{ t("learningProgress.practice.pronunciation") }}</span>
+        <span class="mt-1 text-xs tabular-nums text-center text-gray-600 dark:text-gray-300">{{ t('learningProgress.practice.pronunciationResult', { correct: practiceStats.pronunciationCorrect ?? 0, total: practiceStats.pronunciationCount ?? 0, accuracy: practiceStats.pronunciationAccuracy ?? 0 }) }}</span>
+        <span class="mt-1 text-xs tabular-nums text-center text-gray-600 dark:text-gray-300">{{ t('learningProgress.practice.pronunciationPoints', { score: practiceStats.pronunciationScore ?? 0 }) }}</span>
       </div>
 
       <!-- Snake Game -->

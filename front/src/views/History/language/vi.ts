@@ -16,6 +16,13 @@ export default {
     multiple_choice: 'Trắc Nghiệm',
     typing: 'Nhập Từ',
     listening: 'Nghe',
+    pronunciation: 'Luyện phát âm',
+  },
+  pronunciation: {
+    target: 'Từ cần phát âm',
+    heard: 'Nhận dạng được',
+    matched: 'Từ nhận dạng khớp',
+    unmatched: 'Từ nhận dạng chưa khớp',
   },
   result: {
     correct: 'Đúng',

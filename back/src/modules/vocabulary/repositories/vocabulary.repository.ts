@@ -318,6 +318,7 @@ export class VocabularyRepository {
     tabId?: string,
     practiceType?: PracticeType,
     date?: string,
+    previousFirstId?: string,
   ): Promise<Vocabulary[]> {
     const query = this.repository
       .createQueryBuilder('vocabulary')
@@ -351,14 +352,22 @@ export class VocabularyRepository {
         .addOrderBy('vocabulary.id', 'ASC');
     }
 
-    return query
-      .take(
-        Math.max(
-          1,
-          Math.min(50, Number.isFinite(limit) ? Math.trunc(limit) : 10),
-        ),
-      )
-      .getMany();
+    const count = Math.max(1, Math.min(50, Number.isFinite(limit) ? Math.trunc(limit) : 10));
+    if (practiceType !== PracticeType.PRONUNCIATION) return query.take(count).getMany();
+
+    // A scoped practice tab joins at most one row per word. Limit the SQL
+    // sample first (keeping the usual review priority), then shuffle it.
+    const sampleSize = count === 1 && typeof previousFirstId === 'string' ? 2 : count;
+    const questions = await query.limit(sampleSize).getMany();
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+    if (questions.length > 1 && questions[0].id === previousFirstId) {
+      const j = 1 + Math.floor(Math.random() * (questions.length - 1));
+      [questions[0], questions[j]] = [questions[j], questions[0]];
+    }
+    return questions.slice(0, count);
   }
 
   async updateMastery(

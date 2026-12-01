@@ -17,19 +17,35 @@ export function useHistoryHandle(
 ) {
   const toast = useToast()
 
+  let historyRequestId = 0
   const loadHistory = async (p?: number) => {
+    const requestId = ++historyRequestId
     loading.value = true
+    const range = filter.value.dateRange
+    const from = new Date()
+    from.setHours(0, 0, 0, 0)
+    if (range === 'week') from.setDate(from.getDate() - 7)
+    if (range === 'month') from.setMonth(from.getMonth() - 1)
     try {
       const result = await historyService.loadHistory({
         page: p ?? page.value,
         limit: limit.value,
+        action: filter.value.action === 'all' ? undefined : filter.value.action,
+        from: range && range !== 'all' ? from.toISOString() : undefined,
       })
+      if (requestId !== historyRequestId) return
       if (result.success && result.data) {
+        if (result.meta && result.meta.page > result.meta.pageCount) {
+          await loadHistory(result.meta.pageCount)
+          return
+        }
         histories.value = result.data
         if (result.meta) setMeta(result.meta)
+      } else {
+        histories.value = []
       }
     } finally {
-      loading.value = false
+      if (requestId === historyRequestId) loading.value = false
     }
   }
 
@@ -40,42 +56,15 @@ export function useHistoryHandle(
     }
   }
 
-  const handleNewHistory = (history: History) => {
-    console.log('=== Received new history via WebSocket ===');
-    console.log('History:', history);
-
-    // Check duplicate trước khi thêm
-    const existingIndex = histories.value.findIndex((h: History) => h.id === history.id)
-    console.log('Existing index:', existingIndex);
-
-    if (existingIndex === -1) {
-      // Add new history to the beginning of the list
-      histories.value.unshift(history)
-      console.log('History added to list, total:', histories.value.length);
-
-      // Reload statistics to update counts
-      loadStatistics()
-    } else {
-      console.log('History already exists, skipping');
-    }
+  // Keep real-time updates subject to the current server-side filter and page.
+  const handleNewHistory = (_history: History) => {
+    void loadHistory()
+    void loadStatistics()
   }
 
-  const handleHistoryDeleted = (historyId: string) => {
-    // Remove history from the list
-    const index = histories.value.findIndex((h: History) => h.id === historyId)
-    if (index !== -1) {
-      histories.value.splice(index, 1)
-    }
-    // Reload statistics to update counts
-    loadStatistics()
-
-    // Nếu sau khi xóa trang hiện tại không còn item nào
-    // thì gọi lại API để load trang phù hợp (mô phỏng hành vi F5)
-    if (histories.value.length === 0) {
-      const targetPage = page.value > 1 ? page.value - 1 : 1
-      // Không cần await, để tránh thay đổi kiểu trả về của callback
-      loadHistory(targetPage)
-    }
+  const handleHistoryDeleted = (_historyId: string) => {
+    void loadHistory()
+    void loadStatistics()
   }
 
   const deleteHistory = async (id: string) => {

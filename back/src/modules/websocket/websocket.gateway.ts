@@ -188,6 +188,14 @@ export class VocabularyWebSocketGateway
     });
   }
 
+  // Only the authenticated owner's sockets receive the invalidation signal.
+  emitVocabularyLearningStatusChanged(userId: string, vocabularyId: string) {
+    if (!this.server) return;
+    for (const [socketId, owner] of this.connectedUsers) {
+      if (owner === userId) this.server.to(socketId).emit('vocabulary:learning-status-changed', { vocabularyId });
+    }
+  }
+
   emitPracticeSubmitted(practiceHistory: any) {
     this.server.emit('practice:submitted', {
       ...practiceHistory,

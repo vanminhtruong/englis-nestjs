@@ -4,6 +4,7 @@ import { Repository, Between } from 'typeorm';
 import { Vocabulary } from '../../../entities/vocabulary.entity';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { User } from '../../../entities/user.entity';
+import { PracticeHistory } from '../../../entities/practice-history.entity';
 import {
     PracticeStats,
     WeeklyProgress,
@@ -87,9 +88,13 @@ export class LearningProgressRepository {
         const listeningCount = practiceHistories.filter(
             h => h.action === HistoryAction.PRACTICE_LISTENING
         ).length;
-        const pronunciationCount = practiceHistories.filter(
-            h => h.action === HistoryAction.PRACTICE_PRONUNCIATION
-        ).length;
+        const pronunciation = practiceHistories.filter(h => h.action === HistoryAction.PRACTICE_PRONUNCIATION);
+        const pronunciationCount = pronunciation.length;
+        const pronunciationCorrect = pronunciation.filter(h => h.metadata?.isCorrect === true).length;
+        const pronunciationWrong = pronunciation.filter(h => h.metadata?.isCorrect === false).length;
+        const pronunciationAccuracy = pronunciationCount ? Math.round(pronunciationCorrect / pronunciationCount * 100) : 0;
+        const pronunciationScore = pronunciation.reduce((sum, h) => sum + (h.metadata?.score || 0), 0);
+        const pronunciationTimeSpent = pronunciation.reduce((sum, h) => sum + (h.metadata?.timeSpent || 0), 0);
         const snakeCount = practiceHistories.filter(
             h => h.action === HistoryAction.PRACTICE_SNAKE
         ).length;
@@ -117,6 +122,11 @@ export class LearningProgressRepository {
             typingCount,
             listeningCount,
             pronunciationCount,
+            pronunciationCorrect,
+            pronunciationWrong,
+            pronunciationAccuracy,
+            pronunciationScore,
+            pronunciationTimeSpent,
             snakeCount,
             correctAnswers,
             wrongAnswers,
@@ -275,8 +285,8 @@ export class LearningProgressRepository {
     }
 
     async getTotalScore(userId: string): Promise<number> {
-        const user = await this.userRepository.findOne({ where: { id: userId } });
-        return user?.totalScore || 0;
+        // Derive rank points from persisted practice attempts rather than the stale user counter.
+        return (await this.userRepository.manager.getRepository(PracticeHistory).sum('score', { userId })) ?? 0;
     }
 
     async getAverageScore(userId: string): Promise<number> {
@@ -295,7 +305,7 @@ export class LearningProgressRepository {
         ];
 
         const practiceHistories = histories.filter(h =>
-            practiceTypes.includes(h.action as HistoryAction) && h.metadata?.score
+            practiceTypes.includes(h.action as HistoryAction) && typeof h.metadata?.score === 'number'
         );
 
         if (practiceHistories.length === 0) return 0;

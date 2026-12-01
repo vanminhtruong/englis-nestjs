@@ -147,9 +147,10 @@ export default {
       tabId?: string | null,
       practiceType?: string,
       date?: string,
+      previousFirstId?: string,
     ) =>
       apiClient.get("/vocabulary/practice", {
-        params: { limit, tabId: tabId || undefined, practiceType, date },
+        params: { limit, tabId: tabId || undefined, practiceType, date, previousFirstId },
       }),
     getByTags: (tags: string[]) => apiClient.get(`/vocabulary/tags?tags=${tags.join(",")}`),
     getByLearningDate: (tabId?: string | null, practiceType?: string) =>
@@ -187,7 +188,7 @@ export default {
 
   // History endpoints (unified history for all activities)
   history: {
-    getAll: (params?: { page?: number; limit?: number }) => apiClient.get("/history", { params }),
+    getAll: (params?: { page?: number; limit?: number; action?: string; from?: string }) => apiClient.get("/history", { params }),
     getStatistics: () => apiClient.get("/history/statistics"),
     delete: (id: string) => apiClient.delete(`/history/${id}`),
     deleteMany: (ids: string[]) => apiClient.post("/history/delete-many", { ids }),

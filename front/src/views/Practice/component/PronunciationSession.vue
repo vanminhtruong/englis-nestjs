@@ -27,9 +27,21 @@
           <dt class="mt-1 text-xs opacity-75 sm:text-sm">{{ t("practice.pronunciationPractice.skipped") }}</dt>
         </div>
       </dl>
-      <button type="button" class="primary-button" @click="emit('finish')">
-        {{ t("practice.backToMenu") }}
-      </button>
+      <dl class="grid grid-cols-2 gap-3 rounded-2xl bg-black/5 p-3 dark:bg-white/5">
+        <div><dd class="text-2xl font-bold tabular-nums">{{ totalScore }}</dd><dt class="text-sm opacity-75">{{ t('practice.totalScore') }}</dt></div>
+        <div><dd class="text-2xl font-bold tabular-nums">{{ accuracy }}%</dd><dt class="text-sm opacity-75">{{ t('practice.pronunciationPractice.accuracy') }}</dt></div>
+      </dl>
+      <p v-if="replayError" role="alert" class="message bg-amber-500/10 text-amber-900 dark:text-amber-200">
+        {{ replayError }}
+      </p>
+      <div class="flex flex-wrap justify-center gap-2" :aria-busy="replaying">
+        <button type="button" class="primary-button" :disabled="replaying" @click="emit('replay')">
+          {{ t("practice.tryAgain") }}
+        </button>
+        <button type="button" class="secondary-button" @click="emit('finish')">
+          {{ t("practice.backToMenu") }}
+        </button>
+      </div>
     </div>
 
     <template v-else-if="question">
@@ -134,13 +146,20 @@ import type { PracticeQuestion } from "../interface/practice.interface";
 import { practiceService } from "../service/practice.service";
 import { speechMatchesWord, usePracticeRecognition } from "../composable/manager-handle/usePracticeRecognition";
 
-const props = defineProps<{ questions: PracticeQuestion[]; paused: boolean }>();
-const emit = defineEmits<{ exit: []; finish: [] }>();
+const props = defineProps<{
+  questions: PracticeQuestion[];
+  paused: boolean;
+  replaying: boolean;
+  replayError: string;
+}>();
+const emit = defineEmits<{ exit: []; finish: []; correct: []; replay: [] }>();
 const { t } = useI18n();
 
 const index = ref(0);
 const matched = ref(0);
 const attempted = ref(0);
+const totalScore = ref(0);
+const accuracy = computed(() => attempted.value ? Math.round(matched.value / attempted.value * 100) : 0);
 const transcript = ref("");
 const saving = ref(false);
 const saveError = ref(false);
@@ -159,7 +178,10 @@ const progress = computed(() => (index.value + 1) / props.questions.length * 100
 const correct = computed(() => speechMatchesWord(question.value?.word ?? "", transcript.value));
 
 const { supported, phase, error, start, stop, clear } = usePracticeRecognition((text) => {
-  if (/[\p{L}\p{N}]/u.test(text)) transcript.value = text;
+  if (disposed || props.paused || !question.value || !/[\p{L}\p{N}]/u.test(text)) return;
+  transcript.value = text;
+  // Celebrate each final matching recognition immediately, including retries.
+  if (correct.value) emit("correct");
 });
 const micBusy = computed(() => phase.value !== "idle");
 const statusLabel = computed(() => !supported ? "unsupported"
@@ -226,6 +248,7 @@ async function saveAndAdvance() {
     }
     attempted.value++;
     if (result.data?.isCorrect) matched.value++;
+    totalScore.value += Number(result.data?.score ?? 0);
     advance();
   } catch {
     if (!disposed) saveError.value = true;

@@ -153,7 +153,8 @@ export class PracticeService {
         userId,
         vocabularyId,
         action: HistoryAction.PRACTICE_PRONUNCIATION,
-        metadata: { practiceType, isCorrect, score, timeSpent, userAnswer },
+        metadata: { practiceType, isCorrect, score, timeSpent, userAnswer, word: vocabulary.word },
+        description: `Pronunciation: ${isCorrect ? 'Matched' : 'Not matched'}`, 
       });
       return { practice, activity };
     });
