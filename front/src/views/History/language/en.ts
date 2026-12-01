@@ -37,6 +37,8 @@ export default {
     month: 'This Month',
   },
   stats: {
+    totalActivities: 'Total Activities',
+    vocabularyActions: 'Vocabulary Actions',
     totalPractices: 'Total Practices',
     correctAnswers: 'Correct Answers',
     accuracy: 'Accuracy',
@@ -63,5 +65,6 @@ export default {
   deleteSelected: 'Delete selected',
   deleteAll: 'Delete all',
   selected: '{count} selected',
+  selectionError: 'Could not select all history records. Please try again.',
   deleteSuccess: 'History deleted successfully',
 }

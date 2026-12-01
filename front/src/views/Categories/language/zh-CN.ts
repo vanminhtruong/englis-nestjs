@@ -57,7 +57,7 @@ export default {
   pin_all: "\u5168\u90e8",
   pin_pinned: "\u5df2\u7f6e\u9876",
   pin_unpinned: "\u672a\u7f6e\u9876",
-  sort_default: "\u7f6e\u9876\u4f18\u5148",
+  sort_default: "\u6700\u8fd1\u8bcd\u6c47\u53d8\u52a8",
   sort_newest: "\u6700\u65b0\u4f18\u5148",
   sort_oldest: "\u6700\u65e9\u4f18\u5148",
   sort_nameAsc: "\u540d\u79f0\u5347\u5e8f",

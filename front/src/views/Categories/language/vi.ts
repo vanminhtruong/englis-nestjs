@@ -57,7 +57,7 @@ export default {
   pin_all: "T\u1ea5t c\u1ea3",
   pin_pinned: "\u0110\u00e3 ghim",
   pin_unpinned: "Ch\u01b0a ghim",
-  sort_default: "\u01afu ti\u00ean \u0111\u00e3 ghim",
+  sort_default: "T\u1eeb v\u1ef1ng v\u1eeba thay \u0111\u1ed5i",
   sort_newest: "M\u1edbi nh\u1ea5t",
   sort_oldest: "C\u0169 nh\u1ea5t",
   sort_nameAsc: "T\u00ean A\u2013Z",

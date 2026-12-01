@@ -44,6 +44,15 @@ export class HistoryController {
     };
   }
 
+  @Get('selection-ids')
+  async getSelectionIds(@Request() req, @Query('action') action?: string, @Query('from') from?: string) {
+    if (action && action !== 'all' && !Object.values(HistoryAction).includes(action as HistoryAction)) throw new BadRequestException('Invalid history action');
+    const fromDate = from ? new Date(from) : undefined;
+    if (fromDate && !Number.isFinite(fromDate.getTime())) throw new BadRequestException('Invalid history date');
+    const ids = await this.historyService.findSelectionIds(req.user.id, { action: action && action !== 'all' ? action as HistoryAction : undefined, from: fromDate });
+    return { ids };
+  }
+
   @Get('statistics')
   async getStatistics(@Request() req) {
     return this.historyService.getStatistics(req.user.id);
@@ -51,14 +60,15 @@ export class HistoryController {
 
   @Post('delete-many')
   async deleteMany(@Body('ids') ids: string[], @Request() req) {
-    await this.historyService.deleteMany(ids, req.user.id);
-    return { message: `${ids.length} histories deleted successfully` };
+    if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !id.trim())) throw new BadRequestException('Invalid history ids');
+    const count = await this.historyService.deleteMany(ids, req.user.id);
+    return { count, message: `${count} histories deleted successfully` };
   }
 
   @Delete('all')
   async deleteAll(@Request() req) {
     const count = await this.historyService.deleteAll(req.user.id);
-    return { message: `All ${count} histories deleted successfully` };
+    return { count, message: `All ${count} histories deleted successfully` };
   }
 
   @Delete(':id')

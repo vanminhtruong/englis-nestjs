@@ -80,7 +80,10 @@ export class CategoryRepository {
       if (options.smart === 'interested') qb.orderBy('recentActivityCount', 'DESC').addOrderBy('lastStudyJulian', 'DESC');
       else if (options.smart === 'neglected') qb.orderBy('idleDays', 'DESC');
       else if (options.smart === 'recommended') qb.orderBy('needsReview', 'DESC').addOrderBy('CASE WHEN ' + smartNeglected + ' THEN ' + smartIdleDays + ' ELSE ' + smartRecentCount + ' END', 'DESC');
-      else qb.orderBy('c.isPinned', 'DESC').addOrderBy('c.pinnedAt', 'DESC').addOrderBy('c.createdAt', 'DESC');
+      else {
+        if (options.defaultOrder === 'vocabularyActivity') qb.addOrderBy('c.lastVocabularyActivityAt', 'DESC');
+        qb.addOrderBy('c.isPinned', 'DESC').addOrderBy('c.pinnedAt', 'DESC').addOrderBy('c.createdAt', 'DESC');
+      }
     }
     switch (options.sort) {
       case 'newest': qb.orderBy('c.createdAt', 'DESC'); break;

@@ -126,8 +126,8 @@ export function useHistoryHandle(
     toast.confirm(t('history.confirmDeleteMany', { count: ids.length }), async () => {
       const result = await historyService.deleteMany(ids)
       if (result.success) {
-        // Remove deleted histories from list
-        ids.forEach(id => handleHistoryDeleted(id))
+        // One reload for the entire batch, rather than one per deleted row.
+        await Promise.all([loadHistory(1), loadStatistics()])
         if (onSuccess) onSuccess()
         toast.showSuccess(t('history.deleteSuccess'))
       } else {
@@ -142,8 +142,7 @@ export function useHistoryHandle(
       if (result.success) {
         // Clear all histories and reload
         histories.value = []
-        await loadHistory()
-        await loadStatistics()
+        await Promise.all([loadHistory(1), loadStatistics()])
         if (onSuccess) onSuccess()
         toast.showSuccess(t('history.deleteSuccess'))
       } else {

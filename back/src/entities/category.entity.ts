@@ -48,4 +48,7 @@ export class Category {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  @Column({ type: 'integer', nullable: true, select: false })
+  lastVocabularyActivityAt: number | null;
 }

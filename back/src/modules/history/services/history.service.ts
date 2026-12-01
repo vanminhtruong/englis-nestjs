@@ -39,23 +39,19 @@ export class HistoryService {
     this.websocketGateway.emitHistoryDeleted(id, userId);
   }
 
+  async findSelectionIds(userId: string, filter: { action?: HistoryAction; from?: Date }) {
+    return this.historyRepository.findSelectionIds(userId, filter);
+  }
+
   async deleteMany(ids: string[], userId: string) {
-    // Delete each history individually and emit events
-    for (const id of ids) {
-      await this.historyRepository.deleteById(id, userId);
-      this.websocketGateway.emitHistoryDeleted(id, userId);
-    }
+    const count = await this.historyRepository.deleteSelected(ids, userId);
+    if (count) this.websocketGateway.emitToUser(userId, 'history:deleted', { historyId: '', userId, count, bulk: true });
+    return count;
   }
 
   async deleteAll(userId: string) {
-    const histories = await this.historyRepository.findByUser(userId);
-
-    // Delete all histories and emit events
-    for (const history of histories) {
-      await this.historyRepository.deleteById(history.id, userId);
-      this.websocketGateway.emitHistoryDeleted(history.id, userId);
-    }
-
-    return histories.length;
+    const count = await this.historyRepository.deleteAllByUser(userId);
+    if (count) this.websocketGateway.emitToUser(userId, 'history:deleted', { historyId: '', userId, count, bulk: true });
+    return count;
   }
 }

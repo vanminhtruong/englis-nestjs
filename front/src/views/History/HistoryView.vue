@@ -26,6 +26,7 @@
           <label class="flex items-center gap-2 cursor-pointer">
             <CustomCheckbox
               :checked="isAllSelected"
+              :disabled="selectingAll || loading"
               @change="toggleSelectAll"
             />
             <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -46,6 +47,7 @@
           <!-- Action Buttons -->
           <button
             v-if="hasSelected"
+            :disabled="selectingAll || loading"
             @click="handleDeleteSelected"
             class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-medium transition-all flex items-center gap-2"
           >
@@ -133,6 +135,8 @@
 
 <script setup lang="ts">
 import { defineAsyncComponent, ref, watch } from "vue";
+import { historyService } from "./service/history.service";
+import { useToast } from "../../composables/useToast";
 import CustomCheckbox from "../../components/CustomCheckbox.vue";
 import { useI18n } from "vue-i18n";
 import { useHistoryState } from "./composable/manager-state/useHistoryState";
@@ -176,7 +180,7 @@ const {
   selectedIds,
   isAllSelected,
   hasSelected,
-  toggleSelectAll,
+  selectAll,
   toggleSelection,
   clearSelection,
 } = useHistoryState();
@@ -212,13 +216,39 @@ useHistoryMount(
   handleHistoryDeleted
 );
 
+const selectingAll = ref(false);
+let selectionRequest = 0;
+const toast = useToast();
+async function toggleSelectAll() {
+  if (selectingAll.value || loading.value) return;
+  if (isAllSelected.value) { clearSelection(); return; }
+  const request = ++selectionRequest;
+  selectingAll.value = true;
+  const range = filter.value.dateRange;
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  if (range === 'week') from.setDate(from.getDate() - 7);
+  if (range === 'month') from.setMonth(from.getMonth() - 1);
+  try {
+    const ids = await historyService.loadSelectionIds({ action: filter.value.action === 'all' ? undefined : filter.value.action, from: range && range !== 'all' ? from.toISOString() : undefined });
+    if (request === selectionRequest) selectAll(ids);
+  } catch {
+    if (request === selectionRequest) toast.showError(t('history.selectionError'));
+  } finally {
+    if (request === selectionRequest) selectingAll.value = false;
+  }
+}
+
 watch(filter, () => {
+  selectionRequest++;
+  selectingAll.value = false;
   clearSelection();
   setPage(1);
   void loadHistory(1);
 }, { deep: true });
 
 function handlePageChange(p: number) {
+  if (p === page.value) return;
   setPage(p);
   loadHistory(p);
 }

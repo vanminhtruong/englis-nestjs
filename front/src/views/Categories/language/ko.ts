@@ -57,7 +57,7 @@ export default {
   pin_all: "\uc804\uccb4",
   pin_pinned: "\uace0\uc815\ub428",
   pin_unpinned: "\uace0\uc815 \uc548 \ub428",
-  sort_default: "\uace0\uc815 \uc6b0\uc120",
+  sort_default: "\ucd5c\uadfc \ub2e8\uc5b4 \ubcc0\uacbd\uc21c",
   sort_newest: "\ucd5c\uc2e0\uc21c",
   sort_oldest: "\uc624\ub798\ub41c \uc21c",
   sort_nameAsc: "\uc774\ub984 \uc624\ub984\ucc28\uc21c",

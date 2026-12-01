@@ -20,7 +20,7 @@ export function useHistoryState() {
   const selectedIds = ref<Set<string>>(new Set())
 
   const isAllSelected = computed(() => {
-    return filteredHistories.value.length > 0 &&
+    return total.value > 0 && selectedIds.value.size === total.value &&
       filteredHistories.value.every(h => selectedIds.value.has(h.id))
   })
 
@@ -44,12 +44,8 @@ export function useHistoryState() {
     }
   }
 
-  function toggleSelectAll() {
-    if (isAllSelected.value) {
-      selectedIds.value.clear()
-    } else {
-      filteredHistories.value.forEach(h => selectedIds.value.add(h.id))
-    }
+  function selectAll(ids: string[]) {
+    selectedIds.value = new Set(ids)
   }
 
   function clearSelection() {
@@ -73,7 +69,7 @@ export function useHistoryState() {
     setPage,
     setLimit,
     toggleSelection,
-    toggleSelectAll,
+    selectAll,
     clearSelection,
   }
 }

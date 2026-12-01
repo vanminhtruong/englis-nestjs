@@ -48,6 +48,12 @@ export class HistoryService {
     }
   }
 
+  async loadSelectionIds(params: { action?: string; from?: string }): Promise<string[]> {
+    const { data } = await apiService.history.getSelectionIds(params)
+    if (!Array.isArray(data.ids)) throw new Error('Invalid selection')
+    return data.ids
+  }
+
   async deleteMany(ids: string[]): Promise<{ success: boolean; error?: string }> {
     try {
       await apiService.history.deleteMany(ids)

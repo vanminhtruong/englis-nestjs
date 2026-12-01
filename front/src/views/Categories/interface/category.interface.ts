@@ -46,7 +46,10 @@ export interface CategoryFilters {
 export const defaultCategoryFilters = (): CategoryFilters => ({
   smart: 'all', search: '', scope: 'all', pinned: 'all', content: 'all', iconType: 'all', color: '', sort: 'default',
 })
-export interface CategoryPageQuery extends CategoryFilters { page: number }
+export interface CategoryPageQuery extends CategoryFilters {
+  page: number
+  defaultOrder?: 'vocabularyActivity'
+}
 export interface CategoryPage {
   data: Category[]
   page: number

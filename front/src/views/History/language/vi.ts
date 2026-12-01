@@ -37,6 +37,8 @@ export default {
     month: 'Tháng Này',
   },
   stats: {
+    totalActivities: 'Tổng hoạt động',
+    vocabularyActions: 'Thao tác từ vựng',
     totalPractices: 'Tổng Luyện Tập',
     correctAnswers: 'Câu Đúng',
     accuracy: 'Độ Chính Xác',
@@ -63,5 +65,6 @@ export default {
   deleteSelected: 'Xóa đã chọn',
   deleteAll: 'Xóa tất cả',
   selected: '{count} đã chọn',
+  selectionError: 'Không thể chọn toàn bộ lịch sử. Vui lòng thử lại.',
   deleteSuccess: 'Xóa lịch sử thành công',
 }

@@ -57,7 +57,7 @@ export default {
   pin_all: "All",
   pin_pinned: "Pinned",
   pin_unpinned: "Not pinned",
-  sort_default: "Pinned first",
+  sort_default: "Recent vocabulary changes",
   sort_newest: "Newest first",
   sort_oldest: "Oldest first",
   sort_nameAsc: "Name A\u2013Z",

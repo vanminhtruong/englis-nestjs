@@ -41,6 +41,10 @@ export class QueryCategoryDto {
   sort: 'default' | 'newest' | 'oldest' | 'nameAsc' | 'nameDesc' | 'mostWords' | 'fewestWords' | 'updated' = 'default';
 
   @IsOptional()
+  @IsIn(['vocabularyActivity'])
+  defaultOrder?: 'vocabularyActivity';
+
+  @IsOptional()
   @IsIn(['all', 'recommended', 'interested', 'neglected'])
   smart: 'all' | 'recommended' | 'interested' | 'neglected' = 'all';
 }

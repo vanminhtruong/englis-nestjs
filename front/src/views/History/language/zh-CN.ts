@@ -37,6 +37,8 @@ export default {
         month: '本月',
     },
     stats: {
+        totalActivities: '总活动数',
+        vocabularyActions: '词汇操作',
         totalPractices: '总练习次数',
         correctAnswers: '正确答案',
         accuracy: '准确率',
@@ -63,5 +65,6 @@ export default {
     deleteSelected: '删除选中',
     deleteAll: '删除全部',
     selected: '已选择 {count} 条',
+    selectionError: '无法选择全部历史记录，请重试。',
     deleteSuccess: '历史记录删除成功',
 }

@@ -21,6 +21,8 @@ import { AddMultilingualVoices1796400000000 } from '../migrations/1796400000000-
 
 import { CreateVocabularyDateBackgrounds1796500000000 } from '../migrations/1796500000000-CreateVocabularyDateBackgrounds';
 
+import { AddCategoryVocabularyActivity1796600000000 } from '../migrations/1796600000000-AddCategoryVocabularyActivity';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
   database: join(__dirname, '../../database/database.sqlite'),
@@ -31,6 +33,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // were never registered in this project's startup configuration.
   migrations: [
     CreateVocabularyDateBackgrounds1796500000000,
+    AddCategoryVocabularyActivity1796600000000,
     AddVocabularyTabSortOrder1795300000000,
     CreatePasswordResetChallenges1795400000000,
     CreateDataShares1795500000000,

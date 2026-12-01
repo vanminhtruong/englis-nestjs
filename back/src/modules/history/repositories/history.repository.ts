@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { CreateHistoryDto } from '../dto/create-history.dto';
 
@@ -99,6 +99,32 @@ export class HistoryRepository {
       },
       totalActivities: histories.length,
     };
+  }
+
+  async findSelectionIds(userId: string, filter: { action?: HistoryAction; from?: Date } = {}): Promise<string[]> {
+    const qb = this.repository.createQueryBuilder('history').select('history.id', 'id')
+      .where('history.userId = :userId', { userId });
+    if (filter.action) qb.andWhere('history.action = :action', { action: filter.action });
+    if (filter.from) qb.andWhere('history.createdAt >= :from', { from: filter.from });
+    return (await qb.getRawMany<{ id: string }>()).map(row => row.id);
+  }
+
+  async deleteSelected(ids: string[], userId: string): Promise<number> {
+    const unique = [...new Set(ids)];
+    return this.repository.manager.transaction(async manager => {
+      let count = 0;
+      // Stay below SQLite's parameter limit even with thousands of records.
+      for (let i = 0; i < unique.length; i += 400) {
+        const result = await manager.delete(History, { userId, id: In(unique.slice(i, i + 400)) });
+        count += result.affected ?? 0;
+      }
+      return count;
+    });
+  }
+
+  async deleteAllByUser(userId: string): Promise<number> {
+    const result = await this.repository.delete({ userId });
+    return result.affected ?? 0;
   }
 
   async deleteById(id: string, userId: string): Promise<void> {

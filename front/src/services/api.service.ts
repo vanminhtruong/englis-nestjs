@@ -193,6 +193,7 @@ export default {
     getAll: (params?: { page?: number; limit?: number; action?: string; from?: string }) => apiClient.get("/history", { params }),
     getStatistics: () => apiClient.get("/history/statistics"),
     delete: (id: string) => apiClient.delete(`/history/${id}`),
+    getSelectionIds: (params: { action?: string; from?: string }) => apiClient.get<{ ids: string[] }>("/history/selection-ids", { params }),
     deleteMany: (ids: string[]) => apiClient.post("/history/delete-many", { ids }),
     deleteAll: () => apiClient.delete("/history/all"),
   },

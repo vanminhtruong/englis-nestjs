@@ -23,7 +23,12 @@ export function useCategoriesQuery() {
     const request = ++revision
     loading.value = true
     error.value = false
-    const result = await categoriesService.loadPage({ ...filters, search: filters.search.trim(), page: page.value })
+    const result = await categoriesService.loadPage({
+      ...filters,
+      search: filters.search.trim(),
+      page: page.value,
+      defaultOrder: 'vocabularyActivity',
+    })
     if (disposed || request !== revision) return
     if (result.success && result.data) {
       categories.value = result.data.data

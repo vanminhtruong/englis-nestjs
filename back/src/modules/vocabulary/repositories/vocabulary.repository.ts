@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In, SelectQueryBuilder } from 'typeorm';
+import { Repository, In, SelectQueryBuilder, EntityManager } from 'typeorm';
 import { Vocabulary, PartOfSpeech } from '../../../entities/vocabulary.entity';
 import { Category } from '../../../entities/category.entity';
 import { CategoryDateTopic } from '../../../entities/category-date-topic.entity';
@@ -47,6 +47,21 @@ export class VocabularyRepository {
       if (this.identityQueue.get(userId) === tail)
         this.identityQueue.delete(userId);
     }
+  }
+
+  private async markCategoryVocabularyActivity(manager: EntityManager, userId: string, categoryIds: string[]) {
+    const ids = [...new Set(categoryIds)];
+    if (!ids.length) return;
+    await manager.createQueryBuilder().update(Category)
+      .set({
+        // Preserve the ordering even if two actions finish in the same millisecond.
+        lastVocabularyActivityAt: () => 'MAX(:activityNow, COALESCE((SELECT MAX("lastVocabularyActivityAt") FROM "categories" WHERE "userId" = :activityOwner), 0) + 1)',
+        updatedAt: () => '"updatedAt"',
+      })
+      .where('"userId" = :activityOwner AND "id" IN (:...activityCategoryIds)', {
+        activityOwner: userId, activityCategoryIds: ids, activityNow: Date.now(),
+      })
+      .execute();
   }
 
   async checkDuplicate(userId: string, input: CheckDuplicateDto) {
@@ -185,7 +200,12 @@ export class VocabularyRepository {
         vocabulary.categories = categories;
       }
 
-      return this.repository.save(vocabulary);
+      if (!vocabulary.categories?.length) return this.repository.save(vocabulary);
+      return this.repository.manager.transaction(async manager => {
+        const saved = await manager.save(vocabulary);
+        await this.markCategoryVocabularyActivity(manager, vocabularyData.userId!, vocabulary.categories.map(category => category.id));
+        return saved;
+      });
     });
   }
 
@@ -240,6 +260,10 @@ export class VocabularyRepository {
       const previousMedia = (['image', 'video', 'audio', 'backgroundUrl', 'animatedBackground'] as const)
         .filter(field => data[field] !== undefined && data[field] !== vocabulary[field])
         .map(field => vocabulary[field]);
+      const contentChanged = Object.entries(data).some(([field, value]) =>
+        JSON.stringify(vocabulary[field as keyof Vocabulary]) !== JSON.stringify(value),
+      );
+      const beforeIds = (vocabulary.categories ?? []).map(category => category.id);
       Object.assign(vocabulary, data);
 
       if (categoryIds !== undefined) {
@@ -253,7 +277,17 @@ export class VocabularyRepository {
         }
       }
 
-      const saved = await this.repository.save(vocabulary);
+      const afterIds = (vocabulary.categories ?? []).map(category => category.id);
+      const affected = contentChanged
+        ? [...beforeIds, ...afterIds]
+        : [...beforeIds.filter(id => !afterIds.includes(id)), ...afterIds.filter(id => !beforeIds.includes(id))];
+      const saved = affected.length
+        ? await this.repository.manager.transaction(async manager => {
+          const updated = await manager.save(vocabulary);
+          await this.markCategoryVocabularyActivity(manager, userId, affected);
+          return updated;
+        })
+        : await this.repository.save(vocabulary);
       await cleanupUnusedUploads(this.repository.manager, previousMedia);
       return saved;
     });
@@ -264,9 +298,10 @@ export class VocabularyRepository {
     // for vocabulariesId. A plain repository.delete fails whenever a word
     // belongs to a tab. Remove only this user's word memberships first, in the
     // same transaction, then let SQLite cascade SRS and practice references.
-    const previousMedia = await this.repository.manager.transaction(async (manager) => {
+    const previousMedia = await this.serializeIdentity(userId, () => this.repository.manager.transaction(async manager => {
       const word = await manager.findOne(Vocabulary, {
         where: { id, userId },
+        relations: ['categories'],
       });
       if (!word) return;
 
@@ -276,8 +311,9 @@ export class VocabularyRepository {
         [id, id, userId],
       );
       await manager.delete(Vocabulary, { id, userId });
+      await this.markCategoryVocabularyActivity(manager, userId, word.categories.map(category => category.id));
       return [word.image, word.video, word.audio, word.backgroundUrl, word.animatedBackground];
-    });
+    }));
     await cleanupUnusedUploads(this.repository.manager, previousMedia ?? []);
   }
 
@@ -583,7 +619,13 @@ export class VocabularyRepository {
       vocab.createdAt = toCreatedAt;
     });
 
-    await this.repository.save(toMove);
+    if (fromDate === toDate) return;
+    await this.repository.manager.transaction(async manager => {
+      await manager.save(toMove);
+      await this.markCategoryVocabularyActivity(manager, userId,
+        toMove.flatMap(word => word.categories.map(category => category.id)),
+      );
+    });
   }
 
   async updateFilterState(userId: string, isExpanded: boolean): Promise<void> {

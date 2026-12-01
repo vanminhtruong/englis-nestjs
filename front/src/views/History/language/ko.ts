@@ -37,6 +37,8 @@ export default {
     month: '이번 달',
   },
   stats: {
+    totalActivities: '전체 활동',
+    vocabularyActions: '단어 관리 활동',
     totalPractices: '총 연습',
     correctAnswers: '정답 수',
     accuracy: '정확도',
@@ -63,5 +65,6 @@ export default {
   deleteSelected: '선택 항목 삭제',
   deleteAll: '모두 삭제',
   selected: '{count}개 선택됨',
+  selectionError: '모든 기록을 선택하지 못했습니다. 다시 시도하세요.',
   deleteSuccess: '기록이 성공적으로 삭제되었습니다',
 }

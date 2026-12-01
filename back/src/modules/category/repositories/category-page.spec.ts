@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { Category } from '../../../entities/category.entity';
 import { User } from '../../../entities/user.entity';
 import { Vocabulary } from '../../../entities/vocabulary.entity';
+import { CategoryDateTopic } from '../../../entities/category-date-topic.entity';
+import { VocabularyRepository } from '../../vocabulary/repositories/vocabulary.repository';
 import { CategoryRepository } from './category.repository';
 import { BulkCategoryDto } from '../dto/bulk-category.dto';
 import { QueryCategoryDto } from '../dto/query-category.dto';
@@ -111,6 +113,36 @@ describe('Category advanced search and pagination (SQLite)', () => {
     expect(await categories.countBy({ userId: other.id })).toBe(1);
     expect(await db.getRepository(Vocabulary).count()).toBe(count);
     expect(await db.query('SELECT COUNT(*) AS count FROM vocabulary_categories WHERE categoryId = ?', [first.id])).toEqual([{ count: 0 }]);
+  });
+
+  it('promotes categories after creating, editing, moving and deleting words only in the opted-in default list', async () => {
+    const users = db.getRepository(User);
+    const learner = await users.save(users.create({ fullName: 'Activity owner' }));
+    const categories = db.getRepository(Category);
+    const pinned = await categories.save(categories.create({ userId: learner.id, name: 'Pinned', isPinned: true }));
+    const older = await categories.save(categories.create({ userId: learner.id, name: 'A older' }));
+    const newer = await categories.save(categories.create({ userId: learner.id, name: 'Z newer' }));
+    const foreign = await categories.findOneByOrFail({ userId: other.id });
+    const words = new VocabularyRepository(db.getRepository(Vocabulary), categories, db.getRepository(CategoryDateTopic));
+    const recent = async () => (await repository.findPage(learner.id, query({ defaultOrder: 'vocabularyActivity' }))).data;
+    expect((await recent())[0].id).toBe(pinned.id);
+    const a = await words.create({ userId: learner.id, word: 'activity alpha', meaning: 'first', pronunciation: '/a/', categoryIds: [older.id, foreign.id] });
+    expect((await recent())[0]).toMatchObject({ id: older.id, vocabularyCount: 1 });
+    const b = await words.create({ userId: learner.id, word: 'activity beta', meaning: 'second', pronunciation: '/b/', categoryIds: [newer.id] });
+    expect((await recent())[0].id).toBe(newer.id);
+    await words.update(a.id, learner.id, { meaning: 'first' });
+    expect((await recent())[0].id).toBe(newer.id);
+    await words.update(a.id, learner.id, { meaning: 'edited first' });
+    expect((await recent())[0].id).toBe(older.id);
+    await words.update(b.id, learner.id, { categoryIds: [pinned.id] });
+    expect(new Set((await recent()).slice(0, 2).map(c => c.id))).toEqual(new Set([newer.id, pinned.id]));
+    await words.delete(a.id, learner.id);
+    expect((await recent())[0]).toMatchObject({ id: older.id, vocabularyCount: 0 });
+    expect((await repository.findAll(learner.id))[0].id).toBe(pinned.id);
+    expect((await repository.findPage(learner.id, query())).data[0].id).toBe(pinned.id);
+    expect((await repository.findPage(learner.id, query({ defaultOrder: 'vocabularyActivity', sort: 'nameDesc' }))).data[0].id).toBe(newer.id);
+    const raw = await db.query('SELECT "lastVocabularyActivityAt" AS activity FROM "categories" WHERE id = ?', [foreign.id]);
+    expect(raw[0].activity).toBeNull();
   });
 
   it('validates bulk action DTO and UUIDs', async () => {
