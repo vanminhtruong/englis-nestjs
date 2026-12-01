@@ -20,8 +20,14 @@ type PracticeCount = { practiceType: string; attempts: number; correct: number }
 type RatingCount = { rating: SrsRating; practiceOnly: number | boolean; count: number };
 type ReviewState = Pick<SrsProgress, 'lapses' | 'lastRating' | 'repetitions' | 'intervalDays' | 'nextReviewAt'>;
 const count = (n: unknown) => Math.max(0, Math.floor(Number(n) || 0));
+// Round only the returned values; keep the underlying calculation precise.
+const roundScore = (value: number) => Math.round(Math.min(100, Math.max(0, value)));
 const scoreOf = (correctWeight: number, attempts: number) =>
-  Math.min(100, Math.max(0, Math.round(100 * correctWeight / Math.max(3, attempts))));
+  Math.min(100, Math.max(0, 100 * correctWeight / Math.max(3, attempts)));
+// Keep the three-success confidence baseline, but every incorrect attempt
+// increases the denominator, even before the third attempt.
+const practiceSkillScore = (correct: number, wrong: number) =>
+  100 * correct / (Math.max(3, correct) + wrong);
 function skillState(attempts: number, score: number, applicable = true): SkillState {
   return !applicable ? 'unavailable' : !attempts ? 'untrained' : score >= 80 ? 'achieved' : 'learning';
 }
@@ -31,6 +37,10 @@ function skillState(attempts: number, score: number, applicable = true): SkillSt
  * A skill needs at least three attempts and a weighted success rate >=80%.
  * Missing images and retired Listening mode without prior practice are excluded.
  * 65% equally weighted applicable practice skills + 35% smart review.
+ * The combined score is discounted by up to 25% for practice errors:
+ * 0.25 * wrong / (correct + wrong + 3). This preserves a zero floor
+ * and lets errors in a zero-score skill reduce the remaining overall score.
+ * The three-attempt smoothing constant avoids extreme early penalties.
  * Again=0, Hard=0.5, Good/Easy=1. Each forgotten review enters the denominator
  * exactly once, including extra practice and lapses preserved in older snapshots.
  */
@@ -46,13 +56,16 @@ export function calculateLearningStatus(
     const correct = rows.reduce((sum, p) => sum + Math.min(count(p.attempts), count(p.correct)), 0);
     const applicable = skill.key === 'image_guess' ? Boolean(vocabulary.image?.trim()) :
       skill.key === 'listening' ? attempts > 0 : true;
-    const score = scoreOf(correct, attempts);
+    const rawScore = practiceSkillScore(correct, attempts - correct);
     return { key: skill.key, applicable, attempts, correct, wrong: attempts - correct,
-      accuracy: attempts ? Math.round(100 * correct / attempts) : 0, score,
-      state: skillState(attempts, score, applicable) };
+      accuracy: attempts ? roundScore(100 * correct / attempts) : 0, score: roundScore(rawScore),
+      state: skillState(attempts, rawScore, applicable) };
   });
   const applicable = skills.filter(skill => skill.applicable);
-  const practiceScore = applicable.reduce((sum, skill) => sum + skill.score, 0) / applicable.length;
+  const practiceScore = applicable.reduce((sum, skill) => sum + practiceSkillScore(skill.correct, skill.wrong), 0) / applicable.length;
+  const practiceCorrect = applicable.reduce((sum, skill) => sum + skill.correct, 0);
+  const practiceWrong = applicable.reduce((sum, skill) => sum + skill.wrong, 0);
+  const practiceAttempts = practiceCorrect + practiceWrong;
   const ratings = { again: 0, hard: 0, good: 0, easy: 0 };
   let scheduledAgain = 0, extraAgain = 0;
   for (const review of reviews) {
@@ -71,18 +84,21 @@ export function calculateLearningStatus(
   const attempts = ratings.again + ratings.hard + ratings.good + ratings.easy;
   const srsScore = scoreOf(ratings.hard * 0.5 + ratings.good + ratings.easy, attempts);
   const smartState = progress?.lastRating === 'again' ? 'learning' : skillState(attempts, srsScore);
-  const overallScore = Math.round(practiceScore * 0.65 + srsScore * 0.35);
+  const baseScore = practiceScore * 0.65 + srsScore * 0.35;
+  const errorPenalty = baseScore * 0.25 * practiceWrong / (practiceAttempts + 3);
+  const overallScore = roundScore(baseScore - errorPenalty);
   const hasEvidence = skills.some(skill => skill.attempts > 0) || attempts > 0;
   const state = !hasEvidence ? 'untrained' : progress?.lastRating === 'again' ? 'review' :
     applicable.every(skill => skill.state === 'achieved') && smartState === 'achieved' ? 'achieved' : 'learning';
   return {
     vocabularyId: vocabulary.id, version: LEARNING_STATUS_VERSION, score: overallScore,
-    state, practiceScore: Math.round(practiceScore), skills,
+    state, practiceScore: roundScore(practiceScore), practiceAttempts, practiceCorrect, practiceWrong,
+    errorPenalty: roundScore(errorPenalty), skills,
     achievedSkills: applicable.filter(skill => skill.state === 'achieved').length,
     totalSkills: applicable.length,
     smart: {
       attempts, ...ratings, forgotten, scheduledForgotten, extraForgotten: extraAgain,
-      score: srsScore, state: smartState, lastRating: progress?.lastRating ?? null,
+      score: roundScore(srsScore), state: smartState, lastRating: progress?.lastRating ?? null,
       repetitions: count(progress?.repetitions), intervalDays: count(progress?.intervalDays),
       nextReviewAt: progress?.nextReviewAt ?? null,
     },

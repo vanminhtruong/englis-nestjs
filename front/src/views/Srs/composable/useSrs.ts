@@ -10,7 +10,8 @@ export function useSrs(selectedTabId: Ref<string | null>) {
   const overviewLoading = ref(true);
   const queue = ref<SrsCard[]>([]);
   const index = ref(0);
-  const revealed = ref(false);
+  const recallChoice = ref<"remembered" | "forgotten" | null>(null);
+  const revealed = computed(() => recallChoice.value !== null);
   const hintVisible = ref(false);
   const submitting = ref(false);
   const error = ref("");
@@ -71,7 +72,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
       index.value = 0;
       sessionCount.value = cards.length;
       sessionRatings.value = { again: 0, hard: 0, good: 0, easy: 0 };
-      revealed.value = false;
+      recallChoice.value = null;
       hintVisible.value = false;
       lastResult.value = null;
       phase.value = cards.length ? "review" : "complete";
@@ -81,13 +82,16 @@ export function useSrs(selectedTabId: Ref<string | null>) {
     }
   }
 
-  function reveal() {
-    revealed.value = true;
+  function reveal(choice: "remembered" | "forgotten") {
+    if (phase.value !== "review" || !currentCard.value || revealed.value || submitting.value) return;
+    if (choice !== "remembered" && choice !== "forgotten") return;
+    recallChoice.value = choice;
     hintVisible.value = false;
   }
 
   async function rate(rating: SrsRating) {
     if (!currentCard.value || !revealed.value || submitting.value) return;
+    if (recallChoice.value === 'forgotten' && rating !== 'again') return;
     submitting.value = true;
     error.value = "";
     try {
@@ -98,7 +102,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
       lastResult.value = data;
       sessionRatings.value[rating] += 1;
       index.value += 1;
-      revealed.value = false;
+      recallChoice.value = null;
       hintVisible.value = false;
       if (index.value >= queue.value.length) {
         phase.value = "complete";
@@ -123,7 +127,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
     queue.value = [];
     sessionIsPracticeOnly.value = false;
     index.value = 0;
-    revealed.value = false;
+    recallChoice.value = null;
     hintVisible.value = false;
     error.value = "";
     void refreshOverview();
@@ -137,6 +141,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
     currentCard,
     index,
     revealed,
+    recallChoice,
     hintVisible,
     submitting,
     error,

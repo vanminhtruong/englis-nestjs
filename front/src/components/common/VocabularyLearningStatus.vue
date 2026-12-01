@@ -22,7 +22,7 @@
         <circle v-if="entry.status && entry.status.score > 0" cx="18" cy="18" r="14.8" class="ring-value"
           pathLength="100" :stroke-dasharray="entry.status.score + ' 100'" transform="rotate(-90 18 18)" />
       </svg>
-      <span class="ring-number">{{ entry.status ? entry.status.score + '%' : entry.loading ? '…' : '!' }}</span>
+      <span class="ring-number">{{ entry.status ? formatScore(entry.status.score) + '%' : entry.loading ? '…' : '!' }}</span>
       <span v-if="entry.status?.state === 'review'" class="ring-alert" aria-hidden="true">!</span>
     </button>
     <Teleport to="body">
@@ -48,7 +48,7 @@
                 <circle v-if="entry.status.score > 0" class="hero-value" cx="30" cy="30" r="25"
                   pathLength="100" :stroke-dasharray="entry.status.score + ' 100'" transform="rotate(-90 30 30)" />
               </svg>
-              <div class="tooltip-score">{{ entry.status.score }}<small>%</small></div>
+              <div class="tooltip-score">{{ formatScore(entry.status.score) }}<small>%</small></div>
             </div>
           </div>
 
@@ -57,16 +57,20 @@
             <div class="summary-grid">
               <div class="summary-cell practice-summary">
                 <span class="summary-title">{{ labels.practice }}</span>
-                <div class="summary-value"><strong>{{ entry.status.practiceScore }}%</strong><span>{{ labels[practiceGrade.key] }}</span></div>
+                <div class="summary-value"><strong>{{ formatScore(entry.status.practiceScore) }}%</strong><span>{{ labels[practiceGrade.key] }}</span></div>
                 <div class="summary-track" aria-hidden="true"><span :style="{ width: entry.status.practiceScore + '%' }"></span></div>
               </div>
               <div class="summary-cell smart-summary">
                 <span class="summary-title">{{ labels.smart }}</span>
-                <div class="summary-value"><strong>{{ entry.status.smart.score }}%</strong><span>{{ labels[smartGrade.key] }}</span></div>
+                <div class="summary-value"><strong>{{ formatScore(entry.status.smart.score) }}%</strong><span>{{ labels[smartGrade.key] }}</span></div>
                 <div class="summary-track" aria-hidden="true"><span :style="{ width: entry.status.smart.score + '%' }"></span></div>
               </div>
             </div>
 
+            <div v-if="entry.status.practiceWrong !== undefined" class="error-evidence" data-practice-errors>
+              <span>{{ labels.wrong }}: <b>{{ entry.status.practiceWrong }}</b>/{{ entry.status.practiceAttempts }}</span>
+              <span>{{ labels.penalty }}: <b>−{{ formatScore(entry.status.errorPenalty ?? 0) }}</b> {{ labels.points }}</span>
+            </div>
             <section class="tooltip-section">
               <div class="tooltip-section-title">
                 <strong>{{ labels.skills }}</strong>
@@ -80,7 +84,7 @@
                     <span class="skill-result">{{ labels[skill.state] }}<template v-if="!skill.applicable"> · {{ labels.noImage }}</template></span>
                   </div>
                   <div v-if="skill.applicable" class="skill-detail">
-                    <span class="skill-count" :aria-label="labels.correct + ' ' + skill.correct + '/' + skill.attempts + ', ' + skill.score + '%'">{{ skill.correct }}/{{ skill.attempts }} <b>{{ skill.score }}%</b></span>
+                    <span class="skill-count" :aria-label="labels.correct + ' ' + skill.correct + '/' + skill.attempts + ', ' + formatScore(skill.score) + '%'">{{ skill.correct }}/{{ skill.attempts }} <b>{{ formatScore(skill.score) }}%</b></span>
                     <div class="skill-track" aria-hidden="true"><span :style="{ width: skill.score + '%' }"></span></div>
                   </div>
                 </div>
@@ -123,6 +127,7 @@ import { vocabularyLearningGrade, vocabularyLearningStatusLabels } from './vocab
 const props = withDefaults(defineProps<{ vocabularyId: string; word?: string; onImage?: boolean; compact?: boolean }>(), { word: '', onImage: false, compact: false })
 const { locale } = useI18n({ useScope: 'global' })
 const labels = computed(() => vocabularyLearningStatusLabels(locale.value))
+const formatScore = (score: number) => String(Math.round(score))
 const { entry, refresh } = useVocabularyLearningStatus(computed(() => props.vocabularyId))
 const visibleSkills = computed(() => entry.value.status?.skills.filter(skill => skill.key !== 'listening' || skill.applicable) ?? [])
 const ratings = ['again', 'hard', 'good', 'easy'] as const
@@ -133,7 +138,7 @@ const practiceGrade = computed(() => vocabularyLearningGrade(entry.value.status?
 const smartGrade = computed(() => vocabularyLearningGrade(entry.value.status?.smart.score ?? 0,
   (entry.value.status?.smart.attempts ?? 0) > 0))
 const label = computed(() => entry.value.status ?
-  labels.value.title + ': ' + labels.value[overallGrade.value.key] + ' ' + entry.value.status.score + '%' +
+  labels.value.title + ': ' + labels.value[overallGrade.value.key] + ' ' + formatScore(entry.value.status.score) + '%' +
     (entry.value.status.state === 'review' ? ', ' + labels.value.review : '') :
   labels.value.title + ': ' + (entry.value.loading ? labels.value.loading : labels.value.failed))
 const tooltipId = 'vocabulary-learning-' + useId()
@@ -311,6 +316,8 @@ onBeforeUnmount(() => { cancelHide(); removeListeners() })
 /* The app's shared scrollbar.css owns size, colors, gradient and hover.
    Never set scrollbar-width here: Chromium would drop its themed pseudo-elements. */
 .tooltip-scroll { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 10px 12px 8px; }
+.error-evidence { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; margin-top: 6px; padding: 5px 8px; border-radius: 7px; font-size: 10px; color: var(--ls-muted); background: color-mix(in srgb,var(--panel-a) 6%,var(--ls-base)); font-variant-numeric: tabular-nums; }
+.error-evidence b { color: var(--panel-text); }
 .summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 .summary-cell { --cell-color: var(--panel-a); min-width: 0; padding: 8px 9px; border: 1px solid color-mix(in srgb,var(--cell-color) 18%,var(--ls-base)); border-radius: 11px; background: color-mix(in srgb,var(--cell-color) 7%,var(--ls-base)); }
 .smart-summary { --cell-color: var(--panel-b); }

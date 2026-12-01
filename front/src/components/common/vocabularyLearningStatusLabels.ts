@@ -11,8 +11,9 @@ const en = {
   scheduledForgot: 'Scheduled reviews', extraForgot: 'Extra practice',
   again: 'Forgot', hard: 'Hard', good: 'Good', easy: 'Easy', last: 'Last rating',
   noImage: 'No image available', legacy: 'No listening practice yet',
-  formula: '65% practice · 35% SRS. Achieved: ≥3 attempts, ≥80%. Forgot = 0, Hard = ½, Good/Easy = 1.',
-  explanation: 'An indicator of recorded practice, not a formal language proficiency score.',
+  penalty: 'Error penalty', points: 'pts',
+  formula: '65% practice · 35% SRS, minus error penalty. Skill = correct / (max(3, correct) + wrong). Achieved: ≥80%.',
+  explanation: 'The combined score is reduced by 25% × wrong / (all practice attempts + 3). SRS: Forgot = 0, Hard = ½, Good/Easy = 1, divided by at least 3 reviews. Based on saved results, not a formal proficiency score.',
 }
 type Labels = typeof en
 const vi: Labels = {
@@ -28,8 +29,9 @@ const vi: Labels = {
   scheduledForgot: 'Ôn đúng lịch', extraForgot: 'Luyện thêm',
   again: 'Quên', hard: 'Khó', good: 'Tốt', easy: 'Dễ', last: 'Đánh giá gần nhất',
   noImage: 'Từ chưa có ảnh', legacy: 'Chưa có lượt luyện nghe',
-  formula: '65% luyện tập · 35% SRS. Đạt: ≥3 lượt, ≥80%. Quên = 0, Khó = ½, Tốt/Dễ = 1.',
-  explanation: 'Chỉ số dựa trên kết quả luyện đã lưu, không phải chứng nhận năng lực ngôn ngữ.',
+  penalty: 'Giảm do sai', points: 'điểm',
+  formula: '65% luyện tập · 35% SRS, trừ mức giảm do sai. Kỹ năng = đúng / (max(3, đúng) + sai). Đạt từ 80%.',
+  explanation: 'Điểm tổng hợp giảm theo hệ số 25% × số sai / (tổng lượt luyện + 3). SRS: Quên = 0, Khó = ½, Tốt/Dễ = 1, chia cho tối thiểu 3 lượt ôn. Dựa trên kết quả đã lưu, không phải chứng nhận năng lực.',
 }
 const ko: Labels = {
   overview: '종합', assessment: '종합 평가',
@@ -44,8 +46,9 @@ const ko: Labels = {
   scheduledForgot: '정기 복습', extraForgot: '추가 연습',
   again: '잊음', hard: '어려움', good: '좋음', easy: '쉬움', last: '최근 평가',
   noImage: '이미지 없음', legacy: '듣기 기록 없음',
-  formula: '연습 65% · SRS 35%. 달성: ≥3회, ≥80%. 잊음 = 0, 어려움 = ½, 좋음/쉬움 = 1.',
-  explanation: '저장된 연습 기록에 따른 지표이며 공식 언어 능력 점수는 아닙니다.',
+  penalty: '오답 감점', points: '점',
+  formula: '연습 65% · SRS 35%, 오답 감점 적용. 능력 = 정답 / (max(3, 정답) + 오답). 달성: ≥80%.',
+  explanation: '종합 점수 감점률은 25% × 오답 / (전체 연습 + 3)입니다. SRS: 잊음 0, 어려움 ½, 좋음/쉬움 1, 최소 3회로 나눕니다. 저장 기록 기반 지표입니다.',
 }
 const zh: Labels = {
   overview: '总览', assessment: '综合评价',
@@ -60,8 +63,9 @@ const zh: Labels = {
   scheduledForgot: '计划复习', extraForgot: '额外练习',
   again: '忘记', hard: '困难', good: '良好', easy: '简单', last: '最近评价',
   noImage: '没有图片', legacy: '没有听力记录',
-  formula: '65% 练习 · 35% SRS。达标：≥3 次，≥80%。忘记 = 0，困难 = ½，良好/简单 = 1。',
-  explanation: '根据已保存的练习记录计算，并非正式语言水平评分。',
+  penalty: '错误扣分', points: '分',
+  formula: '65% 练习 · 35% SRS，扣除错误影响。技能 = 正确 / (max(3, 正确) + 错误)。达标：≥80%。',
+  explanation: '综合分扣减比例为 25% × 错误次数 / (总练习次数 + 3)。SRS：忘记 0，困难 ½，良好/简单 1，除以至少 3 次复习。根据已保存记录计算。'
 }
 // Display-only interpretation of the authoritative server score. Keep evidence
 // and the recent-forgetting flag distinct from the five quality bands.

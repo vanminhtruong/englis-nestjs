@@ -1,4 +1,5 @@
 import apiService from "../../../services/api.service";
+import { refreshVocabularyLearningStatus } from "../../../composables/useVocabularyLearningStatus";
 import { websocketService } from "../../../services/websocket.service";
 import type { DateOption, PracticeMode as PracticeModeKey } from "../interface/practice.interface";
 
@@ -81,6 +82,7 @@ export class PracticeService {
   async submitPractice(data: any) {
     try {
       const response = await apiService.practice.submit(data);
+      refreshVocabularyLearningStatus(data.vocabularyId);
       websocketService.emit("practice:completed", response.data);
       return { success: true, data: response.data };
     } catch (error: any) {
@@ -94,6 +96,7 @@ export class PracticeService {
   async saveIncomplete(data: any) {
     try {
       const response = await apiService.practice.saveIncomplete(data);
+      for (const question of data.questions ?? []) refreshVocabularyLearningStatus(question.vocabularyId);
       return { success: true, data: response.data };
     } catch (error: any) {
       return {

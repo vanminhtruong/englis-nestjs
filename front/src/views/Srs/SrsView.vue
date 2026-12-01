@@ -503,16 +503,21 @@
                 >
                   {{ t("srs.hint") }}
                 </button>
+                <button type="button" data-srs-recall="forgotten"
+                  class="rounded-xl border border-gray-200 bg-gray-50 px-5 py-3 text-sm font-bold text-gray-800 transition hover:border-primary-400 dark:border-white/15 dark:bg-white/5 dark:text-gray-200"
+                  @click="reveal('forgotten')">
+                  <span aria-hidden="true">✕</span> {{ t("srs.recallForgotten") }}
+                </button>
                 <button
                   type="button"
                   class="rounded-xl bg-gradient-to-r from-primary-500 to-secondary-500 px-7 py-3 text-sm font-bold text-white shadow-md shadow-primary-500/20 transition hover:brightness-110"
-                  @click="reveal"
+                  data-srs-recall="remembered" @click="reveal('remembered')"
                 >
-                  {{ t("srs.reveal") }}
+                  <span aria-hidden="true">✓</span> {{ t("srs.recallRemembered") }}
                 </button>
               </div>
             </div>
-            <div v-else class="space-y-5" aria-live="polite">
+            <div v-else class="space-y-5" aria-live="polite" data-srs-answer>
               <VocabularySynonymReview :source="currentCard" />
               <div
                 class="rounded-2xl border border-primary-100 bg-primary-50/70 p-5 dark:border-white/10 dark:bg-white/5"
@@ -572,14 +577,14 @@
           class="rounded-[28px] border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-black sm:p-7"
         >
           <div class="mb-5 text-center">
-            <h3 class="text-lg font-bold">{{ t("srs.ratePrompt") }}</h3>
+            <h3 class="text-lg font-bold">{{ t(recallChoice === 'forgotten' ? "srs.recallForgotten" : "srs.ratePrompt") }}</h3>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {{ t(currentCard.isPracticeOnly ? "srs.practiceRateTip" : "srs.rateTip") }}
+              {{ t(recallChoice === 'forgotten' ? "srs.forgottenTip" : currentCard.isPracticeOnly ? "srs.practiceRateTip" : "srs.rateTip") }}
             </p>
           </div>
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div :class="recallChoice === 'forgotten' ? 'flex justify-center' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'">
             <button
-              v-for="rating in ratings"
+              v-for="rating in availableRatings"
               :key="rating.id"
               type="button"
               :disabled="submitting"
@@ -587,7 +592,7 @@
               :class="rating.classes"
               @click="rate(rating.id)"
             >
-              <span class="block text-base font-extrabold">{{ t("srs." + rating.id) }}</span>
+              <span class="block text-base font-extrabold">{{ t(recallChoice === 'forgotten' ? "srs.confirmForgotten" : "srs." + rating.id) }}</span>
               <span class="mt-1 block text-xs opacity-75">{{ t("srs." + rating.id + "Sub") }}</span>
               <span class="mt-2 block text-[11px] font-semibold opacity-70">{{ rating.key }}</span>
             </button>
@@ -770,6 +775,7 @@ const {
   currentCard,
   index,
   revealed,
+  recallChoice,
   hintVisible,
   submitting,
   error,
@@ -858,6 +864,8 @@ const ratings: { id: SrsRating; key: string; classes: string }[] = [
   },
 ];
 
+const availableRatings = computed(() => recallChoice.value === 'forgotten' ? ratings.filter(r => r.id === 'again') : ratings);
+
 function formatNext(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return t("srs.noNext");
@@ -887,6 +895,7 @@ function onKeydown(event: KeyboardEvent) {
   if (
     phase.value !== "review" ||
     submitting.value ||
+    event.repeat ||
     event.altKey ||
     event.ctrlKey ||
     event.metaKey
@@ -894,14 +903,14 @@ function onKeydown(event: KeyboardEvent) {
     return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes((event.target as HTMLElement)?.tagName)) return;
   if (
-    event.code === "Space" &&
+    (event.key === "1" || event.key === "2") &&
     !revealed.value &&
     (event.target as HTMLElement)?.tagName !== "BUTTON"
   ) {
     event.preventDefault();
-    reveal();
+    reveal(event.key === "1" ? "forgotten" : "remembered");
   } else if (revealed.value) {
-    const rating = ratings[Number(event.key) - 1];
+    const rating = availableRatings.value.find(r => r.key === event.key);
     if (rating) {
       event.preventDefault();
       void rate(rating.id);

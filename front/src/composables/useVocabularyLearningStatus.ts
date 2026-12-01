@@ -22,6 +22,10 @@ export interface VocabularyLearningStatus {
   score: number
   state: LearningState
   practiceScore: number
+  practiceAttempts?: number
+  practiceCorrect?: number
+  practiceWrong?: number
+  errorPenalty?: number
   achievedSkills: number
   totalSkills: number
   skills: LearningSkill[]

@@ -212,6 +212,7 @@ export class PracticeService {
       console.log('Vocabulary mastery updated');
 
       results.push(history);
+      this.websocketGateway.emitPracticeSubmitted(history);
 
       // Log to unified history for each question
       let historyAction: HistoryAction;

@@ -38,7 +38,7 @@ export class GameEngine {
     },
   ) {
     this.config = config;
-    this.vocabularies = vocabularies;
+    this.vocabularies = [...new Map(vocabularies.map(word => [word.vocabularyId, word])).values()];
     this.onGameOver = callbacks.onGameOver;
     this.onScoreUpdate = callbacks.onScoreUpdate;
     this.onWordChange = callbacks.onWordChange;
@@ -63,7 +63,10 @@ export class GameEngine {
   }
 
   start() {
+    this.stop();
+    this.startTime = Date.now();
     this.reset();
+    if (this.isGameOver) return;
     this.startTime = Date.now();
     this.lastTime = 0;
     this.accumulator = 0;
@@ -81,6 +84,7 @@ export class GameEngine {
     this.score = 0;
     this.results = [];
     this.isPaused = false;
+    this.pausedAt = 0;
     this.isGameOver = false;
     this.onScoreUpdate(0);
     this.nextLevel();
@@ -126,17 +130,18 @@ export class GameEngine {
       // Fixed time step update
       const step = 1000 / this.config.speed;
 
-      while (this.accumulator >= step) {
+      while (!this.isGameOver && this.accumulator >= step) {
         this.update();
         this.accumulator -= step;
       }
     }
 
     this.render();
-    this.animationId = requestAnimationFrame(this.loop.bind(this));
+    if (!this.isGameOver) this.animationId = requestAnimationFrame(this.loop.bind(this));
   }
 
   private update() {
+    if (this.isGameOver) return;
     const newHead = this.snake.move();
 
     // Check collision with self
@@ -165,11 +170,10 @@ export class GameEngine {
         // Explosion effect for correct food
         this.renderer.createExplosion(newHead.x, newHead.y, this.config.colors.foodCorrect, true);
 
-        this.snake.grow(newHead);
-        this.currentVocabIndex++;
-        this.onScoreUpdate(this.score);
-        this.startTime = Date.now(); // reset timer for next word
-        this.nextLevel();
+        // Reserve enough cells for both answers on small boards / long sessions.
+        const capacity = (this.config.canvasWidth / this.config.gridSize) * (this.config.canvasHeight / this.config.gridSize);
+        if (this.snake.getBody().length < capacity - 2) this.snake.grow(newHead);
+        else this.snake.step(newHead);
       } else {
         // Incorrect!
         this.score = Math.max(0, this.score - 50);
@@ -184,14 +188,13 @@ export class GameEngine {
         this.renderer.createExplosion(newHead.x, newHead.y, this.config.colors.foodIncorrect);
 
         this.snake.step(newHead); // Move normally (don't grow)
-        this.onScoreUpdate(this.score);
-
-        // Respawn with a distinct meaning, never a duplicate false answer.
-        this.foodManager.spawnFood(this.snake.getBody(), currentVocab, this.pickDistractor(currentVocab), {
-          correct: this.config.colors.foodCorrect,
-          incorrect: this.config.colors.foodIncorrect,
-        });
       }
+      // One recorded attempt per word, whether right or wrong. Never retry
+      // implicitly or wrap the index when the selected round is exhausted.
+      this.currentVocabIndex++;
+      this.onScoreUpdate(this.score);
+      this.startTime = Date.now();
+      this.nextLevel();
     } else {
       this.snake.step(newHead);
     }
@@ -206,11 +209,11 @@ export class GameEngine {
   }
 
   private finishGame() {
-    this.isGameOver = true;
-    if (this.animationId) cancelAnimationFrame(this.animationId);
+    if (this.isGameOver) return;
+    this.stop();
     this.onGameOver({
       score: this.score,
-      results: this.results,
+      results: [...this.results],
     });
   }
 
@@ -223,7 +226,7 @@ export class GameEngine {
   }
 
   handleInput(key: string) {
-    if (this.isPaused) return;
+    if (this.isPaused || this.isGameOver) return;
     switch (key) {
       case "ArrowUp":
         this.snake.setDirection({ x: 0, y: -1 });
@@ -242,8 +245,7 @@ export class GameEngine {
 
   stop() {
     this.isGameOver = true;
-    if (this.animationId) {
-      cancelAnimationFrame(this.animationId);
-    }
+    if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+    this.animationId = null;
   }
 }

@@ -197,6 +197,8 @@ export class VocabularyWebSocketGateway
   }
 
   emitPracticeSubmitted(practiceHistory: any) {
+    this.emitVocabularyLearningStatusChanged(practiceHistory.userId, practiceHistory.vocabularyId);
+    if (!this.server) return;
     this.server.emit('practice:submitted', {
       ...practiceHistory,
       timestamp: new Date(),

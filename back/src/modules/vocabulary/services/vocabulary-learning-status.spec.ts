@@ -63,6 +63,26 @@ describe('Vocabulary learning status formula', () => {
     expect(clean.state).toBe('achieved');
   });
 
+  it('returns only integer percentages and counts while preserving error penalties', () => {
+    const evaluate = (correct: number, wrong: number) => calculateLearningStatus(word, [
+      { practiceType: PracticeType.IMAGE_GUESS, attempts: correct + wrong, correct },
+      { practiceType: PracticeType.BALL_SHOOTING, attempts: 1, correct: 1 },
+    ], [{ rating: 'good', practiceOnly: false, count: 1 }]);
+    const before = evaluate(4, 2);
+    const after = evaluate(4, 3);
+    expect(after.score).toBeLessThan(before.score);
+    expect(after.skills.find(s => s.key === 'image_guess')).toMatchObject({ score: 57, accuracy: 57, wrong: 3 });
+    expect(after.practiceWrong).toBe(3);
+    for (const value of [after.score, after.practiceScore, after.errorPenalty, after.smart.score, ...after.skills.flatMap(s => [s.score, s.accuracy])]) {
+      expect(Number.isInteger(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(100);
+    }
+    const zero = evaluate(0, 5);
+    expect(zero.skills.find(s => s.key === 'image_guess')).toMatchObject({ score: 0, wrong: 5 });
+    expect(zero.score).toBeLessThan(evaluate(0, 0).score);
+  });
+
   it('rejects invalid and oversized requests', async () => {
     const bad = Object.assign(new VocabularyLearningStatusDto(), { vocabularyIds: ['invalid'] });
     expect(await validate(bad)).not.toHaveLength(0);
