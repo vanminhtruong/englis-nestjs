@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { getDateGroupProgress } from './vocabulary-date-progress';
+import type { Vocabulary } from '../../../entities/vocabulary.entity';
 import { VocabularyRepository } from '../repositories/vocabulary.repository';
 import { PracticeType } from '../../../entities/practice-history.entity';
 
@@ -21,6 +23,10 @@ export class VocabularySearchService {
   }
 
   async findByLearningDate(userId: string, tabId?: string, practiceType?: PracticeType) {
-    return this.vocabularyRepository.findByLearningDate(userId, tabId, practiceType);
+    const groups = await this.vocabularyRepository.findByLearningDate(userId, tabId, practiceType);
+    return groups.map((group: { date: string; count: number; vocabularies: Vocabulary[]; topic: string; icon: string; color: string }) => ({
+      ...group,
+      progress: getDateGroupProgress(group.count),
+    }));
   }
 }

@@ -7,7 +7,9 @@
     >
       <div
         class="seasonal-brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-secondary-500 text-white sm:h-10 sm:w-10"
-        :class="{ 'seasonal-brand-mark--footer-art': footer && brandArtwork }"
+        :class="{
+          'seasonal-brand-mark--footer-art': footer && brandArtwork,
+        }"
         :data-seasonal-brand-loaded="artworkReady || undefined"
         aria-hidden="true"
       >
@@ -37,6 +39,18 @@
           decoding="async"
           @load="markArtworkReady"
         />
+        <img
+          v-if="accessoryArtwork"
+          :key="accessoryArtwork"
+          :src="accessoryArtwork"
+          :data-seasonal-brand-accessory="seasonalEventId"
+          class="seasonal-brand-accessory"
+          alt=""
+          width="116"
+          height="95"
+          decoding="async"
+          draggable="false"
+        />
       </div>
       <span v-if="!footer" class="seasonal-brand-short seasonal-brand-name bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-base font-bold text-transparent min-[340px]:hidden">VM</span>
       <div class="min-w-0 seasonal-brand-full" :class="footer ? 'flex flex-wrap' : 'hidden min-[340px]:flex'">
@@ -58,7 +72,17 @@ import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { seasonalUiArtworkKey } from "../../../utils/seasonalDecor";
 
-defineProps<{ footer?: boolean }>();
+import type { SeasonalEvent } from "../../../utils/seasonalCalendar";
+
+const props = defineProps<{ footer?: boolean; seasonalEventId?: SeasonalEvent["id"] }>();
+const accessories = import.meta.glob("../../../assets/seasonal/header-accessories/*.webp", {
+  eager: true, import: "default", query: "?url&no-inline",
+}) as Record<string, string>;
+const accessoryArtwork = computed(() => {
+  const id = props.seasonalEventId;
+  if (props.footer || !id) return undefined;
+  return accessories["../../../assets/seasonal/header-accessories/" + id + ".webp"];
+});
 const { t } = useI18n();
 const artwork = inject(seasonalUiArtworkKey);
 const brandArtwork = computed(() => artwork?.value?.brand);
@@ -101,6 +125,29 @@ function markArtworkReady(event: Event) {
   object-fit: contain;
   visibility: hidden;
   pointer-events: none;
+}
+
+.seasonal-brand-accessory {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-end: 72%;
+  margin-inline: auto;
+  inline-size: 76%;
+  block-size: 55%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+}
+
+.seasonal-brand-accessory[data-seasonal-brand-accessory="christmas"] {
+  /* The brim spans about 75% of the image; the rest is the pom-pom. */
+  inset-inline: 1% auto;
+  inset-block: -11px auto;
+  margin: 0;
+  inline-size: 130%;
+  block-size: calc(11px + 14%);
+  object-fit: fill;
 }
 
 .seasonal-brand-art.is-ready {

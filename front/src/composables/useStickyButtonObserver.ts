@@ -47,9 +47,11 @@ export function useStickyButtonObserver(targetRef: Ref<HTMLElement | null>) {
     if (!frame) frame = requestAnimationFrame(update)
   }
   function onScroll() {
+    // Once both original controls are far above, their geometry cannot affect
+    // this scroll frame. Resume near them; resize/viewport observers still
+    // refresh immediately when the layout changes, regardless of theme.
     if (
       farAbove && controlsAbove.value && showStickyAddButton.value &&
-      targetRef.value?.closest('[data-seasonal-event="christmas"]') &&
       window.scrollY > resumeScrollY
     ) return
     queue()

@@ -10,6 +10,7 @@ type State = {
   list: boolean
   intersecting: boolean
   nearViewport: boolean
+  batchPrewarm: boolean
   batchMode?: 'near' | 'far'
   leaveBatch?: () => void
   entered?: boolean
@@ -98,7 +99,7 @@ function observeListPaint(el: HTMLElement) {
     for (const entry of entries) {
       const target = entry.target as HTMLElement
       const state = states.get(target)
-      if (!state || state.batchMode) continue
+      if (!state || (state.batchMode && (state.batchMode === 'far' || !state.batchPrewarm))) continue
       state.nearViewport = entry.isIntersecting
       target.toggleAttribute('data-reveal-near', entry.isIntersecting)
       updateListPaint(target, state)
@@ -231,21 +232,34 @@ function observeCard(el: HTMLElement, state: State, mode: 'individual' | 'near' 
     state.batchMode = undefined
     state.nearViewport = true
     observeListSize(el)
+    // A mode change needs a fresh proximity result even if the old
+    // subscription was already outside the preparation margin.
+    paintObserver?.unobserve(el)
     observeListPaint(el)
     sharedObserver().observe(el)
     return
   }
   if (!state.batchMode) {
     sizes?.unobserve(el)
-    paintObserver?.unobserve(el)
-    delete el.dataset.revealNear
     delete el.dataset.revealPaint
   }
   state.batchMode = mode
   if (mode === 'far') {
+    paintObserver?.unobserve(el)
+    state.nearViewport = false
+    delete el.dataset.revealNear
     observer?.unobserve(el)
     if (!el.contains(document.activeElement)) hide(el, state)
   } else {
+    // Prepare nearby grid tiles without retaining an entire batch of layers.
+    // Single-column lists keep their existing batch path: extra layers did
+    // not improve their scrolling in the browser comparison.
+    if (state.batchPrewarm) {
+      observeListPaint(el)
+    } else {
+      paintObserver?.unobserve(el)
+      delete el.dataset.revealNear
+    }
     // Keep observing settled cards while their batch is near so a full exit
     // rearms the reveal, including when only one row moves offscreen.
     sharedObserver().observe(el)
@@ -263,6 +277,8 @@ export const vScrollReveal: Directive<HTMLElement> = {
       list: !!binding.modifiers.list,
       intersecting: false,
       nearViewport: true,
+      batchPrewarm: el.classList.contains('vocabulary-scroll-card') &&
+        el.parentElement?.parentElement?.dataset.vocabularyLayout === 'grid',
       focus: () => show(el, state, false),
       blur: (event) => {
         if (!(event.relatedTarget instanceof Node) || !el.contains(event.relatedTarget)) {

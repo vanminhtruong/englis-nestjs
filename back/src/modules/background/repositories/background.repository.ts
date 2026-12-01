@@ -24,10 +24,6 @@ export class BackgroundRepository {
         });
     }
 
-    async findOne(id: string): Promise<Background | null> {
-        return this.repository.findOne({ where: { id } });
-    }
-
     async create(data: Partial<Background>): Promise<Background> {
         const background = this.repository.create(data);
         return this.repository.save(background);
@@ -42,24 +38,5 @@ export class BackgroundRepository {
                 await this.create(bg);
             }
         }
-    }
-
-    async update(id: string, data: Partial<Background>): Promise<Background | null> {
-        await this.repository.update(id, data);
-        return this.findOne(id);
-    }
-
-    async delete(id: string): Promise<void> {
-        await this.repository.delete(id);
-    }
-
-    async getCategories(): Promise<string[]> {
-        const result = await this.repository
-            .createQueryBuilder('background')
-            .select('DISTINCT background.category', 'category')
-            .where('background.isActive = :isActive', { isActive: true })
-            .andWhere('background.category IS NOT NULL')
-            .getRawMany();
-        return result.map((r) => r.category);
     }
 }

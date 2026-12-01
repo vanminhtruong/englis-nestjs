@@ -17,14 +17,6 @@ export class BackgroundCategoryRepository {
         });
     }
 
-    async findOne(id: string): Promise<BackgroundCategory | null> {
-        return this.repository.findOne({ where: { id } });
-    }
-
-    async findByValue(value: string): Promise<BackgroundCategory | null> {
-        return this.repository.findOne({ where: { value } });
-    }
-
     async create(data: Partial<BackgroundCategory>): Promise<BackgroundCategory> {
         const category = this.repository.create(data);
         return this.repository.save(category);
@@ -39,14 +31,5 @@ export class BackgroundCategoryRepository {
                 await this.create(cat);
             }
         }
-    }
-
-    async update(id: string, data: Partial<BackgroundCategory>): Promise<BackgroundCategory | null> {
-        await this.repository.update(id, data);
-        return this.findOne(id);
-    }
-
-    async delete(id: string): Promise<void> {
-        await this.repository.delete(id);
     }
 }

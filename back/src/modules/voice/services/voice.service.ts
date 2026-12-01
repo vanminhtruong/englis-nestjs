@@ -3,7 +3,8 @@ import { VoiceCrudService } from './voice-crud.service';
 import { Voice } from '../../../entities/voice.entity';
 import { VoiceRepository } from '../repositories/voice.repository';
 import { UserRepository } from '../../auth/repositories/user.repository';
-import { SHARED_VOICES } from './shared-speech.service';
+import { languageGroup } from './multilingual-voices';
+import { resolveSharedVoice, SHARED_VOICES } from './shared-speech.service';
 
 @Injectable()
 export class VoiceService {
@@ -26,7 +27,10 @@ export class VoiceService {
       if (!legacyVoice?.isActive) throw new BadRequestException('Invalid voice');
     }
     // Lưu preferredVoiceKey vào user record (per-user)
-    await this.userRepository.update(userId, { preferredVoiceKey: voiceKey });
+    const user=await this.userRepository.findById(userId);
+    const previous=resolveSharedVoice(user?.preferredVoiceKey);
+    const next=resolveSharedVoice(voiceKey);
+    await this.userRepository.saveVoicePreferences(userId,voiceKey,languageGroup(next.languageCode),previous.key,languageGroup(previous.languageCode));
     return { success: true };
   }
 }

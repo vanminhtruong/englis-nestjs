@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { vocabularyService } from '../../service/vocabulary.service'
 import type { VocabularyForm } from '../../interface/vocabulary.interface'
 import { useToast } from '../../../../composables/useToast'
-import { speakPreferred } from '../../../../composables/usePreferredVoice'
+import { speakPreferred, prepareSpeech } from '../../../../composables/usePreferredVoice'
 import { useI18n } from 'vue-i18n'
 
 export function useVocabularyHandle(
@@ -62,6 +62,7 @@ export function useVocabularyHandle(
         if (activeFilter.categoryIds !== undefined) activeFilter.categoryIds = []
         if (activeFilter.tags !== undefined) activeFilter.tags = []
       }
+      prepareSpeech(data.word)
       showSuccess('Vocabulary saved successfully')
       closeModal()
     } else {

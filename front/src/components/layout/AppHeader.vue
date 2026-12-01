@@ -6,7 +6,7 @@
       class="seasonal-header-inner mx-auto flex w-full max-w-[1400px] min-w-0 items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 lg:gap-8 lg:px-8"
       :class="{ 'guest-header-inner': !authStore.isAuthenticated }"
     >
-      <AppHeaderLogo />
+      <AppHeaderLogo :seasonal-event-id="seasonalEventId" />
       <AppHeaderDesktopNav />
       <AppHeaderActions
         :is-dark="isDark"

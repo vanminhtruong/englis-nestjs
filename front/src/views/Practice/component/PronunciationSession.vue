@@ -48,7 +48,7 @@
         <h2 id="pronunciation-title" class="text-base font-semibold text-black/75 dark:text-white/75">
           {{ t("practice.pronunciationTraining") }}
         </h2>
-        <p lang="en" class="max-w-full break-words text-3xl font-extrabold tracking-tight sm:text-5xl">
+        <p :lang="recognitionLanguage" class="max-w-full break-words text-3xl font-extrabold tracking-tight sm:text-5xl">
           {{ question.word }}
         </p>
         <div class="space-y-1">
@@ -64,7 +64,7 @@
             </svg>
             {{ playingRate === 1 ? t("practice.pronunciationPractice.stopSample") : t("practice.pronunciationPractice.listen") }}
           </button>
-          <button type="button" class="secondary-button" :disabled="micBusy || saving" @pointerenter="question && prepareSpeech(question.word, { rate: 0.75 })" @focus="question && prepareSpeech(question.word, { rate: 0.75 })" @click="playSample(0.75)">
+          <button type="button" class="secondary-button" :disabled="micBusy || saving" @pointerenter="question && prepareSpeech(question.word, { rate: 0.75, lang: recognitionLanguage })" @focus="question && prepareSpeech(question.word, { rate: 0.75 })" @click="playSample(0.75)">
             {{ playingRate === 0.75 ? t("practice.pronunciationPractice.stopSample") : t("practice.pronunciationPractice.listenSlow") }}
           </button>
         </div>
@@ -102,7 +102,7 @@
         </p>
         <div v-if="transcript" aria-live="polite" class="message space-y-1" :class="correct ? 'bg-emerald-500/10 text-emerald-900 dark:text-emerald-200' : 'bg-amber-500/10 text-amber-900 dark:text-amber-200'">
           <p class="font-bold">{{ t(correct ? "practice.pronunciationPractice.match" : "practice.pronunciationPractice.noMatch") }}</p>
-          <p class="break-words">{{ t("practice.pronunciationPractice.heard") }} <span lang="en" class="font-semibold">{{ transcript }}</span></p>
+          <p class="break-words">{{ t("practice.pronunciationPractice.heard") }} <span :lang="recognitionLanguage" class="font-semibold">{{ transcript }}</span></p>
         </div>
 
         <div class="flex flex-wrap justify-end gap-2 border-t border-black/10 pt-4 dark:border-white/10">
@@ -128,7 +128,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { speakPreferred, stopSpeech, prepareSpeech } from "../../../composables/usePreferredVoice";
+import { speakPreferred, stopSpeech, prepareSpeech, speechLocaleForText } from "../../../composables/usePreferredVoice";
 import apiService from "../../../services/api.service";
 import type { PracticeQuestion } from "../interface/practice.interface";
 import { practiceService } from "../service/practice.service";
@@ -145,13 +145,15 @@ const transcript = ref("");
 const saving = ref(false);
 const saveError = ref(false);
 const playingRate = ref<number | null>(null);
-const recognitionLanguage = ref("en-US");
+const currentVoiceLocale = ref("en-US");
+const englishVoiceLocale = ref("en-US");
 let questionStartedAt = Date.now();
 let attemptId: string | undefined;
 let disposed = false;
 
 const question = computed(() => props.questions[index.value]);
-watch(() => props.paused ? undefined : question.value?.word, word => { if (word) prepareSpeech(word, { rate: 1 }); }, { immediate: true });
+const recognitionLanguage = computed(() => speechLocaleForText(question.value?.word ?? "", currentVoiceLocale.value, englishVoiceLocale.value));
+watch(() => props.paused ? undefined : question.value?.word, word => { if (word) prepareSpeech(word, { rate: 1, lang: recognitionLanguage.value }); }, { immediate: true });
 const finished = computed(() => index.value >= props.questions.length);
 const progress = computed(() => (index.value + 1) / props.questions.length * 100);
 const correct = computed(() => speechMatchesWord(question.value?.word ?? "", transcript.value));
@@ -181,7 +183,7 @@ function playSample(rate: number) {
   stopSample();
   if (toggleOff) return;
   playingRate.value = rate;
-  void speakPreferred(question.value.word, { rate, onDone: () => { playingRate.value = null; } });
+  void speakPreferred(question.value.word, { rate, lang: recognitionLanguage.value, onDone: () => { playingRate.value = null; } });
 }
 function toggleMicrophone() {
   if (phase.value === "listening") {
@@ -250,7 +252,10 @@ onMounted(async () => {
   try {
     const { data } = await apiService.voice.getShared();
     const language = data.voices.find((voice) => voice.key === data.effectiveKey)?.languageCode;
-    if (!disposed && language?.startsWith("en-")) recognitionLanguage.value = language;
+    if (!disposed) {
+      currentVoiceLocale.value=language || "en-US";
+      englishVoiceLocale.value=data.voices.find(v=>v.key===data.preferredByLanguage?.en)?.languageCode || (language?.startsWith("en-")?language:"en-US");
+    }
   } catch {
     // Recognition remains available using the default English locale.
   }

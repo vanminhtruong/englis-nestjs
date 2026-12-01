@@ -47,6 +47,9 @@ export class User {
     @Column({ type: 'text', nullable: true })
     preferredVoiceKey: string | null;
 
+    @Column({ type: 'simple-json', nullable: true })
+    preferredVoicesByLanguage: Record<string, string> | null;
+
     @CreateDateColumn()
     createdAt: Date;
 

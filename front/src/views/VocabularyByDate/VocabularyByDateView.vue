@@ -52,17 +52,20 @@
           :class="{ 'z-50 relative': currentEditingDate === group.date }"
         >
           <!-- Date Header Slot -->
-          <template #header="{ hasBackground }">
+          <template #header="{ hasBackground, toggleBackground, backgroundPickerOpen }">
             <DateGroupHeader
-              :day-number="new Date(group.date).getDate()"
+              :date="group.date"
               :formatted-date="handle.formatDate(group.date)"
               :count="group.count"
+              :progress="group.progress"
               :words-count-text="tr('wordsCount')"
               :is-expanded="handle.isDateExpanded(group.date)"
               :topic="group.topic"
               :icon="group.icon"
               :color="group.color"
               :has-background="hasBackground"
+              :background-picker-open="backgroundPickerOpen"
+              @toggle-background="toggleBackground"
               @toggle="handle.toggleDate(group.date)"
               @update-topic="
                 (topic, icon, color) => handle.updateTopic(group.date, topic, icon, color)
@@ -127,10 +130,10 @@
         <!-- Existing shared pagination: five complete date groups per page. -->
         <div
           v-if="handle.pageCount.value > 1"
-          class="vocabulary-date-pagination rounded-2xl border border-black/10 bg-white/60 px-3 pb-5 pt-1 dark:border-white/10 dark:bg-black/40 sm:px-5"
+          class="vocabulary-date-pagination pb-3"
         >
           <p
-            class="mt-3 text-center text-xs font-medium text-black/60 dark:text-white/60"
+            class="sr-only"
             role="status"
             aria-live="polite"
           >
@@ -215,16 +218,16 @@ import Pagination from "../../components/Pagination.vue";
 
 // Local Components
 const VocabularySearchBar = defineAsyncComponent(
-  () => import("./components/VocabularySearchBar.vue"),
+  () => import("./component/VocabularySearchBar.vue"),
 );
 const ExpandCollapseButton = defineAsyncComponent(
-  () => import("./components/ExpandCollapseButton.vue"),
+  () => import("./component/ExpandCollapseButton.vue"),
 );
-const DateGroupHeader = defineAsyncComponent(() => import("./components/DateGroupHeader.vue"));
-const DateGroupCard = defineAsyncComponent(() => import("./components/DateGroupCard.vue"));
-const CategoryHeader = defineAsyncComponent(() => import("./components/CategoryHeader.vue"));
-const VocabularyCard = defineAsyncComponent(() => import("./components/VocabularyCard.vue"));
-const MoveCategoryModal = defineAsyncComponent(() => import("./components/MoveCategoryModal.vue"));
+const DateGroupHeader = defineAsyncComponent(() => import("./component/DateGroupHeader.vue"));
+const DateGroupCard = defineAsyncComponent(() => import("./component/DateGroupCard.vue"));
+const CategoryHeader = defineAsyncComponent(() => import("./component/CategoryHeader.vue"));
+const VocabularyCard = defineAsyncComponent(() => import("./component/VocabularyCard.vue"));
+const MoveCategoryModal = defineAsyncComponent(() => import("./component/MoveCategoryModal.vue"));
 
 // Global Components
 const VocabularyDetailModal = defineAsyncComponent(
@@ -269,36 +272,3 @@ const { currentEditingDate, setEditingDate } = useEditingDate();
 
 const selectedTargetDateLabel = moveModalState.selectedTargetDateLabel;
 </script>
-
-<style scoped>
-/* Reuse the common Pagination component while keeping it inside narrow phones. */
-@media (max-width: 480px) {
-  .vocabulary-date-pagination :deep(nav) {
-    max-width: 100%;
-    gap: 0.125rem;
-    padding: 0.25rem;
-  }
-
-  .vocabulary-date-pagination :deep(nav button) {
-    width: 1.875rem;
-    height: 1.875rem;
-    flex-shrink: 0;
-  }
-
-  .vocabulary-date-pagination :deep(nav > div) {
-    gap: 0.125rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .vocabulary-date-pagination :deep(nav button) {
-    width: 1.625rem;
-    height: 1.625rem;
-  }
-
-  .vocabulary-date-pagination :deep(nav button svg) {
-    width: 0.875rem;
-    height: 0.875rem;
-  }
-}
-</style>

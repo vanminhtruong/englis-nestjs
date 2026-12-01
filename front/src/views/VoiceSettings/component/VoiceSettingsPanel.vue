@@ -188,6 +188,7 @@
       </div>
 
       <p v-if="legacyPreference" class="text-sm leading-relaxed text-gray-600 dark:text-gray-400" data-shared-voice-fallback>{{ t("voiceSettings.sharedFallback", { previous: legacyPreference, current: state.voices.find(v => v.key === selectedVoiceKey)?.displayName || "" }) }}</p>
+      <p v-if="state.voices.find(v=>v.key===selectedVoiceKey)?.provider === 'edge'" class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ t("voiceSettings.onlineNotice") }}</p>
       <!-- Action Buttons -->
       <div class="action-buttons">
         <button
@@ -312,8 +313,8 @@
               <span v-if="voice.gender === 'male' || voice.gender === 'female'" class="voice-lang">
                 {{ t(voice.gender === "male" ? "voiceSettings.maleVoice" : "voiceSettings.femaleVoice") }}
               </span>
-              <span class="voice-type" :class="voice.provider === 'kokoro' ? 'neural' : 'remote'">
-                {{ t(voice.provider === "kokoro" ? "voiceSettings.neuralBadge" : "voiceSettings.sharedBadge") }}
+              <span class="voice-type" :class="voice.provider !== 'server' ? 'neural' : 'remote'">
+                {{ t(voice.provider !== "server" ? "voiceSettings.neuralBadge" : "voiceSettings.sharedBadge") }}
               </span>
             </span>
           </button>
@@ -390,7 +391,14 @@ const vClickOutside = {
 
 const selectedLanguage = computed({
   get: () => state.selectedLanguage,
-  set: (val: string) => setSelectedLanguage(val),
+  set: (val: string) => {
+    setSelectedLanguage(val);
+    const candidates=state.voices.filter(v=>!val||v.languageCode===val);
+    const key=val ? preferredByLanguage.value[val.split("-")[0] || val] : lastSavedKey.value;
+    const match=candidates.find(v=>v.key===key);
+    if(match) setSelectedVoiceKey(match.key);
+    else if(!candidates.some(v=>v.key===state.selectedVoiceKey)) setSelectedVoiceKey(candidates[0]?.key||"");
+  },
 });
 
 const selectedVoiceKey = computed({
@@ -402,6 +410,9 @@ function accentLabel(code: string) {
   if (!code) return t("voiceSettings.allAccents");
   if (code === "en-US") return t("voiceSettings.usAccent");
   if (code === "en-GB") return t("voiceSettings.ukAccent");
+  if (code === "zh-CN") return t("voiceSettings.chineseAccent");
+  if (code === "ko-KR") return t("voiceSettings.koreanAccent");
+  if (code === "vi-VN") return t("voiceSettings.vietnameseAccent");
   return code;
 }
 
@@ -416,6 +427,8 @@ const filteredVoices = computed(() =>
 );
 
 const legacyPreference = ref("");
+const preferredByLanguage = ref<Record<string,string>>({});
+const lastSavedKey = ref("");
 let mounted = true;
 let refreshVersion = 0;
 let selectionVersion = 0;
@@ -429,9 +442,11 @@ async function loadSharedVoices() {
     if (!mounted || version !== refreshVersion || selection !== selectionVersion) return;
     setVoices(data.voices.map(v => ({
       id: v.key, key: v.key, displayName: v.name, languageCode: v.languageCode,
-      provider: v.provider, gender: v.gender,
+      provider: v.provider, gender: v.gender, previewText: v.previewText,
     })));
     setLanguages([...new Set(data.voices.map(v => v.languageCode))].map(code => ({ code, label: code })));
+    preferredByLanguage.value=data.preferredByLanguage||{};
+    lastSavedKey.value=data.effectiveKey;
     setSelectedVoiceKey(data.effectiveKey);
     legacyPreference.value = data.preferredKey && data.preferredKey !== data.effectiveKey ? data.preferredKey : "";
   } catch {
@@ -463,7 +478,12 @@ async function handleSave() {
   const selection = ++selectionVersion;
   const saved = await handleSavePreferredVoice(key);
   if (!mounted || selection !== selectionVersion) return;
-  if (saved) legacyPreference.value = "";
+  if (saved) {
+    legacyPreference.value = "";
+    lastSavedKey.value=key;
+    const voice=state.voices.find(v=>v.key===key);
+    if(voice) preferredByLanguage.value={...preferredByLanguage.value,[voice.languageCode.split("-")[0] || voice.languageCode]:key};
+  }
   else await loadSharedVoices();
 }
 
@@ -473,7 +493,7 @@ function selectVoice(key: string) {
 }
 
 function selectAndPreviewVoice(voice: VoiceViewModel) {
-  if (selectedVoiceKey.value !== voice.key) selectVoice(voice.key);
+  if (lastSavedKey.value !== voice.key) selectVoice(voice.key);
   previewVoice(voice);
 }
 

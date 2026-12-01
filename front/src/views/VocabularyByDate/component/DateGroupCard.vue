@@ -19,48 +19,14 @@
 
     <!-- Content Container -->
     <div class="relative z-10">
-      <!-- Header with Background Picker -->
-      <div v-scroll-reveal.list data-date-header class="relative flex items-center rounded-t-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-        <div class="min-w-0 flex-1">
-          <slot name="header" :has-background="hasBackground"></slot>
-        </div>
-        <!-- Background Picker Button -->
-        <div class="absolute right-2 top-2 z-30 md:static md:shrink-0 md:px-4 md:py-2">
-          <button
-            @click="togglePicker"
-            class="group relative p-2 sm:p-2.5 rounded-xl transition-all duration-300"
-            :class="
-              hasBackground
-                ? 'bg-white/20 hover:bg-white/30 backdrop-blur-sm'
-                : 'bg-white/10 dark:bg-white/5 hover:bg-primary-500/20 border border-white/10 hover:border-primary-500/40'
-            "
-            :title="hasBackground ? 'Đổi nền' : 'Chọn nền'"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="w-5 h-5 transition-colors"
-              :class="
-                hasBackground
-                  ? 'text-white'
-                  : 'text-black/70 dark:text-white/70 group-hover:text-primary-500'
-              "
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span
-              v-if="hasBackground"
-              class="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full border-2 border-white"
-            ></span>
-          </button>
-        </div>
+      <!-- One full-width surface for the date header and all its controls. -->
+      <div v-scroll-reveal.list data-date-header class="relative w-full">
+        <slot
+          name="header"
+          :has-background="hasBackground"
+          :toggle-background="togglePicker"
+          :background-picker-open="showPicker"
+        />
       </div>
 
       <!-- Main Content -->

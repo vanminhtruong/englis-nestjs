@@ -3,7 +3,8 @@ import { useAuthStore } from "../stores/auth.store";
 import { API_URL } from "./api.service";
 
 // Use the production API endpoint for realtime updates unless explicitly overridden.
-const WS_URL = import.meta.env.VITE_WS_URL || API_URL;
+const isLan = import.meta.env.MODE === "lan";
+const WS_URL = isLan ? window.location.origin : import.meta.env.VITE_WS_URL || API_URL;
 
 class WebSocketService {
   private socket: Socket | null = null;
@@ -18,6 +19,7 @@ class WebSocketService {
     }
 
     this.socket = io(WS_URL, {
+      path: isLan ? "/api/socket.io/" : "/socket.io/",
       auth: {
         token: authStore.token,
       },

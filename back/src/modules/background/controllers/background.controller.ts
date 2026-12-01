@@ -4,7 +4,6 @@ import {
   Post,
   Body,
   Query,
-  Param,
   Request,
   UploadedFile,
   UseGuards,
@@ -68,10 +67,5 @@ export class BackgroundController {
     @Body() dto: ImportBackgroundFromUrlDto,
   ) {
     return this.userBackgroundService.importFromUrl(req.user.id, dto.url);
-  }
-
-  @Get(':id')
-  async findOne(@Param('id') id: string) {
-    return this.backgroundService.findOne(id);
   }
 }

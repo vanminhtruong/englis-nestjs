@@ -18,11 +18,11 @@ try {
   /* storage unavailable */
 }
 
-// On GitHub Pages the user may set a private Tailscale endpoint once in the browser.
-// Never send authentication tokens to a fabricated localhost URL in production.
-export const API_URL =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:3001" : DEFAULT_BACKEND_URL);
+// LAN builds use the HTTPS gateway on the same origin; no backend address is exposed.
+export const API_URL = import.meta.env.MODE === "lan"
+  ? window.location.origin + "/api"
+  : import.meta.env.VITE_API_URL ||
+    (import.meta.env.DEV ? "http://localhost:3001" : DEFAULT_BACKEND_URL);
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -104,20 +104,9 @@ export default {
       apiClient.post("/vocabulary-tabs", data),
     update: (id: string, data: { name?: string; icon?: string | null; iconData?: string }) =>
       apiClient.patch(`/vocabulary-tabs/${id}`, data),
-    uploadIcon: (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      return apiClient.post<{ url: string }>("/vocabulary-tabs/upload-icon", formData, {
-        headers: { "Content-Type": undefined },
-      });
-    },
     delete: (id: string) => apiClient.delete(`/vocabulary-tabs/${id}`),
-    promoteFromOverflow: (tabId: string, previousTabId: string | null) =>
-      apiClient.patch(`/vocabulary-tabs/promote-from-overflow`, { tabId, previousTabId }),
     addVocabulary: (tabId: string, vocabularyId: string) =>
       apiClient.post(`/vocabulary-tabs/${tabId}/vocabularies/${vocabularyId}`),
-    removeVocabulary: (tabId: string, vocabularyId: string) =>
-      apiClient.delete(`/vocabulary-tabs/${tabId}/vocabularies/${vocabularyId}`),
     assignMany: (tabIds: string[], vocabularyIds: string[]) =>
       apiClient.post("/vocabulary-tabs/assign", { tabIds, vocabularyIds }),
     replaceForVocabulary: (vocabularyId: string, tabIds: string[]) =>
@@ -210,7 +199,6 @@ export default {
     getAll: () => apiClient.get("/category"),
     bulk: (action: import("../views/Categories/interface/category.interface").CategoryBulkAction, ids: string[]) => apiClient.post<import("../views/Categories/interface/category.interface").CategoryBulkResult>("/category/bulk", { action, ids }),
     getPage: (params: import("../views/Categories/interface/category.interface").CategoryPageQuery) => apiClient.get<import("../views/Categories/interface/category.interface").CategoryPage>("/category/page", { params: { ...params, color: params.color || undefined } }),
-    getById: (id: string) => apiClient.get(`/category/${id}`),
     getWithVocabularies: (id: string) => apiClient.get(`/category/${id}/vocabularies`),
     create: (data: any) => apiClient.post("/category", data),
     update: (id: string, data: any) => apiClient.put(`/category/${id}`, data),
@@ -229,8 +217,8 @@ export default {
 
   // Voice endpoints
   voice: {
-    getShared: () => apiClient.get<{ voices: { key: string; name: string; languageCode: string; gender: string; provider: string; isDefault: boolean }[]; preferredKey: string; effectiveKey: string }>("/voice/shared", { timeout: 8000 }),
-    speak: (text: string, voiceKey?: string, signal?: AbortSignal, rate?: number, prefetch?: boolean, cachedKey?: string) => apiClient.post<ArrayBuffer>("/voice/speak", { text, voiceKey, rate, prefetch, cachedKey }, { responseType: "arraybuffer", timeout: 25000, signal }),
+    getShared: () => apiClient.get<{ voices: { key: string; name: string; languageCode: string; gender: string; provider: string; isDefault: boolean; previewText?: string }[]; preferredKey: string; effectiveKey: string; preferredByLanguage?: Record<string,string> }>("/voice/shared", { timeout: 8000 }),
+    speak: (text: string, voiceKey?: string, signal?: AbortSignal, rate?: number, prefetch?: boolean, cachedKey?: string, lang?: string) => apiClient.post<ArrayBuffer>("/voice/speak", { text, voiceKey, rate, prefetch, cachedKey, lang }, { responseType: "arraybuffer", timeout: 25000, signal }),
     getAll: () => apiClient.get("/voice"),
     setPreferred: (voiceKey: string) => apiClient.post("/voice/preferred", { voiceKey }),
   },
@@ -240,7 +228,6 @@ export default {
     getAll: (category?: string) =>
       apiClient.get("/backgrounds", { params: category ? { category } : {} }),
     getCategories: () => apiClient.get("/backgrounds/categories"),
-    getById: (id: string) => apiClient.get(`/backgrounds/${id}`),
     getMine: () => apiClient.get<UserBackground[]>("/backgrounds/mine"),
     importMineFromUrl: (url: string) =>
       apiClient.post<UserBackground>("/backgrounds/mine/from-url", { url }),

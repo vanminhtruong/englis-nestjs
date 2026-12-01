@@ -20,33 +20,13 @@ export class BackgroundService {
         return this.backgroundRepository.findByCategory(category);
     }
 
-    async findOne(id: string): Promise<Background | null> {
-        return this.backgroundRepository.findOne(id);
-    }
-
-    async create(data: Partial<Background>): Promise<Background> {
-        return this.backgroundRepository.create(data);
-    }
-
     async upsertMany(backgrounds: Partial<Background>[]): Promise<void> {
         return this.backgroundRepository.upsertMany(backgrounds);
-    }
-
-    async update(id: string, data: Partial<Background>): Promise<Background | null> {
-        return this.backgroundRepository.update(id, data);
-    }
-
-    async delete(id: string): Promise<void> {
-        return this.backgroundRepository.delete(id);
     }
 
     // Category methods
     async getCategories(): Promise<BackgroundCategory[]> {
         return this.categoryRepository.findAll();
-    }
-
-    async getCategoryByValue(value: string): Promise<BackgroundCategory | null> {
-        return this.categoryRepository.findByValue(value);
     }
 
     async upsertCategories(categories: Partial<BackgroundCategory>[]): Promise<void> {

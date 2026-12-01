@@ -21,10 +21,6 @@ export class CategoryService {
     return this.crudService.bulk(userId, dto);
   }
 
-  async findById(id: string, userId: string) {
-    return this.crudService.findById(id, userId);
-  }
-
   async create(userId: string, createDto: CreateCategoryDto) {
     return this.crudService.create(userId, createDto);
   }

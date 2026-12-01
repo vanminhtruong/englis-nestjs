@@ -4,7 +4,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { databaseConfig } from './config/database.config';
-import { HelloModule } from './modules/hello/hello.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
 import { PracticeModule } from './modules/practice/practice.module';
@@ -26,7 +25,6 @@ import { SeasonalModule } from './modules/seasonal/seasonal.module';
             isGlobal: true,
         }),
         TypeOrmModule.forRoot(databaseConfig),
-        HelloModule,
         AuthModule,
         VocabularyModule,
         PracticeModule,

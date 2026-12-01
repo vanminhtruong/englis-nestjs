@@ -17,6 +17,8 @@ import { AddSeasonalThemesPreference1796100000000 } from '../migrations/17961000
 import { CreateSeasonalEventStates1796200000000 } from '../migrations/1796200000000-CreateSeasonalEventStates';
 import { RegisterGoogleBrowserVoices1796300000000 } from '../migrations/1796300000000-RegisterGoogleBrowserVoices';
 
+import { AddMultilingualVoices1796400000000 } from '../migrations/1796400000000-AddMultilingualVoices';
+
 import { CreateVocabularyDateBackgrounds1796500000000 } from '../migrations/1796500000000-CreateVocabularyDateBackgrounds';
 
 export const databaseConfig: TypeOrmModuleOptions = {
@@ -41,6 +43,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     AddSeasonalThemesPreference1796100000000,
     CreateSeasonalEventStates1796200000000,
     RegisterGoogleBrowserVoices1796300000000,
+    AddMultilingualVoices1796400000000,
   ],
   migrationsRun: process.env.NODE_ENV === 'production',
   logging: process.env.NODE_ENV !== 'production',

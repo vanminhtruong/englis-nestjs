@@ -1,6 +1,15 @@
+export interface DateGroupProgress {
+  count: number;
+  minimum: number;
+  target: number;
+  percent: number;
+  level: 'starting' | 'minimum' | 'target' | 'above';
+}
+
 export interface VocabularyByDate {
   date: string;
   count: number;
+  progress?: DateGroupProgress;
   backgroundUrl?: string | null;
   topic?: string;
   icon?: string;

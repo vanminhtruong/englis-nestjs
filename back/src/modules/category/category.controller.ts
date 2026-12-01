@@ -37,11 +37,6 @@ export class CategoryController {
     return this.categoryService.findPage(req.user.id, query);
   }
 
-  @Get(':id')
-  async findById(@Param('id') id: string, @Request() req) {
-    return this.categoryService.findById(id, req.user.id);
-  }
-
   @Get(':id/vocabularies')
   async getCategoryWithVocabularies(@Param('id') id: string, @Request() req) {
     return this.categoryService.getCategoryWithVocabularies(id, req.user.id);

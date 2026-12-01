@@ -14,7 +14,7 @@ export function useVoiceSettingsHandle() {
   const auth = useAuthStore()
 
   function handlePreviewVoice(voice: VoiceViewModel, onDone?: () => void) {
-    void speakPreferred('Take a moment to listen. The morning train is just around the corner.', { voiceKey: voice.key, lang: voice.languageCode, rate: 1, onDone })
+    void speakPreferred(voice.previewText || 'Take a moment to listen. The morning train is just around the corner.', { voiceKey: voice.key, lang: voice.languageCode, rate: 1, onDone })
   }
 
   function handleSavePreferredVoice(voiceKey: string) {

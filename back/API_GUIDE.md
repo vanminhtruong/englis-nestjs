@@ -7,15 +7,9 @@ back/
 ├── src/
 │   ├── config/              # Cấu hình (database, env, etc.)
 │   │   └── database.config.ts
-│   ├── controllers/         # Tất cả controllers
-│   │   └── hello.controller.ts
-│   ├── services/            # Tất cả services
-│   │   └── hello.service.ts
 │   ├── entities/            # TypeORM entities
 │   ├── dto/                 # Data Transfer Objects
-│   ├── modules/             # Feature modules (chỉ chứa module files)
-│   │   └── hello/
-│   │       └── hello.module.ts
+│   ├── modules/             # Feature modules (controllers, services, DTOs)
 │   ├── common/              # Shared resources
 │   │   ├── dto/            # Common DTOs
 │   │   ├── interfaces/     # TypeScript interfaces
@@ -56,39 +50,13 @@ npm run start:prod
 npm run start:debug
 ```
 
-## API Endpoints
+## Kiểm tra backend
 
-### Hello World APIs
-
-#### 1. GET /hello
-Trả về text đơn giản "Hello World!"
-
-**Request:**
 ```bash
-curl http://localhost:3000/hello
+curl http://localhost:3000/
 ```
 
-**Response:**
-```
-Hello World!
-```
-
-#### 2. GET /hello/world
-Trả về JSON object với thông tin chi tiết
-
-**Request:**
-```bash
-curl http://localhost:3000/hello/world
-```
-
-**Response:**
-```json
-{
-  "message": "Hello World!",
-  "timestamp": "2025-11-11T07:31:00.000Z",
-  "status": "success"
-}
-```
+GET / trả về HTTP 200 và giữ nguyên nội dung phản hồi để kiểm tra kết nối.
 
 ## Database
 

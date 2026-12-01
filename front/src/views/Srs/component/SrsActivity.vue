@@ -360,9 +360,9 @@ import VocabularySynonymReview from "@/components/common/VocabularySynonymReview
 import PartOfSpeechLabel from "@/components/common/PartOfSpeechLabel.vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import Pagination from "../../components/Pagination.vue";
-import { apiClient } from "../../services/api.service";
-import type { SrsHistory, SrsPage, SrsRating, SrsUpcoming } from "./types";
+import Pagination from "../../../components/Pagination.vue";
+import { srsService } from "../service/srs.service";
+import type { SrsHistory, SrsPage, SrsRating, SrsUpcoming } from "../interface/srs.interface";
 
 const props = defineProps<{ tabId?: string | null }>();
 const PAGE_SIZE = 6;
@@ -387,9 +387,7 @@ async function loadUpcoming(page = 1) {
   upcomingLoading.value = true;
   upcomingError.value = false;
   try {
-    const { data } = await apiClient.get<SrsPage<SrsUpcoming>>("/srs/upcoming", {
-      params: { page, limit: PAGE_SIZE, tabId: props.tabId ?? undefined },
-    });
+    const { data } = await srsService.getUpcoming({ page, limit: PAGE_SIZE, tabId: props.tabId ?? undefined });
     if (request === upcomingRequest) upcoming.value = data;
   } catch {
     if (request === upcomingRequest) upcomingError.value = true;
@@ -404,9 +402,7 @@ async function loadHistory(page = 1) {
   historyLoading.value = true;
   historyError.value = false;
   try {
-    const { data } = await apiClient.get<SrsPage<SrsHistory>>("/srs/history", {
-      params: { page, limit: PAGE_SIZE, tabId: props.tabId ?? undefined },
-    });
+    const { data } = await srsService.getHistory({ page, limit: PAGE_SIZE, tabId: props.tabId ?? undefined });
     if (request === historyRequest) history.value = data;
   } catch {
     if (request === historyRequest) historyError.value = true;

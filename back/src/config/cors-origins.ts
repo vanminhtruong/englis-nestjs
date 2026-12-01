@@ -9,6 +9,7 @@ export function getAllowedFrontendOrigins(
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     'http://localhost:4173',
+    'https://vocabmaster.home.arpa:5443',
     'http://127.0.0.1:4173',
     ...extras
       .split(',')

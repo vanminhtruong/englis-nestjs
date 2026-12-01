@@ -390,7 +390,7 @@ import {
 
 // Lazy load 3D Cube for better performance
 const Rotating3DCube = defineAsyncComponent(
-  () => import("./components/Rotating3DCube.vue")
+  () => import("./component/Rotating3DCube.vue")
 );
 
 const { t, locale } = useI18n();

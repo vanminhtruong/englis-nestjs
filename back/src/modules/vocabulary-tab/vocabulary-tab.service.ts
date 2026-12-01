@@ -286,21 +286,4 @@ export class VocabularyTabService {
     });
     return this.findOne(userId, tabId);
   }
-
-  async removeVocabulary(
-    userId: string,
-    tabId: string,
-    vocabularyId: string,
-  ): Promise<VocabularyTab> {
-    const tab = await this.findOne(userId, tabId);
-    const vocabulary = await this.vocabularyRepository.findOne({
-      where: { id: vocabularyId, userId },
-    });
-    if (!vocabulary) {
-      throw new NotFoundException('Vocabulary not found');
-    }
-    tab.vocabularies = tab.vocabularies.filter((v) => v.id !== vocabularyId);
-    await this.vocabularyTabRepository.save(tab);
-    return this.findOne(userId, tabId);
-  }
 }

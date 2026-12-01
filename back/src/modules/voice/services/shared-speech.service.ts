@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { mkdir, readFile, writeFile, readdir, stat, unlink, rename, utimes } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { loadStableKokoro, type StableKokoro } from './stable-kokoro';
+import { MULTILINGUAL_VOICES, languageGroup, inferLanguage, sampleText, type VoicePreferences } from './multilingual-voices';
+import { generateMultilingual, isMp3 } from './multilingual-speech';
 
 
 const KOKORO_VOICES = [
@@ -40,11 +42,20 @@ export const SHARED_VOICES = [
     isDefault: false,
   })),
   ...WINDOWS_VOICES,
+  ...MULTILINGUAL_VOICES,
 ];
 
 export function resolveSharedVoice(key?: string | null) {
   return SHARED_VOICES.find(v => v.key === key)
     ?? WINDOWS_VOICES[key === 'Google UK English Male' || key === 'en-us-standard-male-1' || /Microsoft David/i.test(key || '') ? 1 : 0];
+}
+
+export function resolveVoiceForText(text:string,key?:string|null,preferences?:VoicePreferences|null,hint?:unknown) {
+  const selected=resolveSharedVoice(key);
+  const group=inferLanguage(text,languageGroup(selected.languageCode),hint);
+  if(languageGroup(selected.languageCode)===group)return selected;
+  const saved=SHARED_VOICES.find(v=>v.key===preferences?.[group]&&languageGroup(v.languageCode)===group);
+  return saved ?? (group==='en'?WINDOWS_VOICES[0]:MULTILINGUAL_VOICES.find(v=>languageGroup(v.languageCode)===group) ?? WINDOWS_VOICES[0]);
 }
 
 type KokoroVoiceId = (typeof KOKORO_VOICES)[number][0];
@@ -65,7 +76,7 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
   private cache = new Map<string, Buffer>();
   private pending = new Map<string, Promise<Buffer>>();
   private bytes = 0;
-  private running = { server: 0, kokoro: 0 };
+  private running = { server: 0, kokoro: 0, edge: 0 };
   private model?: Promise<StableKokoro>;
   private synthesisQueue: Promise<unknown> = Promise.resolve();
   private readonly disk = join(__dirname, '../../../../database/.speech-cache-v1');
@@ -99,22 +110,22 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
     return this.model;
   }
 
-  private async readDisk(key: string): Promise<Buffer | undefined> {
+  private async readDisk(key: string, mp3 = false): Promise<Buffer | undefined> {
     try {
-      const path = join(this.disk, key + '.wav');
+      const path = join(this.disk, key + (mp3 ? '.mp3' : '.wav'));
       const info = await stat(path);
       if (Date.now() - info.mtimeMs > this.maxAge || info.size < 44 || info.size > 8 * 1024 * 1024) return;
       const audio = await readFile(path);
-      if (audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') return;
+      if (mp3 ? !isMp3(audio) : audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') return;
       const now = new Date();
       void utimes(path, now, now).catch(() => undefined);
       return audio;
     } catch { return; }
   }
 
-  private async writeDisk(key: string, audio: Buffer) {
+  private async writeDisk(key: string, audio: Buffer, mp3 = false) {
     if (audio.length > 8 * 1024 * 1024) return;
-    const dest = join(this.disk, key + '.wav');
+    const dest = join(this.disk, key + (mp3 ? '.mp3' : '.wav'));
     const temp = dest + '.' + randomUUID() + '.tmp';
     try {
       await mkdir(this.disk, { recursive: true });
@@ -128,7 +139,7 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
     if (this.cleaning) return this.cleaning;
     this.cleaning = (async () => {
       try {
-        const files = (await readdir(this.disk)).filter(name => /^[a-f0-9]{64}\.wav$/.test(name));
+        const files = (await readdir(this.disk)).filter(name => /^[a-f0-9]{64}\.(?:wav|mp3)$/.test(name));
         const entries = (await Promise.all(files.map(async name => {
           const path = join(this.disk, name);
           const info = await stat(path).catch(() => undefined);
@@ -145,33 +156,34 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
     return this.cleaning;
   }
 
-  settings(preferredKey?: string | null) {
-    return { voices: SHARED_VOICES, preferredKey: preferredKey || '', effectiveKey: resolveSharedVoice(preferredKey).key };
+  settings(preferredKey?: string | null, preferences?: VoicePreferences | null) {
+    const effective=resolveSharedVoice(preferredKey);
+    return { voices: SHARED_VOICES.map(v=>({...v,previewText:sampleText(v.languageCode)})), preferredKey: preferredKey || '', effectiveKey: effective.key, preferredByLanguage: {...preferences,[languageGroup(effective.languageCode)]:effective.key} };
   }
 
-  requestIdentity(text: unknown, preferredKey: string | null, previewKey?: unknown, rate?: unknown) {
+  requestIdentity(text: unknown, preferredKey: string | null, previewKey?: unknown, rate?: unknown, preferences?: VoicePreferences | null, lang?: unknown) {
     if (typeof text !== 'string' || !text.trim() || text.length > 500)
       throw new BadRequestException('Text must contain 1 to 500 characters');
     if (previewKey !== undefined && !SHARED_VOICES.some(v => v.key === previewKey))
       throw new BadRequestException('Invalid shared voice');
-    const voice = resolveSharedVoice(typeof previewKey === 'string' ? previewKey : preferredKey);
+    const voice = typeof previewKey === 'string' ? resolveSharedVoice(previewKey) : resolveVoiceForText(text.trim(),preferredKey,preferences,lang);
     const speed = typeof rate === 'number' && Number.isFinite(rate) ? Math.min(2, Math.max(.5, rate)) : .8;
-    const speechRate = voice.provider === 'kokoro'
+    const speechRate = voice.provider !== 'server'
       ? Math.round(speed * 100) / 100
       : Math.round(5 * Math.log2(speed));
     // Speed 1 is duration-identical to the original model; keep its raw
     // preview cache. Regenerate every other neural speed with fixed boundaries.
     // Never reuse audio that was previously heuristically trimmed.
     const base = voice.key + '\0' + speechRate + '\0' + text.trim();
-    const version = voice.provider === 'kokoro' && speechRate !== 1 ? '\0natural-boundaries-v1' : '';
+    const version = voice.provider === 'edge' ? '\0edge-neural-v1' : voice.provider === 'kokoro' && speechRate !== 1 ? '\0natural-boundaries-v1' : '';
     const key = createHash('sha256').update(base + version).digest('hex');
     return { voice, speechRate, key, word: text.trim() };
   }
 
   async warmCachedWord(text: string, voiceKey: string, rate: number): Promise<'cached' | 'busy' | 'generated'> {
-    const { key } = this.requestIdentity(text, null, voiceKey, rate);
-    if (this.cache.has(key) || await this.readDisk(key)) return 'cached';
-    if (this.pending.size || this.running.kokoro || this.running.server) return 'busy';
+    const { key, voice } = this.requestIdentity(text, null, voiceKey, rate);
+    if (this.cache.has(key) || await this.readDisk(key, voice.provider==='edge')) return 'cached';
+    if (this.pending.size || this.running.kokoro || this.running.server || this.running.edge) return 'busy';
     try { await this.speak(text, null, voiceKey, rate, true); return 'generated'; }
     catch (error) {
       if (error instanceof ServiceUnavailableException && /busy|deferred/i.test(error.message)) return 'busy';
@@ -179,19 +191,23 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
     }
   }
 
-  async speak(text: unknown, preferredKey: string | null, previewKey?: unknown, rate?: unknown, prefetch = false): Promise<Buffer> {
-    const { voice, speechRate, key, word } = this.requestIdentity(text, preferredKey, previewKey, rate);
+  async speak(text: unknown, preferredKey: string | null, previewKey?: unknown, rate?: unknown, prefetch = false, preferences?: VoicePreferences | null, lang?: unknown): Promise<Buffer> {
+    const { voice, speechRate, key, word } = this.requestIdentity(text, preferredKey, previewKey, rate, preferences, lang);
     const existing = this.cache.get(key);
     if (existing) { this.cache.delete(key); this.cache.set(key, existing); return existing; }
     const pending = this.pending.get(key);
     if (pending) return prefetch ? pending : pending.catch(error => {
-      if (error?.message === "Speech prefetch deferred") return this.speak(text, preferredKey, previewKey, rate, false);
+      if (error?.message === "Speech prefetch deferred") return this.speak(text, preferredKey, previewKey, rate, false, preferences, lang);
       throw error;
     });
     const { provider } = voice;
     const task = (async () => {
-      const saved = await this.readDisk(key);
+      const saved = await this.readDisk(key, provider==='edge');
       if (saved) return saved;
+      // Do not send user text speculatively to an online provider unless the
+      // account has explicitly selected that voice (explicit preview is allowed).
+      if (prefetch && provider==='edge' && !previewKey && preferredKey!==voice.key && preferences?.[languageGroup(voice.languageCode)]!==voice.key)
+        throw new ServiceUnavailableException('Speech prefetch deferred');
       // Speculative work must never queue behind an actual playback request.
       if (prefetch && this.running[provider] > 0) throw new ServiceUnavailableException('Speech prefetch deferred');
       if (this.running[provider] >= 3) throw new ServiceUnavailableException('Speech service busy');
@@ -199,9 +215,9 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
       try {
         const buffer = await (voice.provider === 'kokoro'
           ? this.generateNeural(voice.id, word, speechRate)
-          : this.generateWindows(voice.name, word, speechRate));
+          : voice.provider==='edge' ? generateMultilingual(voice.id, word, speechRate) : this.generateWindows(voice.name, word, speechRate));
         // Save asynchronously; a cache failure never delays or blocks playback.
-        void this.writeDisk(key, buffer);
+        void this.writeDisk(key, buffer, provider==='edge');
         return buffer;
       } finally { this.running[provider]--; }
     })().then(buffer => {

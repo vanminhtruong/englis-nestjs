@@ -42,6 +42,15 @@ function unavailableMessage() {
   return 'Shared voice is unavailable. Check the server connection and try again.'
 }
 
+/** Match the backend's script-based routing for pronunciation recognition.
+ * Unaccented Latin text is ambiguous; a Vietnamese selection disambiguates it. */
+export function speechLocaleForText(text:string, currentLocale='en-US', englishLocale='en-US') {
+  if(/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u.test(text)) return 'ko-KR'
+  if(/\p{Script=Han}/u.test(text)) return 'zh-CN'
+  if(/[\u0110\u0111]/u.test(text)||/[\u0300\u0301\u0303\u0309\u0323\u0302\u0306\u031b]/u.test(text.normalize('NFD'))) return 'vi-VN'
+  return currentLocale==='vi-VN'?'vi-VN':englishLocale
+}
+
 interface SpeakOptions {
   voiceKey?: string
   lang?: string
@@ -64,7 +73,7 @@ function audioKey(text: string, options: SpeakOptions, token: string | null) {
     cacheBytes = 0
     cachedToken = token
   }
-  return JSON.stringify([options.voiceKey ?? null, options.rate ?? .8, text])
+  return JSON.stringify([options.voiceKey ?? null, options.rate ?? .8, options.lang ?? null, text])
 }
 function sizeOf(entry?: AudioEntry) {
   return (entry?.raw?.byteLength ?? 0) + (entry?.buffer ? entry.buffer.length * entry.buffer.numberOfChannels * 4 : 0)
@@ -88,7 +97,7 @@ function cacheIdentity(value: unknown) {
 }
 
 /** One low-priority request at a time; completed prefetch is retained in RAM. */
-export function prepareSpeech(text: string, options: Pick<SpeakOptions, 'voiceKey' | 'rate'> = {}) {
+export function prepareSpeech(text: string, options: Pick<SpeakOptions, 'voiceKey' | 'rate' | 'lang'> = {}) {
   if (warmTimer) clearTimeout(warmTimer)
   if (!text?.trim() || typeof window === 'undefined') return
   const auth = useAuthStore()
@@ -99,7 +108,7 @@ export function prepareSpeech(text: string, options: Pick<SpeakOptions, 'voiceKe
   if (audioCache.has(key) || preload || pending || active) return
   warmTimer = setTimeout(() => {
     if (auth.token !== token || preload || pending || active || document.hidden) return
-    const task = apiService.voice.speak(word, options.voiceKey, undefined, options.rate, true).then(response => {
+    const task = apiService.voice.speak(word, options.voiceKey, undefined, options.rate, true, undefined, options.lang).then(response => {
       if (auth.token !== token || cachedToken !== token || audioCache.get(key)?.buffer) return
       if (response.data instanceof ArrayBuffer && response.data.byteLength > 44)
         remember(key, { raw: response.data, identity: cacheIdentity(response.headers['x-speech-cache-key']) })
@@ -147,7 +156,7 @@ export async function speakPreferred(text: string, options: SpeakOptions = {}): 
       await resume
     } else {
       const [response] = await Promise.all([
-        apiService.voice.speak(text.trim(), options.voiceKey, abort.signal, options.rate, false, entry?.identity),
+        apiService.voice.speak(text.trim(), options.voiceKey, abort.signal, options.rate, false, entry?.identity, options.lang),
         resume,
       ])
       if (request !== sequence || token !== auth.token) { done(); return }

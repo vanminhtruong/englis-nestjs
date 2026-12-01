@@ -23,6 +23,9 @@ const posAudit = process.argv.includes('--pos-only')
 const noteAudit = process.argv.includes('--note-only')
 const layoutAudit = process.argv.includes('--layout-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
+const datePaginationAudit = process.argv.includes('--date-pagination-only')
+const dateLayoutAudit = process.argv.includes('--date-layout-only')
+const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progress-only')
 const uploadAudit = process.argv.includes('--upload-only')
 const synonymAudit = process.argv.includes('--synonym-only')
 const drawerAudit = process.argv.includes('--drawer-only')
@@ -134,7 +137,20 @@ function mockPayload(url, method, postData, currentRoute) {
     return word;
   }
   if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1}
-  if (path === '/vocabulary/by-learning-date') return []
+  if (path === '/vocabulary/by-learning-date') {
+    if (datePaginationAudit) return Array.from({ length: 9 }, (_, i) => {
+      const date = '2026-11-' + (24 - i);
+      return { date, count: 1, vocabularies: [{ ...words[0], id: date, createdAt: date + 'T09:00:00Z' }] };
+    });
+    if (!dateProgressAudit) return [];
+    return [[4, 'starting'], [5, 'minimum'], [10, 'target'], [11, 'above']].map(([count, level], index) => {
+      const date = '2026-11-' + (24 - index);
+      const vocabularies = Array.from({ length: count }, (_, i) => ({
+        ...words[0], id: date + '-' + i, createdAt: date + 'T09:00:00Z', categories: [],
+      }));
+      return { date, count, vocabularies, topic: index === 1 ? 'A long group topic to verify that the label shrinks without pushing the date or actions out of place in either layout' : '', progress: { count, level, minimum: 5, target: 10, percent: Math.min(100, count * 10) } };
+    });
+  }
   if (path === '/category/bulk' && method === 'POST') {
     const body = JSON.parse(postData || '{}')
     return {processedIds:body.ids || [],failedIds:[]}
@@ -301,7 +317,14 @@ try {
       for (const route of routes) {
         currentRoute=route
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
+        const auditStorage = dateProgressAudit || datePaginationAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+          localStorage.setItem('token', 'mobile-audit-only');
+          localStorage.setItem('theme', ${JSON.stringify(theme)});
+          localStorage.setItem('locale', ${JSON.stringify(locale)});
+          localStorage.removeItem('vocabmaster.seasonal-preview');
+        } catch {}` }) : null;
         await send('Page.navigate',{url:base+route},30000)
+        if (auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: auditStorage.identifier });
         await pause(900)
         if (seasonalAudit && route === '/profile') {
           for (let attempt=0;attempt<2;attempt++) {
@@ -318,6 +341,165 @@ try {
           await pause(250)
         }
         if (!m?.viewport) console.log('NOT_RENDERED '+theme+' '+width+' '+route+' '+JSON.stringify(m))
+        if (datePaginationAudit && route === '/vocabulary/by-date') {
+          const check = await evaluate(`(async () => {
+            const wait = async f => { for (let i = 0; i < 250; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 60)); } return false; };
+            const wrapper = () => document.querySelector('.vocabulary-date-pagination');
+            const count = () => document.querySelectorAll('[data-date-header]').length;
+            if (!await wait(() => wrapper()?.querySelector('nav') && count() === 5)) return { ready: false, path: location.pathname, count: count(), header: document.querySelector('h1')?.textContent };
+            const nav = wrapper().querySelector('nav');
+            const key = 'vocabmaster.seasonal-preview';
+            localStorage.setItem(key, 'christmas');
+            window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'christmas' }));
+            const themed = await wait(() => document.body.dataset.seasonalEvent === 'christmas');
+            const buttons = [...nav.querySelectorAll('button')];
+            const numberButtons = buttons.filter(b => /^[0-9]+$/.test(b.textContent.trim()));
+            const originalControls = buttons.length === 6 && numberButtons.map(b => b.textContent.trim()).join(',') === '1,2';
+            const outerBorderless = parseFloat(getComputedStyle(wrapper()).borderTopWidth) === 0 && getComputedStyle(wrapper()).boxShadow === 'none';
+            const originalNavStyle = parseFloat(getComputedStyle(nav).borderTopWidth) > 0;
+            const hiddenStatus = wrapper().querySelector('[role="status"]').classList.contains('sr-only');
+            const next = nav.querySelector('button[aria-label="Next page"]');
+            const last = nav.querySelector('button[aria-label="Last page"]');
+            const previous = nav.querySelector('button[aria-label="Previous page"]');
+            const first = nav.querySelector('button[aria-label="First page"]');
+            const firstState = first.disabled && previous.disabled && !next.disabled && !last.disabled;
+            next.click();
+            const nextPage = await wait(() => count() === 4 && next.disabled && last.disabled && !first.disabled && !previous.disabled);
+            previous.click();
+            const previousPage = await wait(() => count() === 5 && previous.disabled);
+            last.click();
+            const lastPage = await wait(() => count() === 4 && last.disabled);
+            first.click();
+            const firstPage = await wait(() => count() === 5 && first.disabled);
+            numberButtons[1]?.click();
+            const numberPage = await wait(() => count() === 4);
+            const fits = nav.getBoundingClientRect().right <= innerWidth && nav.getBoundingClientRect().left >= 0;
+            return { originalControls, outerBorderless, originalNavStyle, hiddenStatus, firstState, nextPage, previousPage, lastPage, firstPage, numberPage, themed, fits };
+          })()`);
+          console.log('DATE_PAGINATION ' + theme + ' ' + width + ' ' + JSON.stringify(check));
+          if (!check || !Object.values(check).every(Boolean)) throw new Error('Date pagination check failed');
+        }
+        if (dateProgressAudit && route === '/vocabulary/by-date') {
+          const check = await evaluate(`(async () => {
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const wait = async f => { for (let i = 0; i < 100; i++) { if (f()) return true; await sleep(70); } return false; };
+            const rings = () => [...document.querySelectorAll('button[data-date-progress-level]')];
+            const panel = () => document.querySelector('.date-group-progress-panel');
+            if (!await wait(() => rings().length === 4)) return { rendered: false, path: location.pathname, count: rings().length, heading: document.querySelector('h1')?.textContent?.trim(), body: document.body.innerText.slice(0, 240) };
+            const [first] = rings();
+            const shell = first.closest('.date-group-header-surface');
+            const toggle = shell.querySelector('[data-date-group-toggle]');
+            const classicCalendar = Boolean(shell.querySelector('.calendar-card .calendar-fold') &&
+              getComputedStyle(shell.querySelector('.calendar-header')).backgroundImage.startsWith('linear-gradient') &&
+              getComputedStyle(shell.querySelector('.calendar-body')).backgroundImage.startsWith('linear-gradient'));
+            const before = rings().map(r => getComputedStyle(r).color);
+            const levels = rings().map(r => r.dataset.dateProgressLevel).join(',') === 'starting,minimum,target,above';
+            const arcs = rings().map(r => r.querySelector('[pathLength]')?.getAttribute('stroke-dasharray')).join(',') === '40 100,50 100,100 100,100 100';
+            const fit = document.documentElement.scrollWidth <= innerWidth + 2 &&
+              rings().every(r => {
+                const box = r.getBoundingClientRect();
+                const surface = r.closest('.date-group-header-surface');
+                const line = surface.getBoundingClientRect();
+                const outer = surface.closest('[data-date-header]').getBoundingClientRect();
+                const bg = surface.querySelector('[data-date-group-background]').getBoundingClientRect();
+                const arrow = surface.querySelector('[data-date-group-chevron]').getBoundingClientRect();
+                const date = surface.querySelector('[data-date-group-toggle]').getBoundingClientRect();
+                const topic = surface.querySelector('[data-date-group-topic]').getBoundingClientRect();
+                const centerAligned = Math.abs((topic.left + topic.right) / 2 - (line.left + line.right) / 2) <= 1;
+                const separated = innerWidth >= 768
+                  ? date.right < topic.left && topic.right < box.left
+                  : topic.bottom < Math.min(date.top, box.top);
+                const requiredPadding = innerWidth >= 1024 ? 24 : innerWidth >= 640 ? 20 : 14;
+                const requiredY = innerWidth >= 1024 ? 18 : innerWidth >= 640 ? 16 : 14;
+                const breathingRoom = date.left - line.left >= requiredPadding - 1 && line.right - arrow.right >= requiredPadding - 1 &&
+                  Math.min(date.top, topic.top, box.top) - line.top >= requiredY - 1 &&
+                  line.bottom - Math.max(date.bottom, topic.bottom, box.bottom) >= requiredY - 1;
+                return centerAligned && separated && breathingRoom && box.width >= 44 && box.left >= line.left && box.right <= bg.left + 1 && bg.right <= arrow.left + 1 &&
+                  arrow.right <= line.right && Math.abs(line.left - outer.left) <= 1 && Math.abs(line.right - outer.right) <= 1;
+              });
+            first.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+            const hover = await wait(() => !!panel());
+            const normalSurface = panel() && getComputedStyle(panel()).backgroundColor;
+            const popupFits = !!panel() && panel().getBoundingClientRect().left >= 8 && panel().getBoundingClientRect().right <= innerWidth - 8;
+            first.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+            const hoverCloses = await wait(() => !panel());
+            first.click();
+            const tap = await wait(() => !!panel()) && toggle.getAttribute('aria-expanded') === 'false';
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            const escape = await wait(() => !panel());
+            toggle.click();
+            const expand = await wait(() => toggle.getAttribute('aria-expanded') === 'true');
+            const topic = shell.querySelector('[data-date-group-topic]');
+            topic.click();
+            const editor = await wait(() => !!shell.querySelector('form input[type="text"]') && !!shell.querySelector('.date-group-editor-icon button'));
+            const form = shell.querySelector('form');
+            const input = form?.querySelector('input[type="text"]');
+            const atom = shell.getBoundingClientRect();
+            const editingBox = form?.getBoundingClientRect();
+            const editingInput = input?.getBoundingClientRect();
+            const edIcon = form?.querySelector('.date-group-editor-icon')?.getBoundingClientRect();
+            const edColor = form?.querySelector('.date-group-editor-color')?.getBoundingClientRect();
+            const edButtons = form?.querySelector('.date-group-editor-actions')?.getBoundingClientRect();
+            const editorArrangement = Boolean(editingInput && edIcon && edColor && edButtons &&
+              (innerWidth < 360
+                ? editingInput.bottom < edIcon.top && Math.abs(edIcon.top - edButtons.top) <= 2
+                : edIcon.right <= edColor.left && edColor.right < editingInput.left &&
+                  editingInput.right < edButtons.left && Math.abs(editingInput.top - edButtons.top) <= 4));
+            if (!editorArrangement) return { editorArrangement: false, geometry: { input: editingInput, icon: edIcon, color: edColor, buttons: edButtons } };
+            const editorCompact = Boolean(editingBox && editingInput && editingBox.width <= 310 && editingInput.width <= 170 &&
+              Math.abs((editingBox.left + editingBox.right) / 2 - (atom.left + atom.right) / 2) <= 1 &&
+              editingBox.width < atom.width - 30 && form.scrollWidth <= form.clientWidth + 1);
+            form?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            const editorCloses = await wait(() => !!shell.querySelector('[data-date-group-topic]'));
+            const bgButton = shell.querySelector('[data-date-group-background]');
+            bgButton.click();
+            const bgOpens = await wait(() => bgButton.getAttribute('aria-expanded') === 'true');
+            document.querySelector('[class*="z-[9998]"]')?.click();
+            const bgCloses = await wait(() => bgButton.getAttribute('aria-expanded') === 'false');
+            const seasonal = []; const seasonalDetails = [];
+            const events = ${dateLayoutAudit} ? ['halloween'] : ['newYear', 'tet', 'womensDay', 'hungKings', 'aprilMay', 'nationalDay', 'midAutumn', 'vietnamWomensDay', 'teachersDay', 'christmas', 'halloween'];
+            for (const event of events) {
+              const key = 'vocabmaster.seasonal-preview';
+              localStorage.setItem(key, event);
+              window.dispatchEvent(new StorageEvent('storage', { key, newValue: event }));
+              if (!await wait(() => document.body.dataset.seasonalEvent === event)) { seasonalDetails.push({event, inactive: true}); continue; }
+              await sleep(200);
+              const palette = rings().map(r => getComputedStyle(r).color);
+              first.click();
+              if (await wait(() => !!panel())) {
+                const label = panel().querySelector('.date-group-progress-tone'); seasonalDetails.push({event, palette, before, surface: getComputedStyle(panel()).backgroundColor, normalSurface, text: getComputedStyle(label).color, firstConnected: first.isConnected});
+                if (new Set(palette).size === 4 && palette.some((c, i) => c !== before[i]) &&
+                    getComputedStyle(panel()).backgroundColor !== normalSurface &&
+                    getComputedStyle(label).color === palette[0] && getComputedStyle(toggle).outlineStyle === 'none') seasonal.push(event);
+              }
+              if (!panel()) seasonalDetails.push({event, popup: false, firstConnected: first.isConnected}); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              await wait(() => !panel());
+            }
+            localStorage.removeItem('vocabmaster.seasonal-preview');
+            if (!fit) {
+              const rect = el => { const r = el.getBoundingClientRect(); return [r.left, r.right, r.width, r.height]; };
+              return { fit, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, geometry: rings().map(r => {
+                const surface = r.closest('.date-group-header-surface');
+                return [rect(r), rect(surface), rect(surface.closest('[data-date-header]')), rect(surface.querySelector('[data-date-group-background]')), rect(surface.querySelector('[data-date-group-chevron]'))];
+              }) };
+            }
+            if (seasonal.length !== events.length) return { seasonal: false, seasonalDetails }; return { levels, arcs, fit, classicCalendar, hover, popupFits, hoverCloses, tap, escape, expand, editor, editorCompact, editorArrangement, editorCloses, bgOpens, bgCloses, seasonal: seasonal.length === events.length };
+          })()`, 35000);
+          if (process.argv.includes('--date-progress-screenshot')) {
+            if (process.argv.includes('--date-progress-editor-screenshot')) await evaluate("document.querySelector('[data-date-group-topic]').click()");
+            const clip = await evaluate(`(() => {
+              const r = document.querySelector('.date-group-header-surface').getBoundingClientRect();
+              return { x: r.left - 1, y: r.top + scrollY - 1, width: r.width + 2, height: r.height + 2, scale: 1 };
+            })()`);
+            if (clip && !clip.exception) {
+              const snap = await send('Page.captureScreenshot', { format: 'jpeg', quality: 60, clip, captureBeyondViewport: true });
+              mkdirSync(screenshotFolder, { recursive: true });
+              writeFileSync(resolve(screenshotFolder, (process.argv.includes('--date-progress-editor-screenshot') ? 'date-editor-' : 'date-progress-') + width + '-' + theme + '.jpg'), Buffer.from(snap.data, 'base64'));
+            }
+          }
+          console.log('DATE_PROGRESS ' + theme + ' ' + width + ' ' + JSON.stringify(check));
+          if (!check || !Object.values(check).every(Boolean)) throw new Error('Date group progress did not pass: ' + JSON.stringify({errors, consoleWarnings: consoleWarnings.slice(-8)}));
+        }
         const entry={route,width,theme,...m}
         results.push(entry)
         if (width <= 390 && screenshots.has(route)) {

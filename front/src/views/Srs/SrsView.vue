@@ -703,12 +703,12 @@ import { RouterLink } from "vue-router";
 import apiService from "../../services/api.service";
 import { useI18n } from "vue-i18n";
 import { speakPreferred, stopSpeech, prepareSpeech } from "../../composables/usePreferredVoice";
-import { useSrs } from "./composables/useSrs";
-import SrsActivity from "./SrsActivity.vue";
-import SrsSessionSizeSelect from "./SrsSessionSizeSelect.vue";
+import { useSrs } from "./composable/useSrs";
+import SrsActivity from "./component/SrsActivity.vue";
+import SrsSessionSizeSelect from "./component/SrsSessionSizeSelect.vue";
 import VocabularyAppTabs from "../Vocabulary/component/VocabularyAppTabs.vue";
 import TabIcon from "../../components/common/TabIcon.vue";
-import type { SrsRating } from "./types";
+import type { SrsRating } from "./interface/srs.interface";
 
 const { t, locale } = useI18n();
 interface TabOption {

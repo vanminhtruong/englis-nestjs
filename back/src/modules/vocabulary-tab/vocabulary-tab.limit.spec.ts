@@ -86,7 +86,7 @@ describe('Maximum custom tabs per vocabulary word', () => {
     await expect(service.addVocabulary(userId, ids[0], wordId)).rejects.toThrow(
       'Vocabulary already exists',
     );
-    await service.removeVocabulary(userId, ids[0], wordId);
+    await service.replaceVocabularyTabs(userId, wordId, ids.slice(1, MAX_TABS_PER_WORD));
     await service.addVocabulary(userId, ids[3], wordId);
     expect(await memberIds(wordId)).toHaveLength(MAX_TABS_PER_WORD);
   });

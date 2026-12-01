@@ -52,6 +52,13 @@ export class UserRepository {
     return result.affected === 1;
   }
 
+  async saveVoicePreferences(id:string,key:string,group:string,previousKey:string,previousGroup:string):Promise<void> {
+    await this.repository.manager.query(
+      'UPDATE users SET preferredVoiceKey=?, preferredVoicesByLanguage=json_set(json_insert(CASE WHEN json_valid(preferredVoicesByLanguage) THEN preferredVoicesByLanguage ELSE ? END,?,?),?,?), updatedAt=CURRENT_TIMESTAMP WHERE id=?',
+      [key,'{}','$.'+previousGroup,previousKey,'$.'+group,key,id],
+    );
+  }
+
   async findAll(): Promise<User[]> {
     return this.repository.find();
   }

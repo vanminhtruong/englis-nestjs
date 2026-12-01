@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from "vue";
-import { apiClient } from "../../../services/api.service";
-import type { SrsCard, SrsOverview, SrsRating, SrsReviewResult } from "../types";
+import { srsService } from "../service/srs.service";
+import type { SrsCard, SrsOverview, SrsRating, SrsReviewResult } from "../interface/srs.interface";
 
 export type SrsPhase = "overview" | "loading" | "review" | "complete" | "error";
 
@@ -33,9 +33,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
     const request = ++overviewRequest;
     overviewLoading.value = true;
     try {
-      const { data } = await apiClient.get<SrsOverview>("/srs/overview", {
-        params: tabParams(),
-      });
+      const { data } = await srsService.getOverview(tabParams());
       if (request === overviewRequest) {
         overview.value = data;
         if (error.value === "overview") error.value = "";
@@ -54,8 +52,8 @@ export function useSrs(selectedTabId: Ref<string | null>) {
     phase.value = "loading";
     error.value = "";
     try {
-      const { data } = await apiClient.get<SrsCard[]>("/srs/queue", {
-        params: { limit, ...tabParams(), ...(includeScheduled ? { includeScheduled: true } : {}) },
+      const { data } = await srsService.getQueue({
+        limit, ...tabParams(), ...(includeScheduled ? { includeScheduled: true } : {}),
       });
       // If the server happens to return the same cards in the same order,
       // rotate the queue so consecutive practice sessions feel different.
@@ -96,10 +94,7 @@ export function useSrs(selectedTabId: Ref<string | null>) {
       // One stable API handles both due reviews and extra practice.
       // The backend decides at submission time whether the card is due,
       // avoiding stale state and a separate /practice route.
-      const { data } = await apiClient.post<SrsReviewResult>(
-        `/srs/${encodeURIComponent(currentCard.value.id)}/review`,
-        { rating },
-      );
+      const { data } = await srsService.review(currentCard.value.id, rating);
       lastResult.value = data;
       sessionRatings.value[rating] += 1;
       index.value += 1;

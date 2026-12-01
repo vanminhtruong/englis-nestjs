@@ -90,10 +90,10 @@ describe('Vocabulary tabs are private to the authenticated account', () => {
     ).rejects.toThrow(NotFoundException);
     await service.addVocabulary(userA.id, tabA.id, wordA.id);
     await expect(
-      service.removeVocabulary(userB.id, tabA.id, wordA.id),
+      service.replaceVocabularyTabs(userB.id, wordA.id, []),
     ).rejects.toThrow(NotFoundException);
     await expect(
-      service.removeVocabulary(userA.id, tabA.id, wordB.id),
+      service.replaceVocabularyTabs(userA.id, wordB.id, []),
     ).rejects.toThrow(NotFoundException);
     expect(
       (await service.findOne(userA.id, tabA.id)).vocabularies.map(

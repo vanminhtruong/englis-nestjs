@@ -10,10 +10,12 @@ import {
 import { Server, Socket } from 'socket.io';
 import { UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { getAllowedFrontendOrigins } from '../../config/cors-origins';
 
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: (origin, callback) =>
+      callback(null, !origin || getAllowedFrontendOrigins().has(origin)),
   },
 })
 export class VocabularyWebSocketGateway

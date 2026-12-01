@@ -321,7 +321,7 @@ watch(hasActiveFilters, (hasFilters) => {
 .filters-toggle__icon {
   width: 20px;
   height: 20px;
-  color: #6366f1;
+  color: var(--seasonal-ink, #6366f1);
 }
 
 .filters-toggle__label {

@@ -1,5 +1,5 @@
 <template>
-  <div class="grid" :class="layoutClasses" :data-vocabulary-dense="dense || undefined">
+  <div class="grid" :class="layoutClasses" :data-vocabulary-layout="layout" :data-vocabulary-dense="dense || undefined">
     <div v-for="(batch, index) in batches" :key="index" v-vocabulary-batch="batch" data-vocabulary-batch>
       <slot :items="batch" />
     </div>

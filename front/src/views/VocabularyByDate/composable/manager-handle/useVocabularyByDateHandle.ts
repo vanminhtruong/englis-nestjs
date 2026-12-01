@@ -49,6 +49,7 @@ export function useVocabularyByDateHandle(
           return {
             date: dateGroup.date,
             count: dateGroup.count,
+            progress: dateGroup.progress,
             topic: dateGroup.topic,
             icon: dateGroup.icon,
             color: dateGroup.color,
@@ -80,8 +81,10 @@ export function useVocabularyByDateHandle(
       en: "en-US",
       vi: "vi-VN",
       ko: "ko-KR",
+      "zh-CN": "zh-CN",
     };
     return date.toLocaleDateString(localeMap[locale.value] || "en-US", {
+      timeZone: "UTC",
       weekday: "long",
       year: "numeric",
       month: "long",
