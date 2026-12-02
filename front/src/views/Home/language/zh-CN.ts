@@ -4,6 +4,10 @@ export default {
     heroSubtitle: '通过智能练习模式、间隔重复和精美统计数据，一步步积累您的英语词汇量，让您每天都保持学习动力。',
     heroPrimaryCta: '开始练习',
     heroSecondaryCta: '了解更多',
+    christmasChase: '圣诞彩灯依次点亮',
+    christmasSteady: '切换回常亮',
+    christmasBlink: '切换到同步闪烁',
+    christmasLightMode: { steady: '彩灯常亮', chase: '彩灯依次点亮中', blink: '彩灯同步闪烁中' },
 
     featuresTitle: '为什么选择 VocabMaster',
     featuresSubtitle: '您有效学习和记忆英语词汇所需的一切，都在一个现代化的界面中。',

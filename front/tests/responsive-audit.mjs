@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditSeasonalModels, sceneProbeScript } from './seasonal-home-model-audit.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const browserPath = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
@@ -23,6 +24,12 @@ const posAudit = process.argv.includes('--pos-only')
 const noteAudit = process.argv.includes('--note-only')
 const layoutAudit = process.argv.includes('--layout-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
+const profileHoverAudit = process.argv.includes('--profile-hover-only')
+const seasonalModelAudit = process.argv.includes('--seasonal-model-only')
+const seasonalModelFallback = process.argv.includes('--seasonal-model-fallback')
+// Usage: --seasonal-loading-only --seasonal-loading-case=preview|automatic|off|image-error
+const seasonalLoadingAudit = process.argv.includes('--seasonal-loading-only')
+const seasonalLoadingCase = process.argv.find((a)=>a.startsWith('--seasonal-loading-case='))?.split('=')[1] || 'preview'
 const datePaginationAudit = process.argv.includes('--date-pagination-only')
 const dateLayoutAudit = process.argv.includes('--date-layout-only')
 const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progress-only')
@@ -38,7 +45,7 @@ const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
 const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : '5199')
 const api = 'http://127.0.0.1:3055'
-const output = resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
+const output = seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -46,7 +53,8 @@ const selectedRoutes = process.argv.find((arg) => arg.startsWith('--routes='))?.
 const defaultRoutes = ['/', '/about', '/login', '/forgot-password', '/register', '/vocabulary', '/vocabulary/by-date',
   '/favorites', '/history', '/profile', '/voice-settings', '/categories', '/categories/audit-category',
   '/tags', '/tags/audit-tag', '/practice', '/srs', '/learning-progress']
-const routes = selectedRoutes || (learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
+const seasonalLoadingRoutes = ['/vocabulary', '/vocabulary/by-date', '/favorites', '/history', '/categories', '/tags', '/profile', '/learning-progress']
+const routes = selectedRoutes || (seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
 const guestRoutes = new Set(['/login', '/forgot-password', '/register'])
 const tempDir = mkdtempSync(resolve(tmpdir(), 'vocab-responsive-'))
 const children = []
@@ -105,7 +113,14 @@ function mockPayload(url, method, postData, currentRoute) {
   if (learningStatusAudit && path === '/srs/history') return {data:words.map(w=>({...w,id:'review-'+w.id,vocabularyId:w.id,rating:'again',reviewedAt:'2026-11-30T09:00:00Z',nextReviewAt:'2026-12-08T00:00:00Z'})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
   if (path === '/vocabulary/practice/count') return {count: new URL(url).searchParams.get('practiceType') === 'image_guess' ? words.filter(w=>w.image).length : words.length};
   if (snakeBoardAudit && path === '/vocabulary/practice') return words;
-  if (path === '/auth/me') return user
+  if (seasonalLoadingAudit && path === '/seasonal/state') {
+    const startsAt = Date.parse('2026-12-20T17:00:00Z')
+    const endsAt = Date.parse('2026-12-27T17:00:00Z')
+    const serverNow = Date.parse('2026-12-25T08:00:00Z')
+    const event = { id: 'christmas', month: 12, day: 25, before: 4, after: 2, tone: 'christmas', start: Date.UTC(2026, 11, 21), end: Date.UTC(2026, 11, 27) }
+    return { serverNow, nextSyncAt: serverNow + 60000, active: { event, eventId: 'christmas', startsAt, endsAt, status: 'active', activatedAt: startsAt, endedAt: null } }
+  }
+  if (path === '/auth/me') return seasonalLoadingAudit ? { ...user, seasonalThemesEnabled: seasonalLoadingCase === 'automatic' } : user
   if (path === '/auth/recalculate-words') return {totalWords:12}
   if (path === '/auth/theme') return {success:true}
   if (path === '/auth/forgot-password/request') return {message:'If the email is registered, we will send a verification code.'}
@@ -295,8 +310,9 @@ try {
     {cwd:root,env:{...process.env,VITE_API_URL:api},windowsHide:true,stdio:'ignore'})
   children.push(vite)
   await waitFor(base)
-  const chrome = spawn(browserPath, ['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+  const chrome = spawn(browserPath, ['--headless=new',...(!seasonalModelAudit ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
     '--disable-background-networking','--disable-extensions','--remote-allow-origins=*',
+    ...(seasonalModelAudit && process.argv.includes('--seasonal-model-software') ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []),
     '--remote-debugging-port=9348','--user-data-dir='+resolve(tempDir,'browser'),'--window-size=1280,800',
     base+'/'], {windowsHide:true,stdio:'ignore'})
   children.push(chrome)
@@ -317,7 +333,17 @@ try {
     } else if (msg.method==='Runtime.consoleAPICalled' && ['warning','error'].includes(msg.params?.type)) {
       consoleWarnings.push({route:currentRoute,theme:activeTheme,type:msg.params.type,message:msg.params.args?.map(a=>a.value??a.description??'').join(' ').slice(0,500)})
     } else if (msg.method==='Fetch.requestPaused') {
-      const {requestId:id,request}=msg.params
+      const {requestId:id,request,resourceType}=msg.params
+      if (seasonalLoadingAudit && request.url.startsWith(base + '/')) {
+        if (resourceType === 'Image') await pause(650)
+        const method = resourceType === 'Image' && seasonalLoadingCase === 'image-error' ? 'Fetch.failRequest' : 'Fetch.continueRequest'
+        send(method,{requestId:id,...(method === 'Fetch.failRequest' ? {errorReason:'Failed'} : {})}).catch(()=>{})
+        return
+      }
+      if (seasonalLoadingAudit && request.method === 'GET') {
+        const path = new URL(request.url).pathname
+        await pause(path === '/auth/me' ? 650 : path === '/seasonal/state' ? 1100 : 6000)
+      }
       const headers=[{name:'Content-Type',value:'application/json; charset=utf-8'},
         {name:'Access-Control-Allow-Origin',value:base},{name:'Access-Control-Allow-Methods',value:'GET,POST,PUT,PATCH,DELETE,OPTIONS'},
         {name:'Access-Control-Allow-Headers',value:'Content-Type,Authorization'},{name:'Access-Control-Allow-Credentials',value:'true'}]
@@ -329,7 +355,34 @@ try {
   await send('Page.enable')
   await send('Runtime.enable')
   await send('Network.enable')
-  await send('Fetch.enable',{patterns:[{urlPattern:api+'/*',requestStage:'Request'}]})
+  if (seasonalModelAudit) await send('Page.addScriptToEvaluateOnNewDocument',{source:sceneProbeScript(seasonalModelFallback)})
+  await send('Fetch.enable',{patterns:[
+    {urlPattern:api+'/*',requestStage:'Request'},
+    ...(seasonalLoadingAudit ? [{urlPattern:base+'/src/assets/seasonal/spinners/*',resourceType:'Image',requestStage:'Request'}] : []),
+  ]})
+  if (seasonalLoadingAudit) {
+    await send('Network.setCacheDisabled',{cacheDisabled:true})
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+      localStorage.setItem('token','mobile-audit-only');
+      if (${JSON.stringify(seasonalLoadingCase)} === 'preview' || ${JSON.stringify(seasonalLoadingCase)} === 'image-error')
+        localStorage.setItem('vocabmaster.seasonal-preview','christmas');
+      else localStorage.removeItem('vocabmaster.seasonal-preview');
+      const counts = window.__seasonalLoadingProbe = { pending:0, seasonal:0, ordinary:0 };
+      const sample = () => {
+        for (const spinner of document.querySelectorAll('.app-spinner')) {
+          const style = getComputedStyle(spinner);
+          if (style.visibility === 'hidden') counts.pending++;
+          else if (style.display !== 'none') {
+            const artwork = spinner.querySelector('.app-spinner__artwork--ready');
+            if (artwork?.naturalWidth > 0) counts.seasonal++;
+            else counts.ordinary++;
+          }
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    `})
+  }
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`
     try {localStorage.removeItem('vocabmaster.backend-url')}catch(e){}
   `})
@@ -340,12 +393,12 @@ try {
     for (const width of widths) {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
       if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
-      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:height})
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:!profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
       for (const route of routes) {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+        const auditStorage = seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
           localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
@@ -353,7 +406,120 @@ try {
         } catch {}` }) : null;
         await send('Page.navigate',{url:base+route},30000)
         if (auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: auditStorage.identifier });
+        if (seasonalLoadingAudit) {
+          const expectsArtwork = seasonalLoadingCase === 'preview' || seasonalLoadingCase === 'automatic';
+          const counts = await evaluate(`(async () => {
+            const deadline = Date.now() + 17000;
+            while (Date.now() < deadline) {
+              const c = window.__seasonalLoadingProbe;
+              if (c && (c.seasonal > 0 || c.ordinary > 0)) {
+                await new Promise(resolve => setTimeout(resolve, 300));
+                return {...c, path:location.pathname};
+              }
+              await new Promise(resolve => setTimeout(resolve, 75));
+            }
+            return {...window.__seasonalLoadingProbe, path:location.pathname,
+              event:document.querySelector('.app-shell')?.dataset.seasonalEvent,
+              heading:document.querySelector('h1')?.textContent};
+          })()`, 19500);
+          const pass = counts?.path === route && counts.pending > 0 && (expectsArtwork
+            ? counts.seasonal > 0 && counts.ordinary === 0
+            : counts.ordinary > 0 && counts.seasonal === 0);
+          console.log('SEASONAL_LOADING ' + seasonalLoadingCase + ' ' + theme + ' ' + route + ' ' + JSON.stringify(counts));
+          if (!pass) throw new Error('Seasonal loading frame check failed for ' + route);
+          scenarioResults.push({theme,width,route,scenario:'seasonal-loading-'+seasonalLoadingCase,activated:pass,visiblePanel:pass});
+          continue;
+        }
         await pause(900)
+        if (seasonalModelAudit) {
+          const audit = await auditSeasonalModels({evaluate,send,pause,width,theme,fallback:seasonalModelFallback})
+          scenarioResults.push({theme,width,route,scenario:'seasonal-home-model',activated:audit.pass,visiblePanel:audit.pass,...audit})
+          continue
+        }
+        if (profileHoverAudit) {
+          const waitForSelector = (selector, attempts = 100) => evaluate(`(async () => {
+            for (let i = 0; i < ${attempts}; i++) {
+              if (document.querySelector(${JSON.stringify(selector)})) return true;
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            return false;
+          })()`);
+          const rowSelector = '[data-seasonal-profile-row]';
+          if (!await waitForSelector(rowSelector, 230)) {
+            await send('Page.reload', {ignoreCache:true});
+            if (!await waitForSelector(rowSelector, 230)) throw new Error('Profile fixture did not render: '+JSON.stringify(await evaluate('({path:location.pathname, headings:[...document.querySelectorAll("h1")].map(el=>el.textContent), hasAccount:!!localStorage.getItem("token")})'))+' '+JSON.stringify(errors));
+          }
+          await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+          // Sample the settled colors, not browser-specific intermediate transition values.
+          await evaluate(`document.head.appendChild(document.createElement('style')).textContent =
+            '* { transition-duration: 0s !important; scroll-behavior: auto !important; }'`);
+          const move = (x, y) => send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+          const hover = async (selector, child, colorToken, metric = false) => {
+            await move(0, 0);
+            await evaluate(`document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({block:'center',behavior:'instant'})`);
+            await pause(400);
+            const rect = await evaluate(`(() => {
+              const el = document.querySelector(${JSON.stringify(selector)});
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return {x:r.x+r.width/2,y:r.y+r.height/2};
+            })()`);
+            if (!rect) throw new Error('Missing hover target '+selector);
+            await move(Math.round(rect.x), Math.round(rect.y));
+            await pause(350);
+            return evaluate(`(() => {
+              const el = document.querySelector(${JSON.stringify(selector)});
+              const target = ${JSON.stringify(child)} ? el.querySelector(${JSON.stringify(child)}) : el;
+              const metric = ${metric};
+              const style = getComputedStyle(target);
+              const sample = target.appendChild(document.createElement('i'));
+              sample.style.color = 'var(${colorToken})';
+              const expected = getComputedStyle(sample).color;
+              sample.remove();
+              return {hover:el.matches(':hover'), value:metric ? style.borderTopColor : style.color, expected, shadow:metric ? style.boxShadow : undefined};
+            })()`);
+          };
+          const row = '[data-seasonal-profile-row]:first-child';
+          const icon = '[data-seasonal-profile-row-icon]';
+          const metric = '[data-seasonal-profile] [data-seasonal-metrics] > div';
+          const close = '[data-seasonal-dialog][data-seasonal-profile] header button[data-seasonal-profile-action], [data-seasonal-dialog-header] button[data-seasonal-profile-action]';
+          const editButton = 'button[data-seasonal-profile-action].group';
+          const originalRow = await hover(row,icon,'--profile-hover-ink');
+          const originalMetric = await hover(metric,null,'--profile-metric-accent',true);
+          const cases = [];
+          for (const event of ['christmas','teachersDay']) {
+            const active = await evaluate(`(async () => {
+              localStorage.setItem('vocabmaster.seasonal-preview',${JSON.stringify(event)});
+              window.dispatchEvent(new Event('vocabmaster:seasonal-preview-changed'));
+              window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview'}));
+              for(let i=0;i<60;i++) {
+                if(document.body.dataset.seasonalEvent===${JSON.stringify(event)}) return true;
+                await new Promise(resolve=>setTimeout(resolve,100));
+              }
+              return false;
+            })()`);
+            if (!active) throw new Error('Seasonal preview did not activate: '+event);
+            const rowColors = await hover(row,icon,'--profile-hover-ink');
+            const metricColors = await hover(metric,null,'--profile-metric-accent',true);
+            const secondMetric = await hover(metric+':nth-child(2)',null,'--profile-metric-accent',true);
+            const actionColors = await hover(editButton,null,'--profile-hover-ink');
+            await evaluate(`document.querySelector(${JSON.stringify(editButton)}).click()`);
+            if (!await waitForSelector(close)) throw new Error('Profile editor did not open');
+            const closeColors = await hover(close,null,'--profile-hover-ink');
+            await evaluate(`document.querySelector(${JSON.stringify(close)}).click()`);
+            await pause(450);
+            const themed = [rowColors,metricColors,secondMetric,actionColors,closeColors]
+              .every(item=>item.hover && item.value===item.expected);
+            const pass = themed && rowColors.value!==originalRow.value &&
+              metricColors.shadow!==originalMetric.shadow && secondMetric.shadow!==originalMetric.shadow &&
+              (event!=='christmas' || secondMetric.shadow!==metricColors.shadow);
+            cases.push({event,pass,rowColors,metricColors,secondMetric,actionColors,closeColors});
+          }
+          console.log('PROFILE_HOVER '+theme+' '+JSON.stringify({originalRow,originalMetric,cases}));
+          const pass = originalRow.hover && originalMetric.hover && cases.every(item=>item.pass);
+          scenarioResults.push({theme,width,route,scenario:'profile-seasonal-hover',activated:pass,visiblePanel:pass});
+          continue;
+        }
         if (seasonalAudit && route === '/profile') {
           for (let attempt=0;attempt<2;attempt++) {
             const ready=await evaluate(`(async()=>{for(let i=0;i<300;i++){if(document.querySelector('[data-seasonal-preview-action]'))return true;await new Promise(r=>setTimeout(r,100))}return false})()`,35000);
@@ -602,7 +768,10 @@ try {
             const numberButtons = buttons.filter(b => /^[0-9]+$/.test(b.textContent.trim()));
             const originalControls = buttons.length === 6 && numberButtons.map(b => b.textContent.trim()).join(',') === '1,2';
             const outerBorderless = parseFloat(getComputedStyle(wrapper()).borderTopWidth) === 0 && getComputedStyle(wrapper()).boxShadow === 'none';
-            const originalNavStyle = parseFloat(getComputedStyle(nav).borderTopWidth) > 0;
+            const navStyle = getComputedStyle(nav);
+            const framelessNav = parseFloat(navStyle.borderTopWidth) === 0 && navStyle.backgroundColor === 'rgba(0, 0, 0, 0)';
+            const activeButton = nav.querySelector('button[aria-current="page"]');
+            const floatingMarker = Boolean(activeButton && getComputedStyle(activeButton, '::before').transform !== 'none');
             const hiddenStatus = wrapper().querySelector('[role="status"]').classList.contains('sr-only');
             const next = nav.querySelector('button[aria-label="Next page"]');
             const last = nav.querySelector('button[aria-label="Last page"]');
@@ -620,7 +789,7 @@ try {
             numberButtons[1]?.click();
             const numberPage = await wait(() => count() === 4);
             const fits = nav.getBoundingClientRect().right <= innerWidth && nav.getBoundingClientRect().left >= 0;
-            return { originalControls, outerBorderless, originalNavStyle, hiddenStatus, firstState, nextPage, previousPage, lastPage, firstPage, numberPage, themed, fits };
+            return { originalControls, outerBorderless, framelessNav, floatingMarker, hiddenStatus, firstState, nextPage, previousPage, lastPage, firstPage, numberPage, themed, fits };
           })()`);
           console.log('DATE_PAGINATION ' + theme + ' ' + width + ' ' + JSON.stringify(check));
           if (!check || !Object.values(check).every(Boolean)) throw new Error('Date pagination check failed');

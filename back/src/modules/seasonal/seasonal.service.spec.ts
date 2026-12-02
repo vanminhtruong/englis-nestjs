@@ -36,6 +36,24 @@ describe('Authoritative seasonal events', () => {
     expect(await repo.find()).toEqual([{ eventId:'christmas', startsAt:start, endsAt:end, status:'ended', activatedAt:start, endedAt:end }]);
   });
 
+  it('closes a stale Christmas occurrence just as New Year begins in Vietnam', async () => {
+    const repo = db.getRepository(SeasonalEventState);
+    const startsAt = Date.parse('2026-12-20T17:00:00Z');
+    const cutoff = Date.parse('2026-12-30T17:00:00Z');
+    await repo.insert({
+      eventId: 'christmas', startsAt, endsAt: cutoff + 86400000,
+      status: 'active', activatedAt: startsAt, endedAt: null,
+    });
+    jest.spyOn(Date, 'now').mockReturnValue(cutoff);
+    const state = await new SeasonalService(repo).getState();
+    expect(state.active?.eventId).toBe('newYear');
+    expect(state.active?.startsAt).toBe(cutoff);
+    expect(await repo.countBy({ status: 'active' })).toBe(1);
+    expect(await repo.findOneBy({ eventId: 'christmas', startsAt })).toMatchObject({
+      endsAt: cutoff, status: 'ended', endedAt: cutoff,
+    });
+  });
+
   it('keeps separate yearly occurrences and handles a lunar festival', async () => {
     const repo = db.getRepository(SeasonalEventState);
     const clock = jest.spyOn(Date, 'now');

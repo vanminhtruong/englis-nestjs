@@ -3,19 +3,17 @@
     v-if="pageCount > 1"
     class="w-full flex items-center justify-center mt-8"
   >
-    <nav
-      class="inline-flex items-center gap-1 p-1 min-[390px]:gap-1.5 min-[390px]:p-1.5 rounded-2xl bg-white/40 dark:bg-black/40 border border-black/5 dark:border-white/10 backdrop-blur-md shadow-lg"
-    >
+    <nav class="vocab-pager" aria-label="Pagination">
       <!-- First Page -->
       <button
-        class="group relative flex items-center justify-center w-8 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-xl transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/10 active:scale-95"
+        class="vocab-pager__button" type="button"
         @click="goToPage(1)"
         :disabled="page === 1"
         aria-label="First page"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5 text-gray-700 dark:text-gray-300 group-hover:text-primary-500 transition-colors"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -30,14 +28,14 @@
 
       <!-- Previous Page -->
       <button
-        class="group relative flex items-center justify-center w-8 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-xl transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/10 active:scale-95"
+        class="vocab-pager__button" type="button"
         @click="goToPage(page - 1)"
         :disabled="page === 1"
         aria-label="Previous page"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5 text-gray-700 dark:text-gray-300 group-hover:text-primary-500 transition-colors"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -50,44 +48,29 @@
       </button>
 
       <!-- Pages -->
-      <div class="flex items-center gap-1 min-[390px]:gap-1.5">
+      <div class="vocab-pager__pages">
         <button
           v-for="p in visiblePages"
           :key="'page-' + p"
           @click="goToPage(p)"
-          class="relative flex items-center justify-center w-8 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-xl text-sm font-bold transition-all duration-300 overflow-hidden group active:scale-95"
-          :class="
-            p === page
-              ? 'text-white shadow-[0_0_15px_rgba(102,126,234,0.5)]'
-              : 'text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 hover:text-primary-500'
-          "
+          class="vocab-pager__button"
+          type="button"
+          :aria-current="p === page ? 'page' : undefined"
         >
-          <!-- Background for active state -->
-          <div
-            v-if="p === page"
-            class="absolute inset-0 bg-gradient-to-tr from-primary-500 to-secondary-500 opacity-100"
-          ></div>
-
-          <!-- Hover effect background for non-active -->
-          <div
-            v-else
-            class="absolute inset-0 bg-primary-500/0 group-hover:bg-primary-500/10 transition-colors"
-          ></div>
-
-          <span class="relative z-10">{{ p }}</span>
+          {{ p }}
         </button>
       </div>
 
       <!-- Next Page -->
       <button
-        class="group relative flex items-center justify-center w-8 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-xl transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/10 active:scale-95"
+        class="vocab-pager__button" type="button"
         @click="goToPage(page + 1)"
         :disabled="page === pageCount"
         aria-label="Next page"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5 text-gray-700 dark:text-gray-300 group-hover:text-primary-500 transition-colors"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -101,14 +84,14 @@
 
       <!-- Last Page -->
       <button
-        class="group relative flex items-center justify-center w-8 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-xl transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/10 active:scale-95"
+        class="vocab-pager__button" type="button"
         @click="goToPage(pageCount)"
         :disabled="page === pageCount"
         aria-label="Last page"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="w-5 h-5 text-gray-700 dark:text-gray-300 group-hover:text-primary-500 transition-colors"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -180,3 +163,149 @@ const visiblePages = computed(() => {
   return range;
 });
 </script>
+
+<style scoped>
+/* A floating page marker; no enclosing panel, surface, or border. */
+.vocab-pager {
+  --pager-accent: var(--seasonal-accent, theme('colors.primary.700'));
+  --pager-glint: var(--seasonal-highlight, theme('colors.secondary.500'));
+  --pager-ink: theme('colors.slate.700');
+  --pager-quiet: theme('colors.slate.500');
+  --pager-stone: theme('colors.primary.900');
+  --pager-stone-ink: theme('colors.white');
+  --pager-gap: 0.1875rem;
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  gap: var(--pager-gap);
+  padding-block: 0.25rem 0.625rem;
+  padding-inline: 0.125rem;
+  color: var(--pager-ink);
+}
+
+.dark .vocab-pager {
+  --pager-ink: theme('colors.slate.200');
+  --pager-quiet: theme('colors.slate.400');
+}
+
+.vocab-pager__pages {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--pager-gap);
+  margin-inline: 0.375rem;
+}
+
+.vocab-pager__pages::after {
+  position: absolute;
+  inset: auto 0 -0.25rem;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pager-accent) 52%, transparent), transparent);
+  pointer-events: none;
+  content: '';
+}
+
+.vocab-pager__button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  inline-size: 2.125rem;
+  min-inline-size: 0;
+  block-size: 2.5rem;
+  padding-inline: 0.125rem;
+  border-radius: 0.375rem;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.vocab-pager > .vocab-pager__button {
+  inline-size: 1.875rem;
+  color: var(--pager-quiet);
+}
+
+.vocab-pager__button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.vocab-pager__button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.vocab-pager__button:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--pager-accent);
+  outline-offset: 1px;
+}
+
+.dark .vocab-pager__button:focus-visible {
+  outline-color: var(--pager-glint);
+}
+
+@media (hover: hover) {
+  .vocab-pager__button:not(:disabled):not([aria-current]):hover {
+    color: var(--pager-ink);
+    background-color: color-mix(in srgb, var(--pager-accent) 12%, transparent);
+  }
+}
+
+.vocab-pager__button[aria-current='page'] {
+  color: var(--pager-stone-ink);
+  font-weight: 800;
+}
+
+.vocab-pager__button[aria-current='page']::before {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: -1;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border: 1px solid color-mix(in srgb, var(--pager-glint) 72%, var(--pager-stone));
+  border-radius: 0.3rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--pager-glint) 34%, var(--pager-stone)), var(--pager-stone) 64%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pager-stone-ink) 9%, transparent),
+              0 0 12px color-mix(in srgb, var(--pager-accent) 38%, transparent);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+  content: '';
+}
+
+.vocab-pager__button[aria-current='page']::after {
+  position: absolute;
+  inset: auto auto -0.3125rem 50%;
+  z-index: 1;
+  inline-size: 0.375rem;
+  block-size: 0.125rem;
+  border-radius: 9999px;
+  background: var(--pager-glint);
+  transform: translateX(-50%);
+  pointer-events: none;
+  content: '';
+}
+
+@media (min-width: 390px) {
+  .vocab-pager { --pager-gap: 0.375rem; }
+  .vocab-pager__pages { margin-inline: 0.5rem; }
+  .vocab-pager__button { inline-size: 2.75rem; block-size: 2.75rem; }
+  .vocab-pager > .vocab-pager__button { inline-size: 2.25rem; }
+  .vocab-pager__button[aria-current='page']::before { inline-size: 1.8rem; block-size: 1.8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vocab-pager__button { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .vocab-pager__button[aria-current='page'] { outline: 1px solid Highlight; }
+}
+</style>

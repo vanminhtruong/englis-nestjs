@@ -4,6 +4,10 @@ export default {
   heroSubtitle: 'Xây dựng vốn từ vựng tiếng Anh từng bước với các chế độ luyện tập thông minh, lặp lại ngắt quãng và thống kê đẹp mắt giúp bạn giữ động lực mỗi ngày.',
   heroPrimaryCta: 'Bắt đầu luyện tập',
   heroSecondaryCta: 'Tìm hiểu thêm',
+  christmasChase: 'Đèn chạy nối tiếp',
+  christmasSteady: 'Chuyển về đèn sáng đều',
+  christmasBlink: 'Chuyển sang nhấp nháy đồng loạt',
+  christmasLightMode: { steady: 'Đèn đang sáng đều', chase: 'Đèn đang chạy nối tiếp', blink: 'Đèn đang nhấp nháy đồng loạt' },
 
   featuresTitle: 'Vì sao chọn VocabMaster',
   featuresSubtitle: 'Mọi thứ bạn cần để học và ghi nhớ từ vựng tiếng Anh hiệu quả, tất cả trong một giao diện hiện đại.',

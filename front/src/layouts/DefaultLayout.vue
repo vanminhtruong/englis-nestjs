@@ -53,7 +53,12 @@ import {
   seasonalUiArtwork,
   seasonalUiArtworkKey,
 } from "../utils/seasonalDecor";
-import { seasonalCalendarKey, useSeasonalCalendar } from "../composables/useSeasonalCalendar";
+import {
+  seasonalActiveEventKey,
+  seasonalCalendarKey,
+  seasonalLoadingPendingKey,
+  useSeasonalCalendar,
+} from "../composables/useSeasonalCalendar";
 import { useAuthStore } from "../stores/auth.store";
 import "../styles/seasonal-theme.css";
 import "../styles/seasonal-details.css";
@@ -73,6 +78,14 @@ const activeEvent = computed(() => {
     ?? (authStore.isAuthenticated && authStore.user?.seasonalThemesEnabled ? calendar.realEvent.value : undefined);
 });
 
+provide(seasonalActiveEventKey, activeEvent);
+provide(seasonalLoadingPendingKey, computed(() => {
+  if (calendar.previewEvent.value || !authStore.isAuthenticated) return false;
+  const enabled = authStore.user?.seasonalThemesEnabled;
+  return typeof enabled === "boolean"
+    ? enabled && calendar.initialSyncPending.value
+    : authStore.profileHydrationPending;
+}));
 provide(
   seasonalUiArtworkKey,
   computed(() => activeEvent.value ? seasonalUiArtwork(activeEvent.value.id) : undefined)

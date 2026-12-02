@@ -170,11 +170,13 @@ onMounted(async () => {
   if (authStore.isAuthenticated) {
     try {
       // Load user profile if not already loaded
-      if (!authStore.user) {
-        console.log("Loading user profile...");
-        const response = await apiService.auth.getProfile();
-        console.log("Profile loaded:", response.data);
-        authStore.updateUser(response.data);
+      try {
+        if (!authStore.user) {
+          const response = await apiService.auth.getProfile(8000);
+          authStore.updateUser(response.data);
+        }
+      } finally {
+        authStore.finishProfileHydration();
       }
 
       // Fix totalWords if it's 0 by recalculating

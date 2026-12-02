@@ -18,19 +18,26 @@ export interface User {
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const token = ref<string | null>(localStorage.getItem('token'))
+  const profileHydrationPending = ref(!!token.value)
 
   const isAuthenticated = computed(() => !!token.value)
 
   function setAuth(userData: User, authToken: string) {
     user.value = userData
     token.value = authToken
+    finishProfileHydration()
     localStorage.setItem('token', authToken)
   }
 
   function clearAuth() {
     user.value = null
     token.value = null
+    finishProfileHydration()
     localStorage.removeItem('token')
+  }
+
+  function finishProfileHydration() {
+    profileHydrationPending.value = false
   }
 
   function updateUser(userData: Partial<User>) {
@@ -46,6 +53,8 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     token,
     isAuthenticated,
+    profileHydrationPending,
+    finishProfileHydration,
     setAuth,
     clearAuth,
     updateUser,

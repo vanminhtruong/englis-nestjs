@@ -58,8 +58,8 @@
           v-for="(part, index) in wordmarkParts"
           :key="index"
           class="seasonal-brand-name inline-block text-lg font-bold min-[420px]:text-2xl bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent"
-          :class="{ 'char-animate': !brandArtwork }"
-          :style="brandArtwork ? undefined : { animationDelay: `${index * 0.1}s` }"
+          :class="{ 'char-animate': animateWordmark }"
+          :style="animateWordmark ? { animationDelay: `${index * 0.1}s` } : undefined"
         >{{ part === " " ? "\u00a0" : part }}</span>
       </div>
     </RouterLink>
@@ -89,7 +89,8 @@ const brandArtwork = computed(() => artwork?.value?.brand);
 const loadedSource = ref<string>();
 const artworkReady = computed(() => !!brandArtwork.value && brandArtwork.value === loadedSource.value);
 const brandName = computed(() => t("common.appName"));
-const wordmarkParts = computed(() => brandArtwork.value ? [brandName.value] : brandName.value.split(""));
+const animateWordmark = computed(() => !props.footer || !brandArtwork.value);
+const wordmarkParts = computed(() => animateWordmark.value ? brandName.value.split("") : [brandName.value]);
 
 function markArtworkReady(event: Event) {
   loadedSource.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? undefined;
@@ -159,6 +160,12 @@ function markArtworkReady(event: Event) {
   transform-origin: center;
   display: inline-block;
   white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .char-animate {
+    animation: none;
+  }
 }
 
 @keyframes scale-char {

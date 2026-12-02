@@ -7,8 +7,10 @@
       class="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-primary-500/10 to-transparent pointer-events-none"
     ></div>
 
-    <div class="relative group">
+    <div class="relative group" :class="{ 'm-2': activeSeasonalEvent }">
+      <ProfileAvatarFrame v-if="activeSeasonalEvent" :event-id="activeSeasonalEvent.id" />
       <div
+        v-else
         class="absolute -inset-1 bg-gradient-to-r from-primary-500 to-purple-600 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-500"
       ></div>
       <div
@@ -138,11 +140,13 @@
 
 <script setup lang="ts">
 import { resolveAssetUrl } from "@/utils/assetUrl";
-import { toRefs, ref, computed, defineAsyncComponent } from "vue";
+import { toRefs, ref, computed, defineAsyncComponent, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import type { PropType } from "vue";
 import type { UserProfile } from "../interface/profile.interface";
 import { getIconComponent } from "../../../utils/iconRenderer";
+import { seasonalActiveEventKey } from "../../../composables/useSeasonalCalendar";
+import ProfileAvatarFrame from "./ProfileAvatarFrame.vue";
 
 const AvatarZoomModal = defineAsyncComponent(
   () => import("../../../components/common/AvatarZoomModal.vue") as any
@@ -161,6 +165,7 @@ const props = defineProps({
 
 const { profile, avatar } = toRefs(props);
 const { t } = useI18n();
+const activeSeasonalEvent = inject(seasonalActiveEventKey, undefined);
 
 const isAvatarZoomVisible = ref(false);
 

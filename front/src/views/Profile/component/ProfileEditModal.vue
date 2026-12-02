@@ -8,7 +8,7 @@
         <Transition name="modal-scale" appear>
           <div
             v-if="show"
-            data-seasonal-dialog class="bg-white/90 dark:bg-zinc-900/95 rounded-3xl shadow-2xl max-w-xl w-full max-h-[92dvh] flex flex-col backdrop-blur-xl border border-white/20 dark:border-white/10 overflow-hidden transform"
+            data-seasonal-dialog data-seasonal-profile class="bg-white/90 dark:bg-zinc-900/95 rounded-3xl shadow-2xl max-w-xl w-full max-h-[92dvh] flex flex-col backdrop-blur-xl border border-white/20 dark:border-white/10 overflow-hidden transform"
           >
             <!-- Header -->
             <div
@@ -22,6 +22,7 @@
               <button
                 type="button"
                 @click="close" :disabled="saving || passwordSaving"
+                data-seasonal-profile-action
                 class="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-full transition-all text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 active:scale-95 duration-200"
               >
                 <svg
@@ -62,6 +63,7 @@
             >
               <button
                 type="button"
+                data-seasonal-profile-action
                 class="flex-1 py-3.5 px-4 rounded-xl text-sm font-bold border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 bg-white dark:bg-transparent hover:bg-gray-50 dark:hover:bg-white/5 hover:border-gray-300 dark:hover:border-white/20 transition-all duration-200 active:scale-98"
                 @click="close" :disabled="saving || passwordSaving"
               >

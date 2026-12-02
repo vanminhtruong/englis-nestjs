@@ -1,7 +1,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { InjectionKey } from 'vue'
+import type { ComputedRef, InjectionKey } from 'vue'
 import apiService from '../services/api.service'
 import {
+  christmasCutoffAt,
   getSeasonalSchedule,
   millisecondsUntilVietnamMidnight,
   vietnamCalendarDay,
@@ -10,6 +11,12 @@ import {
 
 export const seasonalCalendarKey: InjectionKey<ReturnType<typeof useSeasonalCalendar>> =
   Symbol('seasonal calendar')
+
+export const seasonalActiveEventKey: InjectionKey<ComputedRef<SeasonalEvent | undefined>> =
+  Symbol('active seasonal event')
+
+export const seasonalLoadingPendingKey: InjectionKey<ComputedRef<boolean>> =
+  Symbol('initial seasonal loading decision')
 
 export function useSeasonalCalendar() {
   const today = ref(vietnamCalendarDay(Date.now()))
@@ -36,6 +43,7 @@ export function useSeasonalCalendar() {
   const previewEvent = computed(() => schedule.value.previewOptions.find((event) => event.id === previewId.value))
   let timer: ReturnType<typeof setTimeout> | undefined
   const realEvent = ref<SeasonalEvent>()
+  const initialSyncPending = ref(true)
   let serverTimer: ReturnType<typeof setTimeout> | undefined
   let expiryTimer: ReturnType<typeof setTimeout> | undefined
   let syncing = false
@@ -54,9 +62,13 @@ export function useSeasonalCalendar() {
       if (!Number.isFinite(data?.serverNow) || !Number.isFinite(data?.nextSyncAt)) throw new Error("Invalid seasonal state")
       clearTimeout(expiryTimer)
       const active = data.active
-      if (active?.status === "active" && active.event?.id === active.eventId && validPreviewId(active.eventId) && active.startsAt <= data.serverNow && active.endsAt > data.serverNow) {
+      // Keep the client safe during a staggered rollout or against an old persisted end time.
+      const endsAt = active?.eventId === 'christmas'
+        ? Math.min(active.endsAt, christmasCutoffAt(active.startsAt))
+        : active?.endsAt ?? 0
+      if (active?.status === "active" && active.event?.id === active.eventId && validPreviewId(active.eventId) && active.startsAt <= data.serverNow && endsAt > data.serverNow) {
         realEvent.value = active.event
-        expiryTimer = setTimeout(() => { realEvent.value = undefined; void syncRealEvent() }, Math.max(1, active.endsAt - data.serverNow))
+        expiryTimer = setTimeout(() => { realEvent.value = undefined; void syncRealEvent() }, Math.max(1, endsAt - data.serverNow))
       } else {
         realEvent.value = undefined
       }
@@ -66,7 +78,10 @@ export function useSeasonalCalendar() {
       // An already confirmed event expires at its server-provided boundary.
     } finally {
       syncing = false
-      if (!disposed) serverTimer = setTimeout(syncRealEvent, delay)
+      if (!disposed) {
+        initialSyncPending.value = false
+        serverTimer = setTimeout(syncRealEvent, delay)
+      }
     }
   }
 
@@ -119,5 +134,5 @@ export function useSeasonalCalendar() {
     }
   }
 
-  return { schedule, realEvent, previewEvent, startPreview, stopPreview }
+  return { schedule, realEvent, previewEvent, initialSyncPending, startPreview, stopPreview }
 }

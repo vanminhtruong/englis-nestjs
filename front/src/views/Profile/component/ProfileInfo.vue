@@ -1,5 +1,6 @@
 <template>
   <div
+    data-seasonal-profile-info
     class="relative overflow-hidden bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-3xl p-5 sm:p-8 flex flex-col shadow-2xl shadow-gray-200/50 dark:shadow-none flex-1 transition-all duration-300 hover:shadow-gray-200/80 dark:hover:shadow-none"
   >
     <!-- Background Decor -->
@@ -33,6 +34,7 @@
         {{ t("profile.sections.accountInfo") }}
       </h3>
       <button
+        data-seasonal-profile-action
         @click="emit('edit')"
         class="group flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:border-purple-500 dark:hover:border-purple-500 hover:text-purple-600 dark:hover:text-purple-400 transition-all shadow-sm active:scale-95"
       >
@@ -59,6 +61,7 @@
     <div class="space-y-6 relative z-10 flex-1">
       <!-- Full Name -->
       <div
+        data-seasonal-profile-row
         class="group p-4 rounded-2xl bg-gray-50/50 dark:bg-white/5 border border-transparent hover:border-gray-200 dark:hover:border-white/10 transition-colors"
       >
         <label
@@ -68,6 +71,7 @@
         </label>
         <div class="flex items-center gap-4">
           <div
+            data-seasonal-profile-row-icon
             class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
           >
             <component :is="FullNameIcon" class="w-5 h-5" />
@@ -80,6 +84,7 @@
 
       <!-- Email (read-only styling) -->
       <div
+        data-seasonal-profile-row
         class="group p-4 rounded-2xl bg-gray-50/40 dark:bg-white/5 border border-transparent hover:border-gray-200/70 dark:hover:border-white/10 transition-colors opacity-75"
       >
         <label
@@ -89,6 +94,7 @@
         </label>
         <div class="flex items-center gap-4">
           <div
+            data-seasonal-profile-row-icon
             class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500/80 dark:group-hover:text-purple-400/80 transition-colors shadow-sm"
           >
             <component :is="EmailIcon" class="w-5 h-5" />
@@ -122,6 +128,7 @@
 
       <!-- Theme -->
       <div
+        data-seasonal-profile-row
         class="group p-4 rounded-2xl bg-gray-50/50 dark:bg-white/5 border border-transparent hover:border-gray-200 dark:hover:border-white/10 transition-colors"
       >
         <label
@@ -131,6 +138,7 @@
         </label>
         <div class="flex items-center gap-4">
           <div
+            data-seasonal-profile-row-icon
             class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
           >
             <component :is="ThemeIcon" class="w-5 h-5" />

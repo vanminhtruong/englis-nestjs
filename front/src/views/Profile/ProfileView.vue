@@ -1,5 +1,6 @@
 <template>
   <div
+    data-seasonal-profile
     class="min-h-screen bg-gray-50/50 dark:bg-black/80 px-3 py-4 sm:p-4 md:p-8 relative overflow-hidden transition-colors duration-300"
   >
     <!-- Background Splashes -->

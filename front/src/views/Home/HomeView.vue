@@ -105,7 +105,12 @@
                   <div
                     class="aspect-square bg-gradient-to-br from-primary-100 to-secondary-100 dark:from-primary-900/20 dark:to-secondary-900/20 rounded-2xl flex items-center justify-center"
                   >
-                    <Rotating3DCube :size="120" />
+                    <SeasonalHeroModel
+                      v-if="activeSeasonalEvent"
+                      :event-id="activeSeasonalEvent.id"
+                      :label="t(`seasonalThemes.events.${activeSeasonalEvent.id}.title`)"
+                    />
+                    <Rotating3DCube v-else :size="120" />
                   </div>
                   <h3
                     class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-4 sm:mt-6 mb-2"
@@ -380,7 +385,10 @@
 import { RouterLink } from "vue-router";
 import ScrollReveal from "../../components/common/ScrollReveal.vue";
 import { useI18n } from "vue-i18n";
+import { seasonalActiveEventKey } from "../../composables/useSeasonalCalendar";
+import { loadSeasonalScene } from "./component/seasonal-model/loadSeasonalScene";
 import {
+  inject,
   ref,
   onMounted,
   onBeforeUnmount,
@@ -393,6 +401,15 @@ const Rotating3DCube = defineAsyncComponent(
   () => import("./component/Rotating3DCube.vue")
 );
 
+const SeasonalHeroModel = defineAsyncComponent(
+  () => import("./component/SeasonalHeroModel.vue")
+);
+
+const activeSeasonalEvent = inject(seasonalActiveEventKey, undefined);
+watch(() => activeSeasonalEvent?.value?.id, (id) => {
+  // Prepare the full tree while the separate Vue renderer chunk is loading.
+  if (id === 'christmas') void loadSeasonalScene(id).catch(() => {});
+}, { immediate: true });
 const { t, locale } = useI18n();
 
 const displayedPrefix = ref("");

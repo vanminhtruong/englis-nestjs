@@ -1,10 +1,10 @@
 <template>
   <div
     class="app-spinner"
-    :class="{ 'app-spinner--with-artwork': artworkReady }"
+    :class="{ 'app-spinner--with-artwork': artworkReady, 'app-spinner--pending': spinnerPending }"
     aria-hidden="true"
   >
-    <slot v-if="!artworkReady" />
+    <slot v-if="!artworkReady && !spinnerPending" />
     <img
       v-if="artwork"
       :key="artwork"
@@ -15,6 +15,7 @@
       width="192"
       height="192"
       decoding="async"
+      fetchpriority="high"
       @load="onImageLoad"
       @error="onImageError"
     />
@@ -22,13 +23,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { seasonalLoadingPendingKey } from '../../composables/useSeasonalCalendar'
 import { seasonalUiArtworkKey } from '../../utils/seasonalDecor'
 
 const themeArtwork = inject(seasonalUiArtworkKey)
 const artwork = computed(() => themeArtwork?.value?.spinner)
+const themePending = inject(seasonalLoadingPendingKey)
 const loadedArtwork = ref<string>()
+const failedArtwork = ref<string>()
 const artworkReady = computed(() => !!artwork.value && loadedArtwork.value === artwork.value)
+const spinnerPending = computed(() => !!themePending?.value
+  || (!!artwork.value && !artworkReady.value && failedArtwork.value !== artwork.value))
+
+watch(artwork, () => {
+  loadedArtwork.value = undefined
+  failedArtwork.value = undefined
+}, { flush: 'sync' })
 
 function onImageLoad(event: Event) {
   const src = (event.currentTarget as HTMLImageElement).getAttribute('src')
@@ -37,13 +48,18 @@ function onImageLoad(event: Event) {
 
 function onImageError(event: Event) {
   const src = (event.currentTarget as HTMLImageElement).getAttribute('src')
-  if (src === artwork.value) loadedArtwork.value = undefined
+  if (src === artwork.value) failedArtwork.value = src
 }
 </script>
 
 <style scoped>
 .app-spinner {
   position: relative;
+}
+
+.app-spinner--pending {
+  visibility: hidden;
+  animation: none;
 }
 
 .app-spinner--with-artwork {

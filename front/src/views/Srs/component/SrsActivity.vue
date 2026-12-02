@@ -288,7 +288,6 @@
               >
                 {{ item.word }}
               </p>
-              <VocabularySynonymReview :source="item" />
               <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <time
                   class="block text-[11px] tabular-nums text-gray-500 dark:text-gray-400"

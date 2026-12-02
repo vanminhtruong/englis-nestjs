@@ -47,6 +47,7 @@
         >
           <span
             aria-hidden="true"
+            data-seasonal-profile-switch-track
             class="relative h-[32px] w-[56px] rounded-full ring-1 ring-inset motion-safe:transition-colors"
             :class="enabled ? 'bg-gradient-to-r from-primary-700 to-primary-600 ring-primary-600 dark:from-primary-600 dark:to-secondary-600 dark:ring-primary-400/30' : 'bg-gray-300 ring-gray-400/50 dark:bg-gray-700 dark:ring-white/15'"
           >
@@ -92,6 +93,7 @@
         <button
           type="button"
           data-seasonal-preview-action
+          :data-seasonal-profile-action="previewingSample ? '' : undefined"
           class="flex min-h-12 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 motion-safe:transition-colors"
           :class="previewingSample
             ? 'border border-gray-200 bg-white text-gray-800 hover:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'

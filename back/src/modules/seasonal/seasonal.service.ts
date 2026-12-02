@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/commo
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThanOrEqual } from 'typeorm';
 import { SeasonalEventState } from '../../entities/seasonal-event-state.entity';
-import { getSeasonalSchedule, vietnamCalendarDay, millisecondsUntilVietnamMidnight } from './seasonal-calendar';
+import { christmasCutoffAt, getSeasonalSchedule, vietnamCalendarDay, millisecondsUntilVietnamMidnight } from './seasonal-calendar';
 
 const DAY = 86_400_000;
 const OFFSET = 7 * 60 * 60 * 1000;
@@ -50,6 +50,14 @@ export class SeasonalService implements OnModuleInit, OnModuleDestroy {
     const { activeEvents } = getSeasonalSchedule(day);
     const operation = this.states.manager.transaction(async manager => {
       const repo = manager.getRepository(SeasonalEventState);
+      // Repair any still-active legacy Christmas occurrence before closing expired rows.
+      const christmasRows = await repo.findBy({ eventId: 'christmas', status: 'active' });
+      for (const row of christmasRows) {
+        const cutoff = christmasCutoffAt(row.startsAt);
+        if (row.endsAt > cutoff) {
+          await repo.update({ eventId: row.eventId, startsAt: row.startsAt }, { endsAt: cutoff });
+        }
+      }
       // Recover a missed end after a restart; record the scheduled end, not the restart time.
       await repo.createQueryBuilder().update()
         .set({ status: 'ended', endedAt: () => '"endsAt"' })

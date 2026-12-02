@@ -3,8 +3,10 @@ import { lunarToSolar } from '@tindoaneiu/vietnamese-lunar-calendar'
 const dayMs = 86_400_000
 const vietnamOffsetMs = 7 * 60 * 60 * 1000
 
+const newYear = { id: 'newYear', month: 1, day: 1, before: 1, after: 1, tone: 'sparkle', symbol: '✦' } as const
+
 const events = [
-  { id: 'newYear', month: 1, day: 1, before: 1, after: 1, tone: 'sparkle', symbol: '✦' },
+  newYear,
   { id: 'tet', month: 1, day: 1, lunar: true, before: 3, after: 3, tone: 'lantern', symbol: '🏮' },
   { id: 'womensDay', month: 3, day: 8, before: 1, after: 1, tone: 'bloom', symbol: '✿' },
   { id: 'hungKings', month: 3, day: 10, lunar: true, before: 1, after: 1, tone: 'heritage', symbol: '◈' },
@@ -32,6 +34,16 @@ export function millisecondsUntilVietnamMidnight(timestamp: number): number {
   return vietnamCalendarDay(timestamp) + dayMs - (timestamp + vietnamOffsetMs)
 }
 
+function newYearStartsOn(year: number): number {
+  return Date.UTC(year, newYear.month - 1, newYear.day) - newYear.before * dayMs
+}
+
+/** Exclusive Vietnam-time cutoff for the Christmas occurrence containing this December start. */
+export function christmasCutoffAt(startsAt: number): number {
+  const year = new Date(vietnamCalendarDay(startsAt)).getUTCFullYear()
+  return newYearStartsOn(year + 1) - vietnamOffsetMs
+}
+
 function eventsInYear(year: number): SeasonalEvent[] {
   return events.flatMap((event) => {
     let date = Date.UTC(year, event.month - 1, event.day)
@@ -45,7 +57,13 @@ function eventsInYear(year: number): SeasonalEvent[] {
 
     const before = 'before' in event ? event.before : 0
     const after = 'after' in event ? event.after : 0
-    return [{ ...event, start: date - before * dayMs, end: date + after * dayMs }]
+    const start = date - before * dayMs
+    const nominalEnd = date + after * dayMs
+    // Calendar end days are inclusive; New Year itself begins at the next boundary.
+    const end = event.id === 'christmas'
+      ? Math.min(nominalEnd, newYearStartsOn(year + 1) - dayMs)
+      : nominalEnd
+    return end >= start ? [{ ...event, start, end }] : []
   })
 }
 

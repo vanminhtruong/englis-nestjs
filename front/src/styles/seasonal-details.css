@@ -708,6 +708,78 @@
 [data-seasonal-event='christmas'] .seasonal-motif:nth-child(4n) { background-color: color-mix(in srgb, var(--seasonal-teal) 13%, transparent); border-color: color-mix(in srgb, var(--seasonal-teal) 30%, transparent); }
 [data-seasonal-event='christmas'] .seasonal-garland .seasonal-motif:nth-child(n) { background: none; border: 0; }
 
-@media(prefers-reduced-motion: reduce) {
-  .app-brand-link .char-animate { animation: none; }
+/* Only Profile borrows these interaction accents. Keep the original hover
+   utilities when no event is active, including in the teleported editor. */
+[data-seasonal-event] [data-seasonal-profile] {
+  --profile-hover-ink: var(--seasonal-ink);
+  --profile-hover-surface: var(--event-hover);
+  --profile-hover-line: var(--event-line);
+  --profile-metric-highlight: var(--seasonal-ink);
+}
+
+[data-seasonal-event='christmas'] [data-seasonal-profile] {
+  --profile-hover-ink: var(--seasonal-fir);
+  --profile-hover-surface: color-mix(in srgb, var(--seasonal-fir) 14%, transparent);
+  --profile-hover-line: color-mix(in srgb, var(--seasonal-fir) 55%, transparent);
+}
+
+[data-seasonal-event] [data-seasonal-profile] :is(
+  [data-seasonal-profile-action], [data-seasonal-profile-row]
+):not(:disabled):is(:hover, :focus-visible),
+[data-seasonal-event] [data-seasonal-profile] .app-choice-tab[aria-pressed='false']:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--profile-hover-line);
+  background-color: var(--profile-hover-surface);
+}
+
+[data-seasonal-event] [data-seasonal-profile] :is(
+  [data-seasonal-profile-action],
+  .app-choice-tab[aria-pressed='false']
+):not(:disabled):is(:hover, :focus-visible),
+[data-seasonal-event] [data-seasonal-profile] [data-seasonal-profile-row]:hover [data-seasonal-profile-row-icon] {
+  color: var(--profile-hover-ink);
+}
+
+[data-seasonal-event] [data-seasonal-profile] :is(
+  [data-seasonal-profile-action], .app-choice-tab, [data-seasonal-preview-action], [role='switch']
+):focus-visible {
+  outline: 2px solid var(--profile-hover-line);
+  outline-offset: 2px;
+}
+
+[data-seasonal-event] [data-seasonal-profile] [role='switch'][aria-checked='true'] [data-seasonal-profile-switch-track] {
+  background-image: linear-gradient(125deg, var(--event-solid), var(--event-solid-hover));
+  --tw-ring-color: var(--profile-hover-line);
+}
+
+[data-seasonal-event] [data-seasonal-profile] [role='switch'][aria-checked='true']:not(:disabled):is(:hover, :focus-visible) [data-seasonal-profile-switch-track] {
+  background-image: linear-gradient(125deg, var(--event-solid-hover), var(--event-solid));
+  --tw-ring-color: var(--seasonal-highlight);
+}
+
+[data-seasonal-event] [data-seasonal-profile] [role='switch'] svg {
+  color: var(--event-solid);
+}
+
+:root:not(.dark) [data-seasonal-event] [data-seasonal-profile-info]:hover {
+  --tw-shadow-color: var(--event-glow);
+  --tw-shadow: var(--tw-shadow-colored);
+}
+
+[data-seasonal-event] .seasonal-content [data-seasonal-profile] [data-seasonal-metrics] > div {
+  --profile-metric-accent: var(--christmas-metric, var(--seasonal-accent));
+  --profile-metric-ink: var(--christmas-metric, var(--profile-metric-highlight));
+  background-image: linear-gradient(140deg, color-mix(in srgb, var(--profile-metric-accent) 14%, transparent), color-mix(in srgb, var(--profile-metric-accent) 5%, transparent));
+  border-color: color-mix(in srgb, var(--profile-metric-accent) 48%, transparent);
+}
+
+[data-seasonal-event] .seasonal-content [data-seasonal-profile] [data-seasonal-metrics] > div :is(
+  [class*='text-blue-'], [class*='text-purple-']
+) {
+  color: var(--profile-metric-ink);
+}
+
+[data-seasonal-event] .seasonal-content [data-seasonal-profile] [data-seasonal-metrics] > div:hover {
+  border-color: var(--profile-metric-accent);
+  --tw-shadow-color: color-mix(in srgb, var(--profile-metric-accent) 24%, transparent);
+  --tw-shadow: var(--tw-shadow-colored);
 }

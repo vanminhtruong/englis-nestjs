@@ -70,7 +70,7 @@ export default {
       apiClient.post("/auth/forgot-password/request", { email }),
     resetPassword: (data: { email: string; code: string; password: string }) =>
       apiClient.post("/auth/forgot-password/reset", data),
-    getProfile: () => apiClient.get("/auth/me"),
+    getProfile: (timeout?: number) => apiClient.get("/auth/me", { timeout }),
     changePassword: (data: { currentPassword: string; newPassword: string }) =>
       apiClient.put("/auth/password", data),
     updateTheme: (theme: string) => apiClient.put("/auth/theme", { theme }),

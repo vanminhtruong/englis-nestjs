@@ -11,7 +11,7 @@ const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
 })
 const moduleUnderTest = { exports: {} }
 runInNewContext(outputText, { module: moduleUnderTest, exports: moduleUnderTest.exports, require }, { filename: file })
-const { getSeasonalSchedule, millisecondsUntilVietnamMidnight, vietnamCalendarDay } = moduleUnderTest.exports
+const { christmasCutoffAt, getSeasonalSchedule, millisecondsUntilVietnamMidnight, vietnamCalendarDay } = moduleUnderTest.exports
 
 const schedule = (timestamp) => getSeasonalSchedule(vietnamCalendarDay(Date.parse(timestamp)))
 
@@ -51,6 +51,34 @@ test('all eleven events have the agreed inclusive duration and exact boundaries'
     assert.equal(getSeasonalSchedule(event.end + day).activeEvents.some(e => e.id === event.id), false, event.id)
     console.log(event.id, new Date(event.start).toISOString().slice(0, 10), new Date(event.end).toISOString().slice(0, 10), expected)
   }
+})
+test('Christmas has a hard cutoff at the next New Year start in Vietnam', () => {
+  for (const year of [2026, 2027, 2028]) {
+    const start = Date.parse(`${year}-12-20T17:00:00Z`)
+    const cutoff = Date.parse(`${year}-12-30T17:00:00Z`)
+    assert.equal(christmasCutoffAt(start), cutoff)
+    assert.equal(getSeasonalSchedule(vietnamCalendarDay(start)).active.end, Date.UTC(year, 11, 27))
+    const boundary = getSeasonalSchedule(vietnamCalendarDay(cutoff))
+    assert.equal(boundary.active.id, 'newYear')
+    assert.equal(boundary.active.start, vietnamCalendarDay(cutoff))
+    assert.equal(boundary.activeEvents.some(event => event.id === 'christmas'), false)
+  }
+})
+test('longer Christmas windows are clipped before New Year without shortening other events', () => {
+  const configuredLongerChristmas = readFileSync(file, 'utf8').replace(
+    "id: 'christmas', month: 12, day: 25, before: 4, after: 2",
+    "id: 'christmas', month: 12, day: 25, before: 4, after: 10"
+  )
+  const variant = { exports: {} }
+  const { outputText: code } = ts.transpileModule(configuredLongerChristmas, {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
+  })
+  runInNewContext(code, { module: variant, exports: variant.exports, require }, { filename: file })
+  assert.equal(variant.exports.getSeasonalSchedule(Date.UTC(2026, 11, 30)).active?.id, 'christmas')
+  assert.equal(variant.exports.getSeasonalSchedule(Date.UTC(2026, 11, 30)).active?.end, Date.UTC(2026, 11, 30))
+  const next = variant.exports.getSeasonalSchedule(Date.UTC(2026, 11, 31))
+  assert.equal(next.active?.id, 'newYear')
+  assert.equal(next.activeEvents.length, 1)
 })
 test('new year crosses December into January without overlapping Christmas', () => {
   assert.equal(schedule('2026-12-30T16:59:59Z').active, undefined)

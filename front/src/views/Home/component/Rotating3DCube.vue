@@ -16,10 +16,16 @@
         }"
         :style="cubeStyle"
       >
-        <!-- Front face -->
-        <div class="cube-face front">
+        <div v-for="{ face, icon } in cubeFaces" :key="face" class="cube-face" :class="face">
           <div class="face-content">
+            <span
+              v-if="icon"
+              class="cube-seasonal-icon"
+              :class="{ 'fi fi-vn': icon === vietnamFlagIcon }"
+              aria-hidden="true"
+            >{{ icon === vietnamFlagIcon ? "" : icon }}</span>
             <svg
+              v-else-if="face === 'front'"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -30,12 +36,8 @@
               <path d="M2 17l10 5 10-5" />
               <path d="M2 12l10 5 10-5" />
             </svg>
-          </div>
-        </div>
-        <!-- Back face -->
-        <div class="cube-face back">
-          <div class="face-content">
             <svg
+              v-else-if="face === 'back'"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -45,12 +47,8 @@
               <circle cx="12" cy="12" r="10" />
               <path d="M12 6v6l4 2" />
             </svg>
-          </div>
-        </div>
-        <!-- Right face -->
-        <div class="cube-face right">
-          <div class="face-content">
             <svg
+              v-else-if="face === 'right'"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -61,12 +59,8 @@
                 d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
               />
             </svg>
-          </div>
-        </div>
-        <!-- Left face -->
-        <div class="cube-face left">
-          <div class="face-content">
             <svg
+              v-else-if="face === 'left'"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -78,12 +72,8 @@
                 d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
               />
             </svg>
-          </div>
-        </div>
-        <!-- Top face -->
-        <div class="cube-face top">
-          <div class="face-content">
             <svg
+              v-else-if="face === 'top'"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -94,12 +84,8 @@
                 points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
               />
             </svg>
-          </div>
-        </div>
-        <!-- Bottom face -->
-        <div class="cube-face bottom">
-          <div class="face-content">
             <svg
+              v-else
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -124,15 +110,27 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from "vue";
+import type { SeasonalEvent } from "../../../utils/seasonalCalendar";
+import { seasonalDecor } from "../../../utils/seasonalDecor";
 
 const props = withDefaults(
   defineProps<{
     size?: number;
+    seasonalEventId?: SeasonalEvent["id"];
   }>(),
   {
     size: 120,
   }
 );
+
+const faceNames = ["front", "back", "right", "left", "top", "bottom"] as const;
+const vietnamFlagIcon = seasonalDecor.nationalDay.motifs[0];
+
+const cubeFaces = computed(() => {
+  const eventId = props.seasonalEventId;
+  const motifs = eventId ? seasonalDecor[eventId].motifs : undefined;
+  return faceNames.map((face, index) => ({ face, icon: motifs?.[index] }));
+});
 
 const prefersReducedMotion = ref(false);
 const cubeRef = ref<HTMLElement | null>(null);
@@ -363,6 +361,13 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   opacity: 0.9;
+}
+
+.cube-seasonal-icon {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: calc(var(--cube-size) * 0.375);
+  line-height: 1;
+  user-select: none;
 }
 
 /* Face gradients */

@@ -4,6 +4,10 @@ export default {
   heroSubtitle: 'Build your English vocabulary step by step with smart practice modes, spaced repetition, and beautiful statistics that keep you motivated every day.',
   heroPrimaryCta: 'Start Practicing',
   heroSecondaryCta: 'Learn More',
+  christmasChase: 'Sequential Christmas lights',
+  christmasSteady: 'Switch to steady lights',
+  christmasBlink: 'Switch to simultaneous blinking',
+  christmasLightMode: { steady: 'Lights are steady', chase: 'Lights are chasing', blink: 'Lights are blinking together' },
 
   featuresTitle: 'Why Choose VocabMaster',
   featuresSubtitle: 'Everything you need to learn and remember English vocabulary effectively, all in one modern interface.',

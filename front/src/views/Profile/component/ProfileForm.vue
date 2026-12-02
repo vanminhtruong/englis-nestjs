@@ -125,6 +125,7 @@
             <div class="flex flex-wrap gap-2">
               <button
                 type="button"
+                data-seasonal-profile-action
                 class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center gap-2"
                 @click="handleCopyAvatarUrl"
               >
@@ -148,6 +149,7 @@
               </button>
               <button
                 type="button"
+                data-seasonal-profile-action
                 class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-primary-50 dark:bg-primary-500/10 border border-primary-100 dark:border-primary-500/20 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
                 @click="triggerAvatarFileInput"
               >
@@ -170,6 +172,7 @@
               </button>
               <button
                 type="button"
+                data-seasonal-profile-action
                 class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center gap-2"
                 @click="handlePasteAvatarImage"
               >
@@ -212,6 +215,7 @@
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
+              data-seasonal-profile-action
               class="relative flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-200"
               :class="
                 form.theme === 'light'
@@ -269,6 +273,7 @@
 
             <button
               type="button"
+              data-seasonal-profile-action
               class="relative flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-200"
               :class="
                 form.theme === 'dark'
