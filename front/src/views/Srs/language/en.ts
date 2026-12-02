@@ -1,4 +1,15 @@
 export default {
+  forgottenWords: {
+    title: "Frequently forgotten words",
+    description: "Words you marked as forgotten at least twice in smart review, starting with those you forgot most often.",
+    total: "{n} word | {n} words",
+    misses: "Forgotten {n} times",
+    last: "Last forgotten",
+    empty: "No repeatedly forgotten words yet",
+    review: "Smart review",
+    loading: "Loading words…",
+    error: "Couldn’t load your forgotten words.",
+  },
   eyebrow: "SPACED REPETITION",
   title: "Remember more. Forget less.",
   subtitle:

@@ -49,6 +49,38 @@ describe('SRS storage and user isolation (in-memory SQLite)', () => {
     );
   });
 
+  it('ranks repeated misses across scheduled and extra reviews within the account', async () => {
+    const users = database.getRepository(User);
+    const words = database.getRepository(Vocabulary);
+    const learner = await users.save(users.create({ fullName: 'Recall learner' }));
+    const reviews = database.getRepository(SrsReview);
+    async function addWord(name: string, ratings: SrsReview['rating'][], day: number) {
+      const item = await words.save(words.create({
+        userId: learner.id, word: name, meaning: name, pronunciation: '',
+      }));
+      await reviews.save(ratings.map((rating, index) => reviews.create({
+        userId: learner.id, vocabularyId: item.id, rating,
+        isPracticeOnly: index > 0, createdAt: new Date(Date.UTC(2025, 0, day, index)),
+        nextReviewAt: new Date(Date.UTC(2025, 1, 1)),
+      })));
+    }
+    await addWord('often', ['again', 'again', 'again', 'good'], 1);
+    await addWord('recent', ['again', 'again'], 3);
+    await addWord('older', ['again', 'again'], 2);
+    await addWord('once', ['again', 'hard'], 4);
+
+    const first = await service.getForgottenWords(learner.id, 2);
+    expect(first.meta).toEqual({ page: 1, limit: 2, total: 3, pageCount: 2 });
+    expect(first.data.map(row => row.word)).toEqual(['often', 'recent']);
+    expect(first.data[0]).toMatchObject({
+      forgottenCount: 3, lastForgottenAt: '2025-01-01T02:00:00.000Z',
+    });
+    const last = await service.getForgottenWords(learner.id, 2, 99);
+    expect(last.meta.page).toBe(2);
+    expect(last.data.map(row => row.word)).toEqual(['older']);
+    expect((await service.getForgottenWords(userB.id)).data).toEqual([]);
+  });
+
   afterAll(async () => {
     if (database?.isInitialized) await database.destroy();
   });

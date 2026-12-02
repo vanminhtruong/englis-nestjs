@@ -1,4 +1,15 @@
 export default {
+  forgottenWords: {
+    title: "易忘词汇",
+    description: "在智能复习中至少两次选择“没记住”的词会出现在这里，遗忘次数最多的排在前面。",
+    total: "{n} 个词",
+    misses: "忘记 {n} 次",
+    last: "最近一次遗忘",
+    empty: "暂时没有反复忘记的词",
+    review: "智能复习",
+    loading: "正在加载词汇…",
+    error: "未能加载易忘词汇。",
+  },
   eyebrow: "间隔重复学习",
   title: "记得更牢，忘得更少。",
   subtitle: "在适当的时间复习，每天花几分钟巩固词汇。",

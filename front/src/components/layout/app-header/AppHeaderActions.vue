@@ -170,6 +170,19 @@
               </RouterLink>
               <RouterLink
                 @click="$emit('close-user-menu')"
+                to="/forgotten-words"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
+              >
+                <SeasonalHeaderIcon kind="review" compact>
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 4h11a3 3 0 0 1 3 3v3M4 4v15a2 2 0 0 0 2 2h5M4 17h7" />
+                    <path d="M14 14a4 4 0 1 1-1 4m1-7v3h3" />
+                  </svg>
+                </SeasonalHeaderIcon>
+                <span class="font-medium">{{ t("srs.forgottenWords.title") }}</span>
+              </RouterLink>
+              <RouterLink
+                @click="$emit('close-user-menu')"
                 to="/history"
                 class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
               >

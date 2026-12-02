@@ -1,5 +1,6 @@
 import { apiClient } from '@/services/api.service'
 import type {
+  ForgottenWord,
   SrsCard,
   SrsHistory,
   SrsOverview,
@@ -21,6 +22,9 @@ export const srsService = {
   },
   review(cardId: string, rating: SrsRating) {
     return apiClient.post<SrsReviewResult>(`/srs/${encodeURIComponent(cardId)}/review`, { rating })
+  },
+  getForgottenWords(params: { page: number; limit: number }) {
+    return apiClient.get<SrsPage<ForgottenWord>>('/srs/forgotten', { params })
   },
   getUpcoming(params: PageParams) {
     return apiClient.get<SrsPage<SrsUpcoming>>('/srs/upcoming', { params })

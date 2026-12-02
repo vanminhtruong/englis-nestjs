@@ -99,6 +99,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/forgotten-words',
+      name: 'forgotten-words',
+      component: () => import('../views/Srs/ForgottenWordsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/srs',
       name: 'srs',
       component: () => import('../views/Srs/SrsView.vue'),

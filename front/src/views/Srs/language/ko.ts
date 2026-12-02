@@ -1,4 +1,15 @@
 export default {
+  forgottenWords: {
+    title: "자주 잊는 단어",
+    description: "스마트 복습에서 두 번 이상 기억하지 못한 단어를 잊은 횟수가 많은 순서로 보여 줍니다.",
+    total: "단어 {n}개",
+    misses: "잊은 횟수 {n}회",
+    last: "최근 잊은 날짜",
+    empty: "여러 번 잊은 단어가 아직 없어요",
+    review: "스마트 복습",
+    loading: "단어를 불러오는 중…",
+    error: "단어 목록을 불러올 수 없습니다.",
+  },
   eyebrow: "간격 반복 학습",
   title: "더 오래 기억하고 덜 잊으세요.",
   subtitle: "필요한 순간에 복습하고 매일 짧은 시간으로 어휘를 익히세요.",

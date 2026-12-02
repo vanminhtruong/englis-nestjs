@@ -37,6 +37,15 @@ export class SrsController {
     return this.service.getQueue(req.user.id, limit, tabId, includeScheduled === 'true');
   }
 
+  @Get('forgotten')
+  getForgottenWords(
+    @Request() req: { user: { id: string } },
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
+  ) {
+    return this.service.getForgottenWords(req.user.id, limit, page);
+  }
+
   @Get('upcoming')
   getUpcoming(
     @Request() req: { user: { id: string } },

@@ -1,4 +1,15 @@
 export default {
+  forgottenWords: {
+    title: "Từ hay quên",
+    description: "Những từ bạn đã chọn “Không nhớ được” ít nhất hai lần khi ôn thông minh. Từ quên nhiều nhất được xếp trước.",
+    total: "{n} từ",
+    misses: "Quên {n} lần",
+    last: "Lần quên gần nhất",
+    empty: "Chưa có từ nào quên nhiều lần",
+    review: "Ôn thông minh",
+    loading: "Đang tải danh sách…",
+    error: "Chưa tải được danh sách từ hay quên.",
+  },
   eyebrow: "ÔN TẬP GIÃN CÁCH",
   title: "Nhớ lâu hơn. Quên ít hơn.",
   subtitle: "Ôn đúng thời điểm, ghi nhớ bền vững. Chỉ cần vài phút tập trung mỗi ngày.",

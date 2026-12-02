@@ -283,6 +283,41 @@ export class SrsService {
     });
   }
 
+  async getForgottenWords(userId: string, requestedLimit = 12, requestedPage = 1) {
+    const limit = this.normalizeLimit(requestedLimit);
+    const groups = this.reviews.createQueryBuilder('r')
+      .innerJoin('r.vocabulary', 'v', 'v.userId = :userId', { userId })
+      .where('r.userId = :userId AND r.rating = :rating', { userId, rating: 'again' })
+      .select('v.id', 'vocabularyId')
+      .groupBy('v.id')
+      .having('COUNT(*) >= 2');
+
+    const count = await this.dataSource.createQueryBuilder()
+      .select('COUNT(*)', 'total')
+      .from('(' + groups.getQuery() + ')', 'forgotten')
+      .setParameters(groups.getParameters())
+      .getRawOne<{ total: number }>();
+    const total = Number(count?.total ?? 0);
+    const pageCount = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(this.normalizePage(requestedPage), pageCount);
+    const data = await groups
+      .addSelect('v.word', 'word')
+      .addSelect('v.meaning', 'meaning')
+      .addSelect('v.pronunciation', 'pronunciation')
+      .addSelect('COUNT(*)', 'forgottenCount')
+      .addSelect("strftime('%Y-%m-%dT%H:%M:%fZ', MAX(r.createdAt))", 'lastForgottenAt')
+      .orderBy('COUNT(*)', 'DESC')
+      .addOrderBy('MAX(r.createdAt)', 'DESC')
+      .addOrderBy('v.id', 'ASC')
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany<{
+        vocabularyId: string; word: string; meaning: string; pronunciation: string;
+        forgottenCount: number; lastForgottenAt: string;
+      }>();
+    return { data, meta: { page, limit, total, pageCount } };
+  }
+
   async getUpcoming(
     userId: string,
     requestedLimit = 6,

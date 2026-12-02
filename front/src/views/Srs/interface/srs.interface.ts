@@ -55,6 +55,15 @@ export interface SrsHistory {
   nextReviewAt: string;
 }
 
+export interface ForgottenWord {
+  vocabularyId: string;
+  word: string;
+  pronunciation: string;
+  meaning: string;
+  forgottenCount: number;
+  lastForgottenAt: string;
+}
+
 export interface SrsPage<T> {
   data: T[];
   meta: {
