@@ -151,82 +151,7 @@
           </button>
         </div>
 
-        <!-- Static Backgrounds -->
-        <template v-if="bgType === 'static'">
-          <!-- Category Tabs -->
-          <div
-            ref="categoryTabsRef"
-            class="flex gap-1.5 p-2.5 overflow-x-auto scrollbar-hide border-b border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 cursor-grab active:cursor-grabbing select-none"
-            @mousedown="startDrag"
-            @mousemove="onDrag"
-            @mouseup="stopDrag"
-            @mouseleave="stopDrag"
-          >
-            <button
-              v-for="cat in categories"
-              :key="cat.value"
-              @click="selectCategory(cat.value)"
-              class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
-              :class="
-                activeCategory === cat.value
-                  ? 'bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-lg shadow-primary-500/25'
-                  : 'bg-white dark:bg-white/10 text-gray-700 dark:text-white/80 hover:bg-gray-50 dark:hover:bg-white/20 border border-gray-200 dark:border-white/10'
-              "
-            >
-              {{ cat.icon }}
-            </button>
-          </div>
-
-          <!-- Loading -->
-          <div v-if="loading" class="p-6 flex flex-col items-center justify-center">
-            <div
-              class="w-8 h-8 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin"
-            ></div>
-          </div>
-
-          <!-- Backgrounds Grid -->
-          <div v-else class="p-2 max-h-[250px] overflow-y-auto scrollbar-thin optimized-list">
-            <div class="grid grid-cols-3 gap-1.5">
-              <button
-                v-for="bg in filteredBackgrounds"
-                :key="bg.id"
-                @click="selectBackground(bg)"
-                class="group relative aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all"
-                :class="
-                  selectedUrl === bg.url
-                    ? 'border-primary-500 scale-[1.02]'
-                    : 'border-transparent hover:border-white/30'
-                "
-              >
-                <img
-                  :src="resolveAssetUrl(bg.url)"
-                  :alt="bg.name"
-                  class="w-full h-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div
-                  v-if="selectedUrl === bg.url"
-                  class="absolute top-0.5 right-0.5 w-4 h-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center"
-                >
-                  <svg
-                    class="w-3 h-3 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="3"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-              </button>
-            </div>
-          </div>
-        </template>
+        <PresetBackgroundCatalog v-if="bgType === 'static'" icons-only :selected-url="currentBackgroundUrl" @select="selectBackground" />
 
         <!-- Animated Backgrounds -->
         <template v-else-if="bgType === 'animated'">
@@ -294,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDesktopModalScrollLock } from "@/composables/useDesktopModalScrollLock";
 import { resolveAssetUrl } from "@/utils/assetUrl";
 import { ref, computed, defineAsyncComponent, watch } from "vue";
 import { joinVocabularyBatch } from "@/directives/vocabularyBatch";
@@ -304,14 +230,7 @@ const FlowerGrowAnimation = defineAsyncComponent(
   () => import("../animations/FlowerGrowAnimation.vue"),
 );
 
-interface Background {
-  id: string;
-  name: string;
-  url: string;
-  category: string;
-  icon: string;
-  color: string;
-}
+import PresetBackgroundCatalog from "./PresetBackgroundCatalog.vue";
 
 interface AnimatedBackground {
   id: string;
@@ -388,12 +307,8 @@ const backgroundStyle = computed(() => {
 });
 
 const showPicker = ref(false);
-const loading = ref(false);
-const backgrounds = ref<Background[]>([]);
-const categories = ref<{ value: string; label: string; icon: string }[]>([]);
-const activeCategory = ref("all");
+useDesktopModalScrollLock(showPicker);
 const bgType = ref<"static" | "animated" | "custom">("static");
-const selectedUrl = computed(() => currentBackgroundUrl.value);
 
 // Animated backgrounds list (frontend only)
 const animatedBackgrounds: AnimatedBackground[] = [
@@ -405,73 +320,12 @@ const animatedBackgrounds: AnimatedBackground[] = [
   },
 ];
 
-// Drag to scroll
-const categoryTabsRef = ref<HTMLElement | null>(null);
-const isDragging = ref(false);
-const hasDragged = ref(false);
-const startX = ref(0);
-const scrollLeft = ref(0);
-
-const startDrag = (e: MouseEvent) => {
-  if (!categoryTabsRef.value) return;
-  isDragging.value = true;
-  hasDragged.value = false;
-  startX.value = e.pageX - categoryTabsRef.value.offsetLeft;
-  scrollLeft.value = categoryTabsRef.value.scrollLeft;
-};
-
-const onDrag = (e: MouseEvent) => {
-  if (!isDragging.value || !categoryTabsRef.value) return;
-  e.preventDefault();
-  const x = e.pageX - categoryTabsRef.value.offsetLeft;
-  const walk = (x - startX.value) * 2;
-  if (Math.abs(walk) > 5) {
-    hasDragged.value = true;
-  }
-  categoryTabsRef.value.scrollLeft = scrollLeft.value - walk;
-};
-
-const stopDrag = () => {
-  isDragging.value = false;
-};
-
-const selectCategory = (value: string) => {
-  if (!hasDragged.value) {
-    activeCategory.value = value;
-  }
-  hasDragged.value = false;
-};
-
-const filteredBackgrounds = computed(() => {
-  if (activeCategory.value === "all") return backgrounds.value;
-  return backgrounds.value.filter((bg) => bg.category === activeCategory.value);
-});
-
 const togglePicker = () => {
   showPicker.value = !showPicker.value;
-  if (showPicker.value && backgrounds.value.length === 0) {
-    loadData();
-  }
 };
 
 const closePicker = () => {
   showPicker.value = false;
-};
-
-const loadData = async () => {
-  loading.value = true;
-  try {
-    const [bgResponse, catResponse] = await Promise.all([
-      api.background.getAll(),
-      api.background.getCategories(),
-    ]);
-    backgrounds.value = bgResponse.data;
-    categories.value = catResponse.data;
-  } catch (error) {
-    console.error("Failed to load backgrounds:", error);
-  } finally {
-    loading.value = false;
-  }
 };
 
 // Persist background to backend
@@ -487,29 +341,20 @@ async function persistBackground(bgUrl: string | null, animBg: string | null) {
   }
 }
 
-const selectBackground = (bg: Background) => {
+const selectBackground = (url: string) => {
   // Clear animated bg when selecting static
   currentAnimatedBg.value = null;
-  currentBackgroundUrl.value = bg.url;
+  currentBackgroundUrl.value = url;
 
   emit("background-changed", {
-    backgroundUrl: bg.url,
+    backgroundUrl: url,
     animatedBackground: null,
   });
-  persistBackground(bg.url, null);
+  persistBackground(url, null);
   closePicker();
 };
 
-const applyCustomBackground = (url: string) => {
-  selectBackground({
-    id: url,
-    name: "Personal background",
-    url,
-    category: "custom",
-    icon: "",
-    color: "",
-  });
-};
+const applyCustomBackground = selectBackground;
 
 const selectAnimatedBg = (animId: string) => {
   // Clear static bg when selecting animated

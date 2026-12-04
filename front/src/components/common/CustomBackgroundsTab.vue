@@ -212,7 +212,8 @@
       </p>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-3 scrollbar-custom">
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-3 pt-3 scrollbar-custom"
+      ref="scroller" :aria-busy="loading">
       <div class="mb-2 flex items-center justify-between gap-2">
         <span class="text-xs font-bold text-black/75 dark:text-white/80">{{
           t("background.myBackgrounds")
@@ -221,24 +222,16 @@
           type="button"
           class="rounded-lg px-2 py-1 text-[11px] font-semibold text-black/60 transition hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           :disabled="loading"
-          @click="loadMine"
+          @click="loadMine(1)"
         >
           {{ t("background.refreshBackgrounds") }}
         </button>
       </div>
 
-      <div
-        v-if="loading"
-        class="grid grid-cols-3 gap-2"
-        role="status"
-        :aria-label="t('common.loading')"
-      >
-        <div
-          v-for="i in 6"
-          :key="i"
-          class="aspect-[4/3] animate-pulse rounded-xl bg-black/5 dark:bg-white/10"
-        ></div>
-      </div>
+      <AppLoading v-if="loading" compact role="status" :aria-label="t('common.loading')" />
+      <p v-else-if="failed" class="py-5 text-center text-xs text-black/60 dark:text-white/60" role="alert">
+        {{ t("background.loadPersonalFailed") }}
+      </p>
       <p
         v-else-if="backgrounds.length === 0"
         class="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-5 text-center text-xs leading-5 text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60"
@@ -265,7 +258,10 @@
             :src="absoluteUrl(background.url)"
             :alt="background.name"
             loading="lazy"
-            class="h-full w-full object-cover transition-transform group-hover:scale-105"
+            decoding="async"
+            width="360"
+            height="270"
+            class="block h-full w-full object-cover"
           />
           <span
             class="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1.5 py-1 text-[10px] font-medium text-white"
@@ -279,10 +275,14 @@
         </button>
       </div>
     </div>
+    <Pagination class="shrink-0" compact :page="page" :page-count="pageCount" @page-change="loadMine" />
   </div>
 </template>
 
 <script setup lang="ts">
+import AppLoading from "../AppLoading.vue";
+import Pagination from "../Pagination.vue";
+import { useBackgroundPage } from "@/composables/useBackgroundPage";
 import { resolveAssetUrl } from "@/utils/assetUrl";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -305,8 +305,9 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const previewUrl = ref("");
 const urlDraft = ref("");
-const backgrounds = ref<UserBackground[]>([]);
-const loading = ref(false);
+const { items: backgrounds, page, pageCount, loading, failed, scroller, loadPage: loadMine } = useBackgroundPage(
+  async (target, signal) => (await api.background.getMinePage(target, signal)).data,
+);
 const uploading = ref(false);
 const error = ref("");
 const busy = computed(() => uploading.value);
@@ -417,20 +418,8 @@ async function readClipboardImage() {
     error.value = t("background.clipboardReadFailed");
   }
 }
-async function loadMine() {
-  loading.value = true;
-  error.value = "";
-  try {
-    const response = await api.background.getMine();
-    backgrounds.value = response.data;
-  } catch {
-    error.value = t("background.loadPersonalFailed");
-  } finally {
-    loading.value = false;
-  }
-}
 function saveAndApply(item: UserBackground) {
-  backgrounds.value = [item, ...backgrounds.value.filter((bg) => bg.id !== item.id)];
+  void loadMine();
   clearFile();
   emit("select", absoluteUrl(item.url));
 }

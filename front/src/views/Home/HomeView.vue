@@ -96,7 +96,10 @@
 
           <!-- Hero Image -->
           <div class="relative">
-            <div v-scroll-reveal class="relative w-full max-w-md mx-auto lg:max-w-none">
+            <div
+              v-scroll-reveal="activeSeasonalEvent?.id === 'halloween' ? 'immediate-if-visible' : undefined"
+              class="relative w-full max-w-md mx-auto lg:max-w-none"
+            >
               <!-- Main Game Card -->
               <div
                 class="relative bg-gradient-to-br from-primary-500 to-secondary-500 rounded-3xl p-1 shadow-2xl transform hover:scale-105 transition-transform duration-300"
@@ -107,6 +110,7 @@
                   >
                     <SeasonalHeroModel
                       v-if="activeSeasonalEvent"
+                      :key="activeSeasonalEvent.id === 'halloween' ? 'halloween' : 'seasonal'"
                       :event-id="activeSeasonalEvent.id"
                       :label="t(`seasonalThemes.events.${activeSeasonalEvent.id}.title`)"
                     />
@@ -407,8 +411,8 @@ const SeasonalHeroModel = defineAsyncComponent(
 
 const activeSeasonalEvent = inject(seasonalActiveEventKey, undefined);
 watch(() => activeSeasonalEvent?.value?.id, (id) => {
-  // Prepare the full tree while the separate Vue renderer chunk is loading.
-  if (id === 'christmas') void loadSeasonalScene(id).catch(() => {});
+  // Fetch the mesh while the separate Vue renderer chunk is loading.
+  if (id === 'christmas' || id === 'halloween') void loadSeasonalScene(id).catch(() => {});
 }, { immediate: true });
 const { t, locale } = useI18n();
 

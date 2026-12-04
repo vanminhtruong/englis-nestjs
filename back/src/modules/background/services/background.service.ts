@@ -20,6 +20,10 @@ export class BackgroundService {
         return this.backgroundRepository.findByCategory(category);
     }
 
+    findPage(page: number, category?: string) {
+        return this.backgroundRepository.findPage(page, category);
+    }
+
     async upsertMany(backgrounds: Partial<Background>[]): Promise<void> {
         return this.backgroundRepository.upsertMany(backgrounds);
     }
@@ -33,4 +37,3 @@ export class BackgroundService {
         return this.categoryRepository.upsertMany(categories);
     }
 }
-

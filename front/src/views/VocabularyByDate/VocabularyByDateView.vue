@@ -75,16 +75,8 @@
           </template>
 
           <!-- Vocabularies List -->
-          <Transition
-            enter-active-class="transition-[max-height,opacity] duration-300 ease-out"
-            enter-from-class="opacity-0 max-h-0"
-            enter-to-class="opacity-100 max-h-[10000px]"
-            leave-active-class="transition-[max-height,opacity] duration-300 ease-in"
-            leave-from-class="opacity-100 max-h-[10000px]"
-            leave-to-class="opacity-0 max-h-0"
-          >
+          <DateGroupDisclosure :open="handle.isDateExpanded(group.date)">
             <div
-              v-if="handle.isDateExpanded(group.date)"
               class="border-t border-black/10 dark:border-white/10 p-2 sm:p-4 space-y-4"
             >
               <div v-for="catGroup in group.categories" :key="catGroup.category.id">
@@ -103,28 +95,30 @@
                     )
                   "
                 />
-                <VocabularyCollection dense
-                  v-if="handle.isCategoryExpanded(group.date, catGroup.category.id)"
-                  :items="catGroup.vocabularies"
-                  layout="compact"
-                  class="pl-1 xs:pl-3 sm:pl-8 pt-2"
-                  v-slot="{ items }"
-                >
-                  <VocabularyCard
-                    v-for="vocab in items"
-                    :key="vocab.id"
-                    :vocabulary="vocab"
-                    :difficulty-text="tr(vocab.difficulty)"
-                    :speak-text="tr('speak')"
-                    @open-image="modalState.openImagePreview"
-                    @open-video="modalState.openVideoPreview"
-                    @speak="handle.handleSpeak"
-                    @view-detail="modalState.openDetailModal(vocab)"
-                  />
-                </VocabularyCollection>
+                <DateGroupDisclosure nested :open="handle.isCategoryExpanded(group.date, catGroup.category.id)">
+                  <VocabularyCollection dense progressive
+                    :active="handle.isDateExpanded(group.date) && handle.isCategoryExpanded(group.date, catGroup.category.id)"
+                    :items="catGroup.vocabularies"
+                    layout="compact"
+                    class="pl-1 xs:pl-3 sm:pl-8 pt-2"
+                    v-slot="{ items }"
+                  >
+                    <VocabularyCard
+                      v-for="vocab in items"
+                      :key="vocab.id"
+                      :vocabulary="vocab"
+                      :difficulty-text="tr(vocab.difficulty)"
+                      :speak-text="tr('speak')"
+                      @open-image="modalState.openImagePreview"
+                      @open-video="modalState.openVideoPreview"
+                      @speak="handle.handleSpeak"
+                      @view-detail="modalState.openDetailModal(vocab)"
+                    />
+                  </VocabularyCollection>
+                </DateGroupDisclosure>
               </div>
             </div>
-          </Transition>
+          </DateGroupDisclosure>
         </DateGroupCard>
 
         <!-- Existing shared pagination: five complete date groups per page. -->
@@ -215,6 +209,9 @@ import { useVocabularyByDateMount } from "./composable/manager-mount/useVocabula
 import { useModalState, useMoveModal, useEditingDate } from "./composable";
 import { getIconComponent } from "../../utils/iconRenderer";
 import Pagination from "../../components/Pagination.vue";
+import DateGroupDisclosure from "./component/DateGroupDisclosure.vue";
+import CategoryHeader from "./component/CategoryHeader.vue";
+import VocabularyCard from "./component/VocabularyCard.vue";
 
 // Local Components
 const VocabularySearchBar = defineAsyncComponent(
@@ -225,8 +222,6 @@ const ExpandCollapseButton = defineAsyncComponent(
 );
 const DateGroupHeader = defineAsyncComponent(() => import("./component/DateGroupHeader.vue"));
 const DateGroupCard = defineAsyncComponent(() => import("./component/DateGroupCard.vue"));
-const CategoryHeader = defineAsyncComponent(() => import("./component/CategoryHeader.vue"));
-const VocabularyCard = defineAsyncComponent(() => import("./component/VocabularyCard.vue"));
 const MoveCategoryModal = defineAsyncComponent(() => import("./component/MoveCategoryModal.vue"));
 
 // Global Components

@@ -5,6 +5,9 @@ import { addFirInterior } from './firFoliage'
 import { addChristmasCord, addChristmasOrnaments } from './christmasDecor'
 import { addChristmasSwags } from './christmasSwags'
 import { addChristmasBaubles } from './christmasBaubles'
+import { addCarvedPumpkin } from './halloweenPumpkin'
+import { addHalloweenTrees } from './halloweenTrees'
+import { addHalloweenGrave } from './halloweenGrave'
 
 export type SeasonalModelId = SeasonalEvent['id']
 const gold=color(0xe6ae52), brightGold=color(0xffd37c), brass=color(0xa55d2c)
@@ -470,34 +473,13 @@ function lotus(m:Mesh) {
 }
 
 function halloween(m:Mesh) {
-  pedestal(m,color(0x44324f),brass,1.10)
-  const orange=color(0xe86c2d), hot=color(0xffb554), ink=color(0x36152a)
+  pedestal(m,color(0x292524),color(0x9a3412),2.52)
   m.contact([0,-1.13,0],1.04,.79,.54)
   m.contact([.76,-1.13,.32],.23,.20,.48)
-  m.light([-.295,.06,.844],hot,.24,.67,.12)
-  m.light([.295,.06,.844],hot,.24,.67,.12)
-  m.light([0,-.42,.878],color(0xff9c49),.27,.73,.158)
-  m.ellipsoid([0,-.23,0],[.98,.83,.79],orange,.48,70,26,v=>v,.091)
-  m.tube([0,.56,0],[.072,.77,0],.102,.082,fir,8,.26)
-  m.tube([.072,.77,0],[.23,.91,0],.082,.053,wood,8,.24)
-  stemLeaf(m,[.08,.70,0],.42,-.14,jade)
-  const face=(outline:[number,number][],pigment:Color,depth:number,x:number,y:number,sz=1)=>{
-    const v=(a:number,b:number):Vec=>{
-      const X=x+a*sz,Y=y+b*sz
-      const angle=Math.acos(Math.min(.99,Math.max(-.99,X/.98)))
-      return [X,Y,.79*Math.sqrt(Math.max(.01,1-(X/.98)**2-((Y+.23)/.83)**2))*(1+.091*Math.cos(angle*10))+.025+depth]
-    }
-    const center=v(0,0)
-    outline.forEach(([a,b],i)=>{ const [x,y]=outline[(i+1)%outline.length]!;m.tri(center,v(a,b),v(x,y),pigment,pigment===hot?1:.24) })
-  }
-  for(const s of [-1,1]) {
-    const shape:[number,number][]=[[-.17,-.075],[.166,-.075],[-s*.068,.162]]
-    face(shape,ink,.07,s*.325,.045)
-    face(shape,hot,.085,s*.325,.032,.73)
-  }
-  const mouth:[number,number][]=[[-.40,.04],[-.23,-.014],[-.16,.05],[-.105,-.028],[.15,-.028],[.21,.055],[.40,.05],[.28,-.13],[0,-.193],[-.28,-.126]]
-  face(mouth,ink,.084,0,-.375);face(mouth,hot,.10,0,-.391,.69)
-  present(m,[.76,-.995,.32],.22,plum,hot,-.21)
+  addHalloweenTrees(m)
+  addHalloweenGrave(m)
+  addCarvedPumpkin(m)
+  present(m,[.76,-.995,.32],.22,plum,color(0xffb554),-.21)
 }
 
 function books(m:Mesh) {
@@ -545,7 +527,7 @@ const tones = {
   nationalDay: {key:[1,.9,.78], fill:[.75,.43,.34]},
   midAutumn: {key:[1,.87,.65], fill:[.53,.60,.87]},
   vietnamWomensDay: {key:[1,.93,.89], fill:[.44,.69,.62]},
-  halloween: {key:[1,.79,.56], fill:[.56,.46,.74]},
+  halloween: {key:[1,.79,.56], fill:[.65,.57,.48]},
   teachersDay: {key:[1,.89,.72], fill:[.52,.65,.78]},
 } satisfies Record<SeasonalModelId, SceneTone>
 

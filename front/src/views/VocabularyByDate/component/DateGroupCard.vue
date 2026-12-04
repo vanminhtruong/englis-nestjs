@@ -45,7 +45,8 @@
       >
         <div
           v-if="showPicker"
-          class="fixed z-[9999] flex w-80 max-w-[calc(100vw-2rem)] max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-black"
+          ref="pickerRef"
+          class="fixed z-[9999] flex w-80 max-w-[calc(100vw-2rem)] max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-black"
           :style="pickerPosition"
         >
           <p v-if="saveFailed" role="alert" class="px-4 pt-3 text-sm text-red-700 dark:text-red-300">
@@ -113,106 +114,12 @@
             </button>
           </div>
 
-          <!-- Category Tabs -->
-          <div
+          <PresetBackgroundCatalog
             v-if="pickerMode === 'preset'"
-            ref="categoryTabsRef"
-            class="flex gap-1.5 p-2.5 overflow-x-auto scrollbar-hide border-b border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 cursor-grab active:cursor-grabbing select-none"
-            @mousedown="startDrag"
-            @mousemove="onDrag"
-            @mouseup="stopDrag"
-            @mouseleave="stopDrag"
-          >
-            <button
-              v-for="cat in categories"
-              :key="cat.value"
-              @click="selectCategory(cat.value)"
-              class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
-              :class="
-                activeCategory === cat.value
-                  ? 'bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-lg shadow-primary-500/25'
-                  : 'bg-white dark:bg-white/10 text-gray-700 dark:text-white/80 hover:bg-gray-50 dark:hover:bg-white/20 border border-gray-200 dark:border-white/10'
-              "
-            >
-              {{ cat.icon }} {{ cat.label }}
-            </button>
-          </div>
-
-          <!-- Loading -->
-          <div
-            v-if="pickerMode === 'preset' && loading"
-            class="p-5 sm:p-8 flex flex-col items-center justify-center"
-          >
-            <div
-              class="w-10 h-10 border-3 border-primary-500/30 border-t-primary-500 rounded-full animate-spin"
-            ></div>
-            <p class="mt-3 text-sm text-black/50 dark:text-white/50">Đang tải...</p>
-          </div>
-
-          <!-- Backgrounds Grid -->
-          <div
-            v-else-if="pickerMode === 'preset'"
-            class="p-3 max-h-[35vh] overflow-y-auto scrollbar-thin"
-          >
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="bg in filteredBackgrounds"
-                :key="bg.id"
-                @click="selectBackground(bg)"
-                class="group relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all duration-300"
-                :class="
-                  selectedUrl === bg.url
-                    ? 'border-primary-500 shadow-lg shadow-primary-500/25 scale-[1.02]'
-                    : 'border-transparent hover:border-white/30 hover:scale-[1.02]'
-                "
-              >
-                <img
-                  :src="resolveAssetUrl(bg.url)"
-                  :alt="bg.name"
-                  class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                  loading="lazy"
-                />
-                <!-- Overlay -->
-                <div
-                  class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <div
-                    class="absolute bottom-0 left-0 right-0 p-2 text-white text-xs font-medium truncate"
-                  >
-                    {{ bg.icon }} {{ bg.name }}
-                  </div>
-                </div>
-                <!-- Selected Indicator -->
-                <div
-                  v-if="selectedUrl === bg.url"
-                  class="absolute top-1 right-1 w-6 h-6 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center shadow-lg"
-                >
-                  <svg
-                    class="w-4 h-4 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-              </button>
-            </div>
-
-            <!-- Empty State -->
-            <div
-              v-if="filteredBackgrounds.length === 0"
-              class="text-center py-8 text-black/50 dark:text-white/50"
-            >
-              <div class="text-4xl mb-2">🖼️</div>
-              <p class="text-sm">Không có hình nền nào</p>
-            </div>
-          </div>
+            :selected-url="backgroundUrl"
+            :disabled="savingBackground"
+            @select="selectPersonalBackground"
+          />
 
           <CustomBackgroundsTab
             v-else
@@ -235,21 +142,14 @@
 </template>
 
 <script setup lang="ts">
+import { useDesktopModalScrollLock } from "@/composables/useDesktopModalScrollLock";
 import { resolveAssetUrl } from "@/utils/assetUrl";
 import { ref, computed, watch } from "vue";
-import api from "../../../services/api.service";
+import PresetBackgroundCatalog from "@/components/common/PresetBackgroundCatalog.vue";
 import CustomBackgroundsTab from "../../../components/common/CustomBackgroundsTab.vue";
 import { useAuthStore } from "../../../stores/auth.store";
 import { vocabularyByDateService } from "../service/vocabulary-by-date.service";
 
-interface Background {
-  id: string;
-  name: string;
-  url: string;
-  category: string;
-  icon: string;
-  color: string;
-}
 
 const props = defineProps<{
   itemId: string;
@@ -283,12 +183,9 @@ const savingBackground = ref(false);
 const saveFailed = ref(false);
 
 const showPicker = ref(false);
+useDesktopModalScrollLock(showPicker);
 const pickerMode = ref<"preset" | "custom">("preset");
-const loading = ref(false);
-const backgrounds = ref<Background[]>([]);
-const categories = ref<{ value: string; label: string; icon: string }[]>([]);
-const activeCategory = ref("all");
-const selectedUrl = computed(() => backgroundUrl.value);
+const pickerRef = ref<HTMLElement | null>(null);
 
 // Reactive picker position
 const pickerPosition = ref({ top: "100px", right: "20px" });
@@ -312,7 +209,8 @@ const updatePickerPosition = () => {
 watch(showPicker, (isOpen, _wasOpen, onCleanup) => {
   if (!isOpen) return;
   let frame = 0;
-  const queuePosition = () => {
+  const queuePosition = (event: Event) => {
+    if (event.target instanceof Node && pickerRef.value?.contains(event.target)) return;
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
@@ -328,76 +226,15 @@ watch(showPicker, (isOpen, _wasOpen, onCleanup) => {
   });
 });
 
-// Drag to scroll
-const categoryTabsRef = ref<HTMLElement | null>(null);
-const isDragging = ref(false);
-const hasDragged = ref(false);
-const startX = ref(0);
-const scrollLeftVal = ref(0);
-
-const startDrag = (e: MouseEvent) => {
-  if (!categoryTabsRef.value) return;
-  isDragging.value = true;
-  hasDragged.value = false;
-  startX.value = e.pageX - categoryTabsRef.value.offsetLeft;
-  scrollLeftVal.value = categoryTabsRef.value.scrollLeft;
-};
-
-const onDrag = (e: MouseEvent) => {
-  if (!isDragging.value || !categoryTabsRef.value) return;
-  e.preventDefault();
-  const x = e.pageX - categoryTabsRef.value.offsetLeft;
-  const walk = (x - startX.value) * 2;
-  if (Math.abs(walk) > 5) {
-    hasDragged.value = true;
-  }
-  categoryTabsRef.value.scrollLeft = scrollLeftVal.value - walk;
-};
-
-const stopDrag = () => {
-  isDragging.value = false;
-};
-
-const selectCategory = (value: string) => {
-  if (!hasDragged.value) {
-    activeCategory.value = value;
-  }
-  hasDragged.value = false;
-};
-
-const filteredBackgrounds = computed(() => {
-  if (activeCategory.value === "all") return backgrounds.value;
-  return backgrounds.value.filter((bg) => bg.category === activeCategory.value);
-});
-
 const togglePicker = () => {
   showPicker.value = !showPicker.value;
   if (showPicker.value) {
     updatePickerPosition();
-    if (backgrounds.value.length === 0 && !loading.value) {
-      loadData();
-    }
   }
 };
 
 const closePicker = () => {
   showPicker.value = false;
-};
-
-const loadData = async () => {
-  loading.value = true;
-  try {
-    const [bgResponse, catResponse] = await Promise.all([
-      api.background.getAll(),
-      api.background.getCategories(),
-    ]);
-    backgrounds.value = bgResponse.data;
-    categories.value = catResponse.data;
-  } catch (error) {
-    console.error("Failed to load backgrounds:", error);
-  } finally {
-    loading.value = false;
-  }
 };
 
 async function saveBackground(url: string | null, onlyIfMissing = false) {
@@ -420,9 +257,6 @@ async function saveBackground(url: string | null, onlyIfMissing = false) {
 }
 
 const selectPersonalBackground = (url: string) => saveBackground(url);
-const selectBackground = (bg: Background) => saveBackground(bg.url);
 const clearBackground = () => saveBackground(null);
 
 </script>
-
-

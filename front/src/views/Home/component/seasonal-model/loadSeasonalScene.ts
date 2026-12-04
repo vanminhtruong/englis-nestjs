@@ -1,7 +1,10 @@
 import workerUrl from './christmasModel.worker.ts?worker&url'
 import type { SceneMesh } from './lighting'
 import type { SeasonalModelId } from './models'
-import { packSceneVertices } from './packedScene'
+import { packIndexedScene, packSceneVertices } from './packedScene'
+import { decodeHalloweenScene } from './bakedHalloween'
+
+declare const __HALLOWEEN_MESH_FILE__:string
 
 const databaseName='vocabmaster-home-models'
 const storeName='seasonal'
@@ -25,11 +28,17 @@ function openCache():Promise<IDBDatabase|undefined>{
 }
 
 interface CachedTree {revision:string;scene:SceneMesh}
-function isTree(scene:SceneMesh|undefined):scene is SceneMesh {
+function isPackedScene(scene:SceneMesh|undefined):scene is SceneMesh {
   return !!scene && scene.vertices instanceof Float32Array && scene.vertices.length>0 &&
-    scene.vertices.length%10===0 && scene.glows instanceof Float32Array &&
-    scene.sequence instanceof Uint8Array && scene.sequence.length===scene.vertices.length/10*8 &&
-    scene.packed instanceof ArrayBuffer && scene.packed.byteLength===scene.vertices.length/10*16
+    scene.vertices.length%30===0 && scene.glows instanceof Float32Array &&
+    scene.packed instanceof ArrayBuffer && (scene.indices
+      ? scene.indices instanceof Uint16Array && scene.indices.length===scene.vertices.length/10 &&
+        scene.packed.byteLength>0 && scene.packed.byteLength%16===0 && scene.packed.byteLength<=65536*16
+      : scene.packed.byteLength===scene.vertices.length/10*16)
+}
+function isTree(scene:SceneMesh|undefined):scene is SceneMesh {
+  return isPackedScene(scene) && !scene.indices && scene.sequence instanceof Uint8Array &&
+    scene.sequence.length===scene.vertices.length/10*8
 }
 async function readTree():Promise<SceneMesh|undefined>{
   const db=await openCache()
@@ -63,21 +72,22 @@ async function saveTree(scene:SceneMesh){
   finally{db.close()}
 }
 
-function buildOffThread():Promise<SceneMesh>{
+function buildOffThread(id:'christmas'|'halloween'):Promise<SceneMesh>{
   return new Promise((resolve,reject)=>{
     let worker:Worker
-    try{worker=new Worker(workerUrl,{type:'module',name:'home-christmas-model'})}
+    try{worker=new Worker(workerUrl,{type:'module',name:'home-'+id+'-model'})}
     catch(error){reject(error);return}
-    const timer=setTimeout(()=>fail(new Error('Christmas model worker did not respond')),7500)
+    const timer=setTimeout(()=>fail(new Error(id+' model worker did not respond')),7500)
     function close(){clearTimeout(timer);worker.terminate()}
     function fail(error:unknown){close();reject(error)}
     worker.onerror=fail
     worker.onmessageerror=fail
     worker.onmessage=(event:MessageEvent<SceneMesh>)=>{
-      if(!isTree(event.data)){fail(new Error('Incomplete Christmas geometry'));return}
+      const valid=id==='christmas' ? isTree(event.data) : isPackedScene(event.data)
+      if(!valid){fail(new Error('Incomplete '+id+' geometry'));return}
       close();resolve(event.data)
     }
-    worker.postMessage(null)
+    worker.postMessage(id)
   })
 }
 
@@ -90,7 +100,7 @@ async function loadTree():Promise<SceneMesh>{
   const warm=await Promise.race([readTree(),new Promise<undefined>(resolve=>setTimeout(resolve,410))])
   if(warm){mark('cache');return warm}
   let scene:SceneMesh
-  try{scene=await buildOffThread();mark('worker')}
+  try{scene=await buildOffThread('christmas');mark('worker')}
   catch{
     const {buildSeasonalModel}=await import('./models')
     scene=buildSeasonalModel('christmas')
@@ -101,7 +111,47 @@ async function loadTree():Promise<SceneMesh>{
   return scene
 }
 
+const markHalloween=(name:string)=>performance.mark('halloween-scene:'+name)
+
+async function fetchHalloweenScene():Promise<SceneMesh> {
+  markHalloween('requested')
+  const url=import.meta.env.BASE_URL+__HALLOWEEN_MESH_FILE__
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),3500)
+  try{
+    const response=await fetch(url,{cache:'force-cache',signal:controller.signal})
+    if(!response.ok)throw new Error('Halloween geometry returned '+response.status)
+    let bytes=await response.arrayBuffer()
+    markHalloween('downloaded')
+    // Static hosts may serve gzip as a file or decode it in the HTTP layer.
+    const signature=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength))
+    if(signature[0]===0x1f && signature[1]===0x8b){
+      const decoded=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+      bytes=await new Response(decoded).arrayBuffer()
+    }
+    const scene=decodeHalloweenScene(bytes)
+    markHalloween('baked')
+    return scene
+  }finally{clearTimeout(timeout)}
+}
+
+let halloween:Promise<SceneMesh>|undefined
 export function loadSeasonalScene(id:SeasonalModelId):Promise<SceneMesh>{
+  if(id==='halloween'){
+    halloween??=fetchHalloweenScene().catch(async()=>{
+        const scene=await buildOffThread(id)
+        markHalloween('worker')
+        return scene
+      })
+      .catch(async()=>{
+        const {buildSeasonalModel}=await import('./models')
+        const scene=buildSeasonalModel(id)
+        markHalloween('main-thread-fallback')
+        return Object.assign(scene,packIndexedScene(scene.vertices))
+      })
+      .catch(error=>{halloween=undefined;throw error})
+    return halloween
+  }
   if(id!=='christmas')return import('./models').then(({buildSeasonalModel})=>buildSeasonalModel(id))
   christmas??=loadTree().catch(error=>{christmas=undefined;throw error})
   return christmas

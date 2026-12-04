@@ -11,7 +11,7 @@ const ids = ['christmas','newYear','tet','womensDay','hungKings','aprilMay','nat
 const selector = '[data-seasonal-model]'
 
 function probeBrowser(fallback) {
-  const probe = window.__seasonalSceneProbe = { draws:0, request:false, sample:null, observe:false, cues:[], firstTreeAt:null, firstTreeVertices:null }
+  const probe = window.__seasonalSceneProbe = { draws:0, request:false, sample:null, observe:false, cues:[], firstTreeAt:null, firstTreeVertices:null, firstHalloween:null, halloweenFrames:null, batDraws:0, batTime:0, batVertices:0 }
   if (fallback) {
     const getContext = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function(kind,...args) {
@@ -20,23 +20,33 @@ function probeBrowser(fallback) {
     return
   }
   const proto=WebGLRenderingContext.prototype
-  const cueUniforms=new WeakSet()
-  const getUniform=proto.getUniformLocation, sendCue=proto.uniform2f
+  const cueUniforms=new WeakSet(), flightUniforms=new WeakSet()
+  let batPass=false
+  const getUniform=proto.getUniformLocation, sendCue=proto.uniform2f, sendFloat=proto.uniform1f
+  proto.uniform1f=function(location,value){
+    if(flightUniforms.has(location)){batPass=true;probe.batTime=value}
+    return sendFloat.apply(this,arguments)
+  }
   proto.getUniformLocation=function(program,name){
     const location=getUniform.apply(this,arguments)
     if(location && name==='uGlowCue') cueUniforms.add(location)
+    if(location && name==='uFlightTime') flightUniforms.add(location)
     return location
   }
   proto.uniform2f=function(location,order,gain){
     if(probe.observe && cueUniforms.has(location)) probe.cues.push([performance.now(),order,gain])
     return sendCue.apply(this,arguments)
   }
-  const draw = proto.drawArrays
   let beforeGlow
-  WebGLRenderingContext.prototype.drawArrays = function(...args) {
-    draw.apply(this,args)
+  for(const method of ['drawArrays','drawElements']){
+    const draw=proto[method]
+    proto[method]=function(...args){
+      draw.apply(this,args)
+      sampleDraw.call(this,args[0],method==='drawArrays'?args[2]:args[1])
+    }
+  }
+  function sampleDraw(mode,count){
     if (!this.canvas.closest('[data-seasonal-model]')) return
-    const [mode,,count]=args
     const w=this.drawingBufferWidth,h=this.drawingBufferHeight
     if(mode===this.POINTS && beforeGlow && probe.sample) {
       const data=new Uint8Array(w*h*4)
@@ -55,7 +65,28 @@ function probeBrowser(fallback) {
       return
     }
     if(mode!==this.TRIANGLES) return
+    if(batPass){batPass=false;probe.batDraws++;probe.batVertices=count;return}
     probe.draws++
+    if(this.canvas.closest('[data-seasonal-model="halloween"]')){
+      if(!probe.firstHalloween){
+        probe.firstHalloween={ms:performance.now(),indices:count,buffer:[w,h]}
+        const canvas=this.canvas
+        const detect=()=>{
+          if(!canvas.isConnected)return
+          let opacity=1
+          for(let el=canvas;el;el=el.parentElement){
+            const style=getComputedStyle(el)
+            if(style.display==='none')opacity=0
+            opacity*=Number(style.opacity)
+          }
+          if(opacity>.85 && canvas.getBoundingClientRect().top<innerHeight){
+            probe.firstHalloween.visibleMs=performance.now()
+          }else if(performance.now()-probe.firstHalloween.ms<8000)requestAnimationFrame(detect)
+        }
+        requestAnimationFrame(detect)
+      }
+      probe.halloweenFrames?.push([performance.now(),w,h])
+    }
     if(probe.firstTreeAt===null && this.canvas.closest('[data-seasonal-model="christmas"]')){
       probe.firstTreeAt=performance.now()
       probe.firstTreeVertices=count
@@ -79,6 +110,152 @@ function probeBrowser(fallback) {
 }
 export const sceneProbeScript = fallback => '('+probeBrowser.toString()+')('+fallback+')'
 
+async function auditHalloweenReload({run,evaluate,send,pause,width,theme,setPreview}) {
+  await setPreview('halloween')
+  const sample=async()=>{
+    const oldOrigin=await evaluate("(history.scrollRestoration='manual',performance.timeOrigin)")
+    await send('Page.reload',{ignoreCache:false})
+    let scrolled=false
+    for(let i=0;i<130;i++){
+      try{
+        const data=await run((allowScroll,oldOrigin)=>{
+          if(performance.timeOrigin===oldOrigin)return null
+          const first=window.__seasonalSceneProbe?.firstHalloween
+          if(!first?.visibleMs){
+            const stage=document.querySelector('[data-seasonal-model="halloween"]')
+            const rect=stage?.getBoundingClientRect()
+            if(allowScroll && stage && rect && (rect.top>=innerHeight*.84 || rect.bottom<=0)){
+              stage.scrollIntoView({block:'center',behavior:'instant'})
+              return {scrolled:true}
+            }
+            if(!first || !stage || !rect || rect.top>=innerHeight || rect.bottom<=0 ||
+              stage.dataset.modelRenderer!=='webgl')return null
+            let opacity=1
+            for(let el=stage;el;el=el.parentElement)opacity*=Number(getComputedStyle(el).opacity)
+            if(opacity<=.85)return null
+            first.visibleMs=performance.now()
+          }
+          const marks=performance.getEntriesByType('mark').filter(e=>e.name.startsWith('halloween-scene:'))
+          const mesh=performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.mesh.gz'))
+          return {origin:performance.timeOrigin,...first,
+            marks:Object.fromEntries(marks.map(e=>[e.name.slice(16),Math.round(e.startTime)])),
+            mesh:mesh.map(e=>({ms:Math.round(e.startTime),bytes:e.transferSize}))}
+        },width<768 && (!scrolled || i%10===0),oldOrigin)
+        if(data?.scrolled)scrolled=true
+        if(data?.origin && data.origin!==oldOrigin)return {...data,scrolled}
+      }catch{}
+      await pause(90)
+    }
+    return null
+  }
+  const normal=[]
+  for(let i=0;i<3;i++)normal.push(await sample())
+  const performance=await run(async()=>{
+    const probe=window.__seasonalSceneProbe
+    probe.halloweenFrames=[]
+    const batStart=probe.batDraws, timeStart=probe.batTime
+    await new Promise(done=>setTimeout(done,2200))
+    const frames=probe.halloweenFrames
+    probe.halloweenFrames=null
+    const gaps=frames.slice(1).map((f,i)=>f[0]-frames[i][0]).sort((a,b)=>a-b)
+    const elapsed=(frames.at(-1)?.[0]||0)-(frames[0]?.[0]||0)
+    return {fps:elapsed>0?+(gaps.length*1000/elapsed).toFixed(1):0,
+      p95ms:+(gaps[Math.floor(gaps.length*.95)]||0).toFixed(1),buffer:frames.at(-1)?.slice(1),
+      batVertices:probe.batVertices,batAnimated:probe.batTime>timeStart+1,
+      batsInOneDraw:probe.batDraws-batStart===frames.length}
+  })
+  const storm=await run(async()=>{
+    const sky=document.querySelector('[data-halloween-sky]')
+    const flash=sky?.querySelector('[data-halloween-lightning]')
+    const animation=flash?.getAnimations()[0]
+    if(!sky || !flash || !animation)return {present:false}
+    const playing=getComputedStyle(flash).animationPlayState==='running'
+    animation.currentTime=Number(animation.effect.getTiming().duration)*.09
+    const peak=Number(getComputedStyle(flash).opacity)
+    const opacityAt=(fraction)=>{
+      animation.currentTime=Number(animation.effect.getTiming().duration)*fraction
+      return Number(getComputedStyle(flash).opacity)
+    }
+    const firstPulse=opacityAt(.0635)
+    const gap=opacityAt(.073)
+    animation.currentTime=Number(animation.effect.getTiming().duration)*.09
+    const stage=sky.closest('[data-seasonal-model]')
+    window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})
+    await new Promise(done=>setTimeout(done,260))
+    const offscreen=getComputedStyle(flash).animationPlayState==='paused'
+    stage?.scrollIntoView({block:'center',behavior:'instant'})
+    await new Promise(done=>setTimeout(done,260))
+    const resumed=getComputedStyle(flash).animationPlayState==='running'
+    const middle=sky.querySelector('linearGradient stop[offset=".31"]')
+    const middleColor=middle ? getComputedStyle(middle).stopColor : null
+    return {present:true,playing,peak,offscreen,resumed,middleColor,firstPulse,gap}
+  })
+  if(storm.present && width===1280){
+    const clip=await run(async()=>{
+      const sky=document.querySelector('[data-halloween-sky]')
+      const flash=sky?.querySelector('[data-halloween-lightning]')
+      const animation=flash?.getAnimations()[0]
+      if(!sky||!animation)return null
+      sky.scrollIntoView({block:'center',behavior:'instant'})
+      animation.pause()
+      animation.currentTime=Number(animation.effect.getTiming().duration)*.09
+      for(let i=0;i<35;i++){
+        const r=sky.getBoundingClientRect()
+        let opacity=1
+        for(let el=sky;el;el=el.parentElement)opacity*=Number(getComputedStyle(el).opacity)
+        if(r.bottom>0&&r.top<innerHeight&&opacity>.98){
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+          return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height,scale:1}
+        }
+        await new Promise(done=>setTimeout(done,50))
+      }
+      return null
+    })
+    if(clip){
+      const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true})
+      writeFileSync(resolve(tmpdir(),'vocab-halloween-lightning-close-'+theme+'.png'),Buffer.from(shot.data,'base64'))
+    }
+  }
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
+  await setPreview(null)
+  await pause(120)
+  await setPreview('halloween')
+  await pause(350)
+  await run(()=>document.querySelector('[data-seasonal-model="halloween"]')?.scrollIntoView({block:'center',behavior:'instant'}))
+  await pause(350)
+  const still=await run(()=>{
+    const el=document.querySelector('[data-seasonal-model="halloween"]')
+    const canvas=el?.querySelector('canvas')
+    const {left=0,right=0}=el?.getBoundingClientRect()||{}
+    return {buffer:canvas?[canvas.width,canvas.height]:null,fits:left>=-1&&right<=innerWidth+1}
+  })
+  const frozenBefore=await evaluate('window.__seasonalSceneProbe.batTime')
+  await pause(260)
+  const reducedMotion=await evaluate('window.__seasonalSceneProbe.batTime')===frozenBefore
+  const noFlashOnReduced=await run(()=>{
+    const flash=document.querySelector('[data-halloween-lightning]')
+    return !!flash && !flash.getAnimations().length && Number(getComputedStyle(flash).opacity)===0
+  })
+  if(normal.every(Boolean)){
+    const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true})
+    writeFileSync(resolve(tmpdir(),'vocab-halloween-reload-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'))
+  }
+  await send('Emulation.setEmulatedMedia',{features:[]})
+  await send('Network.setBlockedURLs',{urls:['*.mesh.gz']})
+  let worker
+  try{worker=await sample()}
+  finally{await send('Network.setBlockedURLs',{urls:[]})}
+  const pass=normal.every(r=>r?.marks?.baked!==undefined && r?.indices===normal[0]?.indices) &&
+    worker?.marks?.worker!==undefined && worker.indices===normal[0]?.indices &&
+    still.fits && !!still.buffer?.[0] && performance.fps>30 && reducedMotion &&
+    performance.batVertices>0 && performance.batAnimated && performance.batsInOneDraw &&
+    storm.present && storm.playing && storm.peak>.5 && storm.offscreen && storm.resumed && noFlashOnReduced &&
+    storm.middleColor===(theme==='dark' ? 'rgb(16, 23, 34)' : 'rgb(140, 156, 166)') &&
+    (theme==='dark' ? (storm.firstPulse>.45 && storm.gap<.20 && storm.peak>.85) : storm.gap>.70)
+  console.log('HALLOWEEN_RELOAD '+width+' '+theme+' '+JSON.stringify({pass,normal,worker,performance,still,reducedMotion,storm,noFlashOnReduced}))
+  return {pass,normal,worker,performance,still}
+}
+
 export async function auditSeasonalModels({ evaluate, send, pause, width, theme, fallback }) {
   const run = (fn,...args) => evaluate('('+fn.toString()+')('+args.map(a=>JSON.stringify(a)).join(',')+')')
   const wait = (query, count=150) => run(async (query,count)=>{
@@ -99,6 +276,9 @@ export async function auditSeasonalModels({ evaluate, send, pause, width, theme,
     else localStorage.removeItem(key)
     window.dispatchEvent(new StorageEvent('storage',{key}))
   },id)
+  if(process.argv.includes('--seasonal-model-halloween')){
+    return auditHalloweenReload({run,evaluate,send,pause,width,theme,setPreview})
+  }
   if(process.argv.includes('--seasonal-model-reload')){
     const sample=async()=>{
       const oldOrigin=await evaluate('performance.timeOrigin')
@@ -151,8 +331,10 @@ export async function auditSeasonalModels({ evaluate, send, pause, width, theme,
     const result=await run(async ({target,cube,fallback})=>{
       const stage=document.querySelector(target), canvas=[...stage.querySelectorAll('canvas')].find(c=>c.clientWidth>0)
       const bounds=stage.getBoundingClientRect()
-      const cap=stage.dataset.seasonalModel==='christmas'?900:720
-      const fit=bounds.left>=-1 && bounds.right<=innerWidth+1 && canvas.width<=cap && canvas.height<=cap
+      const halloween=stage.dataset.seasonalModel==='halloween'
+      const cap=halloween ? 2048 : stage.dataset.seasonalModel==='christmas' ? 900 : 720
+      const crisp=!halloween || canvas.width>=Math.min(2048,stage.clientWidth*(stage.clientWidth>420?2.65:3))*.54
+      const fit=crisp && bounds.left>=-1 && bounds.right<=innerWidth+1 && canvas.width<=cap && canvas.height<=cap
       let sample
       if(fallback) {
         const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data

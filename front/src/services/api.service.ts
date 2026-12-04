@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/auth.store";
+import type { BackgroundPage, PresetBackground } from "../types/background-page";
 import type { UserBackground } from "../types/user-background";
 import type { SeasonalEvent } from "../utils/seasonalCalendar";
 
@@ -231,7 +232,13 @@ export default {
   background: {
     getAll: (category?: string) =>
       apiClient.get("/backgrounds", { params: category ? { category } : {} }),
-    getCategories: () => apiClient.get("/backgrounds/categories"),
+    getCategories: () => apiClient.get<{ value: string; label: string; icon: string }[]>("/backgrounds/categories"),
+    getPage: (page: number, category: string, signal: AbortSignal) =>
+      apiClient.get<BackgroundPage<PresetBackground>>("/backgrounds/page", {
+        params: { page, category: category === "all" ? undefined : category }, signal,
+      }),
+    getMinePage: (page: number, signal: AbortSignal) =>
+      apiClient.get<BackgroundPage<UserBackground>>("/backgrounds/mine/page", { params: { page }, signal }),
     getMine: () => apiClient.get<UserBackground[]>("/backgrounds/mine"),
     importMineFromUrl: (url: string) =>
       apiClient.post<UserBackground>("/backgrounds/mine/from-url", { url }),

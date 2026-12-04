@@ -1,9 +1,10 @@
 <template>
-  <div v-scroll-reveal
+  <div v-scroll-reveal="!compact"
     v-if="pageCount > 1"
-    class="w-full flex items-center justify-center mt-8"
+    class="w-full flex items-center justify-center"
+    :class="compact ? 'mt-1' : 'mt-8'"
   >
-    <nav class="vocab-pager" aria-label="Pagination">
+    <nav class="vocab-pager" :class="{ 'vocab-pager--compact': compact }" aria-label="Pagination">
       <!-- First Page -->
       <button
         class="vocab-pager__button" type="button"
@@ -113,6 +114,7 @@ import { computed } from "vue";
 const props = defineProps<{
   page: number;
   pageCount: number;
+  compact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -300,6 +302,11 @@ const visiblePages = computed(() => {
   .vocab-pager > .vocab-pager__button { inline-size: 2.25rem; }
   .vocab-pager__button[aria-current='page']::before { inline-size: 1.8rem; block-size: 1.8rem; }
 }
+
+.vocab-pager--compact { --pager-gap: 0.1875rem; padding-block-start: 0; }
+.vocab-pager--compact .vocab-pager__pages { margin-inline: 0.25rem; }
+.vocab-pager--compact .vocab-pager__button { inline-size: 2rem; block-size: 2rem; }
+.vocab-pager--compact .vocab-pager__button[aria-current='page']::before { inline-size: 1.375rem; block-size: 1.375rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .vocab-pager__button { transition: none; }

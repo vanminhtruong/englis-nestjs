@@ -23,6 +23,8 @@ import { CreateVocabularyDateBackgrounds1796500000000 } from '../migrations/1796
 
 import { AddCategoryVocabularyActivity1796600000000 } from '../migrations/1796600000000-AddCategoryVocabularyActivity';
 
+import { RepairPresetBackgrounds1796700000000 } from '../migrations/1796700000000-RepairPresetBackgrounds';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
   database: join(__dirname, '../../database/database.sqlite'),
@@ -34,6 +36,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   migrations: [
     CreateVocabularyDateBackgrounds1796500000000,
     AddCategoryVocabularyActivity1796600000000,
+    RepairPresetBackgrounds1796700000000,
     AddVocabularyTabSortOrder1795300000000,
     CreatePasswordResetChallenges1795400000000,
     CreateDataShares1795500000000,

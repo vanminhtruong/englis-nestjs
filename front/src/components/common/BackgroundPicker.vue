@@ -38,7 +38,7 @@
       <div
         v-if="isOpen"
         v-click-outside="closePicker"
-        class="absolute top-full right-0 z-50 mt-2 flex w-80 max-w-[calc(100vw-2rem)] max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-black/95"
+        class="absolute top-full right-0 z-50 mt-2 flex w-80 max-w-[calc(100vw-2rem)] max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black"
       >
         <!-- Header -->
         <div
@@ -88,101 +88,7 @@
           </button>
         </div>
 
-        <!-- Category Tabs -->
-        <div
-          v-if="pickerMode === 'preset'"
-          class="flex gap-1 p-2 overflow-x-auto scrollbar-hide border-b border-black/5 dark:border-white/5"
-        >
-          <button
-            v-for="cat in categories"
-            :key="cat.value"
-            @click="activeCategory = cat.value"
-            class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
-            :class="
-              activeCategory === cat.value
-                ? 'bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-lg'
-                : 'bg-black/5 dark:bg-white/5 text-black/60 dark:text-white/60 hover:bg-black/10 dark:hover:bg-white/10'
-            "
-          >
-            {{ cat.icon }} {{ cat.label }}
-          </button>
-        </div>
-
-        <!-- Loading -->
-        <div
-          v-if="pickerMode === 'preset' && loading"
-          class="p-5 sm:p-8 flex flex-col items-center justify-center"
-        >
-          <div
-            class="w-10 h-10 border-3 border-primary-500/30 border-t-primary-500 rounded-full animate-spin"
-          ></div>
-          <p class="mt-3 text-sm text-black/50 dark:text-white/50">Đang tải...</p>
-        </div>
-
-        <!-- Backgrounds Grid -->
-        <div
-          v-else-if="pickerMode === 'preset'"
-          class="p-3 max-h-[35vh] overflow-y-auto scrollbar-thin"
-        >
-          <div class="grid grid-cols-3 gap-2">
-            <button
-              v-for="bg in filteredBackgrounds"
-              :key="bg.id"
-              @click="selectBackground(bg)"
-              class="group relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all duration-300"
-              :class="
-                selectedId === bg.id
-                  ? 'border-primary-500 shadow-lg shadow-primary-500/25 scale-[1.02]'
-                  : 'border-transparent hover:border-white/30 hover:scale-[1.02]'
-              "
-            >
-              <img
-                :src="resolveAssetUrl(bg.url)"
-                :alt="bg.name"
-                class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                loading="lazy"
-              />
-              <!-- Overlay -->
-              <div
-                class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <div
-                  class="absolute bottom-0 left-0 right-0 p-2 text-white text-xs font-medium truncate"
-                >
-                  {{ bg.icon }} {{ bg.name }}
-                </div>
-              </div>
-              <!-- Selected Indicator -->
-              <div
-                v-if="selectedId === bg.id"
-                class="absolute top-1 right-1 w-6 h-6 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-4 h-4 text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-            </button>
-          </div>
-
-          <!-- Empty State -->
-          <div
-            v-if="filteredBackgrounds.length === 0"
-            class="text-center py-8 text-black/50 dark:text-white/50"
-          >
-            <div class="text-4xl mb-2">🖼️</div>
-            <p class="text-sm">Không có hình nền nào</p>
-          </div>
-        </div>
+        <PresetBackgroundCatalog v-if="pickerMode === 'preset'" :selected-url="modelValue" @select="applyPersonalBackground" />
 
         <CustomBackgroundsTab v-else :selected-url="modelValue" @select="applyPersonalBackground" />
       </div>
@@ -191,19 +97,11 @@
 </template>
 
 <script setup lang="ts">
-import { resolveAssetUrl } from "@/utils/assetUrl";
-import { ref, computed, onMounted, watch } from "vue";
-import api from "../../services/api.service";
+import { useDesktopModalScrollLock } from "@/composables/useDesktopModalScrollLock";
+import { ref, computed } from "vue";
 import CustomBackgroundsTab from "./CustomBackgroundsTab.vue";
 
-interface Background {
-  id: string;
-  name: string;
-  url: string;
-  category: string;
-  icon: string;
-  color: string;
-}
+import PresetBackgroundCatalog from "./PresetBackgroundCatalog.vue";
 
 const props = defineProps<{
   modelValue: string | null;
@@ -214,83 +112,22 @@ const emit = defineEmits<{
 }>();
 
 const isOpen = ref(false);
+useDesktopModalScrollLock(isOpen);
 const pickerMode = ref<"preset" | "custom">("preset");
-const loading = ref(false);
-const backgrounds = ref<Background[]>([]);
-const activeCategory = ref("all");
-const selectedId = ref<string | null>(null);
-
-const categories = [
-  { value: "all", label: "Tất cả", icon: "🌟" },
-  { value: "nature", label: "Thiên nhiên", icon: "🌸" },
-  { value: "city", label: "Thành phố", icon: "🌆" },
-  { value: "abstract", label: "Nghệ thuật", icon: "🎨" },
-  { value: "study", label: "Học tập", icon: "📚" },
-  { value: "minimal", label: "Tối giản", icon: "🌙" },
-  { value: "aesthetic", label: "Thẩm mỹ", icon: "✨" },
-];
-
 const hasBackground = computed(() => !!props.modelValue);
 
-const filteredBackgrounds = computed(() => {
-  if (activeCategory.value === "all") return backgrounds.value;
-  return backgrounds.value.filter((bg) => bg.category === activeCategory.value);
-});
-
-const togglePicker = () => {
-  isOpen.value = !isOpen.value;
-  if (isOpen.value && backgrounds.value.length === 0) {
-    loadBackgrounds();
-  }
-};
-
-const closePicker = () => {
-  isOpen.value = false;
-};
-
-const loadBackgrounds = async () => {
-  loading.value = true;
-  try {
-    const response = await api.background.getAll();
-    backgrounds.value = response.data;
-  } catch (error) {
-    console.error("Failed to load backgrounds:", error);
-  } finally {
-    loading.value = false;
-  }
-};
+const togglePicker = () => { isOpen.value = !isOpen.value; };
+const closePicker = () => { isOpen.value = false; };
 
 const applyPersonalBackground = (url: string) => {
-  selectedId.value = null;
   emit("update:modelValue", url);
   closePicker();
 };
 
-const selectBackground = (bg: Background) => {
-  selectedId.value = bg.id;
-  emit("update:modelValue", bg.url);
-  closePicker();
-};
-
 const clearBackground = () => {
-  selectedId.value = null;
   emit("update:modelValue", null);
   closePicker();
 };
-
-// Update selectedId when modelValue changes
-watch(
-  () => props.modelValue,
-  (newVal) => {
-    if (newVal) {
-      const found = backgrounds.value.find((bg) => bg.url === newVal);
-      selectedId.value = found?.id ?? null;
-    } else {
-      selectedId.value = null;
-    }
-  },
-  { immediate: true },
-);
 
 // Custom directive for click outside
 type OutsideElement = HTMLElement & {
@@ -335,11 +172,4 @@ const vClickOutside = {
   },
 };
 
-onMounted(() => {
-  if (props.modelValue) {
-    loadBackgrounds();
-  }
-});
 </script>
-
-

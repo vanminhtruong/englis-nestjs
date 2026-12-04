@@ -179,7 +179,7 @@
                     <path d="M14 14a4 4 0 1 1-1 4m1-7v3h3" />
                   </svg>
                 </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("srs.forgottenWords.title") }}</span>
+                <span class="font-medium">{{ t("header.forgottenWords") }}</span>
               </RouterLink>
               <RouterLink
                 @click="$emit('close-user-menu')"

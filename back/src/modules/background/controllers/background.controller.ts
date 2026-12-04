@@ -15,6 +15,8 @@ import { UserBackgroundService } from '../services/user-background.service';
 import { ImportBackgroundFromUrlDto } from '../dto/import-background-from-url.dto';
 import { BackgroundService } from '../services/background.service';
 
+import { parseBackgroundPage } from '../background-page';
+
 @Controller('backgrounds')
 export class BackgroundController {
   constructor(
@@ -28,6 +30,17 @@ export class BackgroundController {
       return this.backgroundService.findByCategory(category);
     }
     return this.backgroundService.findAll();
+  }
+
+  @Get('page')
+  findPage(@Query('page') page?: string, @Query('category') category?: string) {
+    return this.backgroundService.findPage(parseBackgroundPage(page), category);
+  }
+
+  @Get('mine/page')
+  @UseGuards(JwtAuthGuard)
+  findMyBackgroundsPage(@Request() req: { user: { id: string } }, @Query('page') page?: string) {
+    return this.userBackgroundService.findMinePage(req.user.id, parseBackgroundPage(page));
   }
 
   @Get('categories')

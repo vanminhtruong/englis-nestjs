@@ -1,3 +1,5 @@
+import { normalizePresetUrl } from "../../../back/src/modules/background/preset-backgrounds";
+export { normalizePresetUrl };
 import { API_URL } from "../services/api.service";
 
 /**
@@ -10,7 +12,7 @@ import { API_URL } from "../services/api.service";
  */
 export function resolveAssetUrl(value?: string | null): string {
   if (!value) return "";
-  const raw = value.trim();
+  const raw = normalizePresetUrl(value.trim());
   if (/^(data|blob):/i.test(raw)) return raw;
 
   const base = (API_URL || "").replace(/\/+$/, "");

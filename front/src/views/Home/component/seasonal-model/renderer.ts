@@ -2,6 +2,7 @@ import { GLOW_STRIDE, type SceneMesh } from './lighting'
 import type { ChaseCue } from './christmasChase'
 import type { Vec } from './mesh'
 import { packSceneVertices } from './packedScene'
+import { createHalloweenBatLayer } from './halloweenBats'
 
 const project = `
 uniform vec4 uTurns;
@@ -12,8 +13,11 @@ vec3 turn(vec3 v) {
 
 const vertexShader = `
 attribute vec3 aPosition,aNormal;
-attribute vec4 aMaterial,aSequence,aBounce;
+attribute vec4 aMaterial;
+#ifndef HALLOWEEN_MESH
+attribute vec4 aSequence,aBounce;
 uniform vec2 uChase;
+#endif
 uniform float uDark;
 uniform vec3 uKeyTint,uFillTint;
 varying mediump vec3 vColor;
@@ -33,6 +37,7 @@ void main() {
   float height = clamp(.92+aPosition.y*.24,.74,1.12);
   vec3 material=aMaterial.rgb;
   float emission=clamp((aMaterial.a-.97)*34.,0.,1.);
+#ifndef HALLOWEEN_MESH
   if(uChase.x<0.){
     material=mix(aSequence.rgb,aMaterial.rgb,uChase.y);
     if(aSequence.a>0.){
@@ -53,6 +58,7 @@ void main() {
       emission=power;
     }
   }
+#endif
   vec3 diffuse = material*(vec3(sky)+uKeyTint*.53*key+uFillTint*.21*bounce)*height;
   vec3 lit = diffuse+uKeyTint*glint*.33+uFillTint*edge*edge*bounce*(.085+.073*uDark);
   vColor=clamp(mix(lit,max(lit,material),emission),0.,1.);
@@ -77,7 +83,8 @@ void main() {
   gl_Position=vec4(p.xy*.677,-.248*(p.z+.014+.26*aLight.w),depth);
   gl_PointSize=max(1.,uPixels*aLight.w*.677/depth);
   vLight=aPigment;
-  if(uGlowCue.x!=0. && aOrder>0.){
+  if(uGlowCue.x < -1.5) vLight.a*=uGlowCue.y;
+  else if(uGlowCue.x!=0. && aOrder>0.){
     float energy=(uGlowCue.x<0.||abs(aOrder-uGlowCue.x)<.1) ? uGlowCue.y : 0.;
     vLight.a*=energy;
     if(energy<.001) gl_Position=vec4(2.,2.,0.,1.);
@@ -95,9 +102,9 @@ void main() {
   gl_FragColor=vec4(vLight.rgb*opacity,opacity);
 }`;
 
-export function startRenderer(canvas: HTMLCanvasElement) {
+export function startRenderer(canvas: HTMLCanvasElement, candleScene=false) {
   const gl = canvas.getContext('webgl', {
-    alpha:true, antialias:true, depth:true, powerPreference:'low-power', preserveDrawingBuffer:false
+    alpha:true, antialias:!candleScene, depth:true, powerPreference:candleScene ? 'high-performance' : 'low-power', preserveDrawingBuffer:false
   })
   if (!gl) return undefined
   const programFrom = (vertex: string, fragment: string) => {
@@ -119,7 +126,9 @@ export function startRenderer(canvas: HTMLCanvasElement) {
     gl.deleteProgram(program)
     return undefined
   }
-  const program=programFrom(vertexShader,fragmentShader), glow=programFrom(glowVertexShader,glowFragmentShader)
+  // Halloween never uses the per-vertex Christmas light transition attributes.
+  const program=programFrom(candleScene ? '#define HALLOWEEN_MESH\n'+vertexShader : vertexShader,fragmentShader)
+  const glow=programFrom(glowVertexShader,glowFragmentShader)
   const buffer=gl.createBuffer(), glowBuffer=gl.createBuffer(), sequenceBuffer=gl.createBuffer()
   if (!program || !glow || !buffer || !glowBuffer || !sequenceBuffer) {
     if(program) gl.deleteProgram(program)
@@ -160,11 +169,18 @@ export function startRenderer(canvas: HTMLCanvasElement) {
   const glowTurns=gl.getUniformLocation(glow,'uTurns'), glowPixels=gl.getUniformLocation(glow,'uPixels')
   gl.clearColor(0,0,0,0)
   gl.enable(gl.DEPTH_TEST)
-  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+  // Candle bloom adds light over the ivory core and the surrounding darker rind.
+  if(candleScene) gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_COLOR,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+  else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   let vertices=0, points=0, hasSequence=false
+  let elementBuffer:WebGLBuffer|null=null
+  let indexed=false
   let sequenceEnabled=false
+  let bats:ReturnType<typeof createHalloweenBatLayer>
+  let batSetup=false
   function bindSequence(enabled:boolean) {
     sequenceEnabled=enabled
+    if(sequenceLocation<0 || bounceLocation<0) return
     if(!enabled) {
       gl!.disableVertexAttribArray(sequenceLocation);gl!.disableVertexAttribArray(bounceLocation)
       return
@@ -175,14 +191,20 @@ export function startRenderer(canvas: HTMLCanvasElement) {
     gl!.vertexAttribPointer(bounceLocation,4,gl!.UNSIGNED_BYTE,true,8,4)
   }
   return {
-    upload({vertices:model,glows,tone,sequence,packed}: SceneMesh) {
+    upload(scene: SceneMesh) {
+      const {glows,tone,sequence,packed,indices}=scene
       // Keep the 16-byte vertex stride and upload only on an event change.
-      vertices=model.length/10
+      if(indices) elementBuffer??=gl.createBuffer()
+      indexed=!!(indices && elementBuffer)
+      vertices=indexed ? indices!.length : scene.vertices.length/10
+      const stream=packed && (!indices || indexed) ? packed : packSceneVertices(scene.vertices)
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-      gl.bufferData(gl.ARRAY_BUFFER,packed??packSceneVertices(model),gl.STATIC_DRAW)
+      gl.bufferData(gl.ARRAY_BUFFER,stream,gl.STATIC_DRAW)
       points=glows.length/GLOW_STRIDE
       hasSequence=!!sequence
       if(vao && meshArray && glowArray) vao.bindVertexArrayOES(meshArray)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexed ? elementBuffer : null)
+      if(indexed) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices!,gl.STATIC_DRAW)
       if(sequence) {
         gl.bindBuffer(gl.ARRAY_BUFFER,sequenceBuffer)
         gl.bufferData(gl.ARRAY_BUFFER,sequence,gl.STATIC_DRAW)
@@ -194,7 +216,7 @@ export function startRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3f(tint,...tone.key)
       gl.uniform3f(fill,...tone.fill)
     },
-    render(yaw: number,pitch: number,darkMode: boolean,cue?:ChaseCue) {
+    render(yaw: number,pitch: number,darkMode: boolean,cue?:ChaseCue,timeMs=0) {
       const sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch)
       gl.viewport(0,0,canvas.width,canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -205,19 +227,26 @@ export function startRenderer(canvas: HTMLCanvasElement) {
       if(sequenceEnabled!==enabled || !(vao && meshArray && glowArray)) bindSequence(enabled)
       gl.uniform4f(turns,sy,cy,sp,cp)
       gl.uniform1f(dark,darkMode ? 1:0)
-      gl.uniform2f(chaseUniform,enabled ? cue!.order/255 : 0,enabled ? cue!.gain : 0)
-      gl.drawArrays(gl.TRIANGLES,0,vertices)
+      if(chaseUniform) gl.uniform2f(chaseUniform,enabled ? cue!.order/255 : 0,enabled ? cue!.gain : 0)
+      if(indexed){
+        if(!(vao && meshArray && glowArray)) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elementBuffer)
+        gl.drawElements(gl.TRIANGLES,vertices,gl.UNSIGNED_SHORT,0)
+      }else gl.drawArrays(gl.TRIANGLES,0,vertices)
       if(points){
         gl.useProgram(glow)
         if(vao && meshArray && glowArray) vao.bindVertexArrayOES(glowArray)
         else{
           for(const {location} of meshAttribs) gl.disableVertexAttribArray(location)
-          gl.disableVertexAttribArray(sequenceLocation);gl.disableVertexAttribArray(bounceLocation)
+          if(sequenceLocation>=0) gl.disableVertexAttribArray(sequenceLocation)
+          if(bounceLocation>=0) gl.disableVertexAttribArray(bounceLocation)
           bind(glowBuffer,GLOW_STRIDE*4,glowAttribs,false)
         }
         gl.uniform4f(glowTurns,sy,cy,sp,cp)
         gl.uniform1f(glowPixels,canvas.width)
-        gl.uniform2f(glowCue,hasSequence ? cue?.order??0 : 0,cue?.gain??1)
+        if(candleScene){
+          const gain=1.91+.17*Math.sin(timeMs*.0047)+.11*Math.sin(timeMs*.0113)
+          gl.uniform2f(glowCue,-2,gain)
+        }else gl.uniform2f(glowCue,hasSequence ? cue?.order??0 : 0,cue?.gain??1)
         gl.depthMask(false)
         gl.enable(gl.BLEND)
         gl.drawArrays(gl.POINTS,0,points)
@@ -225,8 +254,14 @@ export function startRenderer(canvas: HTMLCanvasElement) {
         gl.depthMask(true)
         if(!(vao && meshArray && glowArray)) for(const {location} of glowAttribs) gl.disableVertexAttribArray(location)
       }
+      if(candleScene){
+        if(!batSetup){batSetup=true;bats=createHalloweenBatLayer(gl,project,programFrom,vao)}
+        bats?.render(sy,cy,sp,cp,darkMode,timeMs)
+      }
     },
     dispose() {
+      bats?.dispose()
+      if(elementBuffer) gl.deleteBuffer(elementBuffer)
       if (meshArray) vao?.deleteVertexArrayOES(meshArray)
       if (glowArray) vao?.deleteVertexArrayOES(glowArray)
       gl.deleteBuffer(buffer);gl.deleteBuffer(glowBuffer);gl.deleteBuffer(sequenceBuffer)
@@ -236,7 +271,7 @@ export function startRenderer(canvas: HTMLCanvasElement) {
 }
 
 // A single still frame of the same mesh when WebGL is blocked or context is lost.
-export function renderStill(canvas: HTMLCanvasElement, scene: SceneMesh, yaw: number, pitch: number, dark: boolean, chase=false) {
+export function renderStill(canvas: HTMLCanvasElement, scene: SceneMesh, yaw: number, pitch: number, dark: boolean, chase=false, sealEdges=false) {
   const {vertices:mesh,glows,tone,sequence}=scene
   const ctx=canvas.getContext('2d')
   if (!ctx) return
@@ -252,6 +287,11 @@ export function renderStill(canvas: HTMLCanvasElement, scene: SceneMesh, yaw: nu
   }
   faces.sort((a,b)=>a.depth-b.depth)
   ctx.clearRect(0,0,w,h)
+  if(sealEdges) {
+    ctx.save()
+    ctx.lineJoin='round'
+    ctx.lineWidth=.80
+  }
   for(const {j} of faces) {
     const a=flat[j]!,b=flat[j+1]!,c=flat[j+3]!,d=flat[j+4]!,e=flat[j+6]!,f=flat[j+7]!
     if(Math.abs((c-a)*(f-b)-(e-a)*(d-b))<.08) continue
@@ -265,13 +305,18 @@ export function renderStill(canvas: HTMLCanvasElement, scene: SceneMesh, yaw: nu
       return Math.min(255,Math.round(c*(isBulb?.23:1)*(shade*(1-emission)+emission)*255))
     }
     ctx.fillStyle=`rgb(${channel(6)*(.83+.17*tone.key[0])} ${channel(7)*(.83+.17*tone.key[1])} ${channel(8)*(.83+.17*tone.key[2])})`
-    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath();ctx.fill()
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath()
+    // Adjacent antialiased paths can expose the back of a recessed opening.
+    if(sealEdges) { ctx.strokeStyle=ctx.fillStyle; ctx.stroke() }
+    ctx.fill()
   }
+  if(sealEdges) ctx.restore()
   ctx.save()
+  if(sealEdges) ctx.globalCompositeOperation='screen'
   for(let i=0;i<glows.length;i+=GLOW_STRIDE) {
     if(chase && glows[i+8]) continue
     const x=glows[i]!,y=glows[i+1]!,z=glows[i+2]!,q=z*cos-x*sin,depth=q*co-y*si
-    if(depth<-.06 && glows[i+3]!<.16) continue
+    if(depth<-.06 && (sealEdges || glows[i+3]!<.16)) continue
     const p=.677/(1-.105*depth), cx=(1+(x*cos+z*sin)*p)*w/2,cy=(1-(y*co+q*si)*p)*h/2
     const r=glows[i+3]!*p*w/2
     const pigment=[0,1,2].map(c=>Math.round(glows[i+4+c]!*255)).join(' ')

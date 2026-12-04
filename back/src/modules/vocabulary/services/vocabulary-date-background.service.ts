@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Background } from '../../../entities/background.entity';
 import { UserBackground } from '../../../entities/user-background.entity';
+import { normalizePresetUrl } from '../../background/preset-backgrounds';
 import { VocabularyDateBackground } from '../../../entities/vocabulary-date-background.entity';
 
 @Injectable()
@@ -37,7 +38,7 @@ export class VocabularyDateBackgroundService {
       if (existing) return { date, backgroundUrl: existing.backgroundUrl };
     }
 
-    const backgroundUrl = typeof value === 'string' ? value.trim() : null;
+    const backgroundUrl = typeof value === 'string' ? normalizePresetUrl(value.trim()) : null;
     if (backgroundUrl) {
       const manager = this.settings.manager;
       const [preset, personal] = await Promise.all([

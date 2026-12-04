@@ -8,6 +8,8 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditDateGroupDisclosure, dateGroupDisclosureFixture } from './date-group-disclosure-audit.mjs'
+import { auditBackgroundPicker, backgroundFixture } from './background-picker-audit.mjs'
 import { auditSeasonalModels, sceneProbeScript } from './seasonal-home-model-audit.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -21,6 +23,7 @@ const height = Math.max(240, Number(process.argv.find((a)=>a.startsWith('--heigh
 const locale = process.argv.find((a)=>a.startsWith('--locale='))?.slice(9) || 'vi'
 const defaultLocaleAudit = process.argv.includes('--default-locale')
 const posAudit = process.argv.includes('--pos-only')
+const backgroundPickerAudit = process.argv.includes('--background-picker-only')
 const noteAudit = process.argv.includes('--note-only')
 const layoutAudit = process.argv.includes('--layout-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
@@ -30,6 +33,7 @@ const seasonalModelFallback = process.argv.includes('--seasonal-model-fallback')
 // Usage: --seasonal-loading-only --seasonal-loading-case=preview|automatic|off|image-error
 const seasonalLoadingAudit = process.argv.includes('--seasonal-loading-only')
 const seasonalLoadingCase = process.argv.find((a)=>a.startsWith('--seasonal-loading-case='))?.split('=')[1] || 'preview'
+const dateDisclosureAudit = process.argv.includes('--date-disclosure-only')
 const datePaginationAudit = process.argv.includes('--date-pagination-only')
 const dateLayoutAudit = process.argv.includes('--date-layout-only')
 const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progress-only')
@@ -45,7 +49,7 @@ const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
 const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : '5199')
 const api = 'http://127.0.0.1:3055'
-const output = seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
+const output = dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -54,7 +58,7 @@ const defaultRoutes = ['/', '/about', '/login', '/forgot-password', '/register',
   '/favorites', '/history', '/profile', '/voice-settings', '/categories', '/categories/audit-category',
   '/tags', '/tags/audit-tag', '/practice', '/srs', '/learning-progress']
 const seasonalLoadingRoutes = ['/vocabulary', '/vocabulary/by-date', '/favorites', '/history', '/categories', '/tags', '/profile', '/learning-progress']
-const routes = selectedRoutes || (seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
+const routes = selectedRoutes || (dateDisclosureAudit ? ['/vocabulary/by-date'] : backgroundPickerAudit ? ['/vocabulary', '/vocabulary/by-date'] : seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
 const guestRoutes = new Set(['/login', '/forgot-password', '/register'])
 const tempDir = mkdtempSync(resolve(tmpdir(), 'vocab-responsive-'))
 const children = []
@@ -178,7 +182,8 @@ function mockPayload(url, method, postData, currentRoute) {
   }
   if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1,meta:{page:1,limit:6,total:words.length,pageCount:1}}
   if (path === '/vocabulary/by-learning-date') {
-    if (learningStatusAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
+    if (dateDisclosureAudit) return dateGroupDisclosureFixture(words[0]);
+    if (learningStatusAudit || backgroundPickerAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
     if (datePaginationAudit) return Array.from({ length: 9 }, (_, i) => {
       const date = '2026-11-' + (24 - i);
       return { date, count: 1, vocabularies: [{ ...words[0], id: date, createdAt: date + 'T09:00:00Z' }] };
@@ -241,6 +246,7 @@ function mockPayload(url, method, postData, currentRoute) {
   if (path.includes('/srs/') || path.startsWith('/srs')) return {totalWords:12,availableWords:4,dueWords:2,newWords:2,reviewed24h:0,reviews:[],items:[],data:[],total:0,meta:{page:1,limit:5,total:0,pageCount:0}}
   if (path === '/learning-progress') return {totalWords:12,masteredWords:4,learningWords:6,newWords:2,masteryPercentage:33.3,totalScore:170,averageScore:85,rank:'beginner',rankProgress:0.3,practiceStats:{totalPractices:6,flashcardCount:2,multipleChoiceCount:1,typingCount:1,listeningCount:1,snakeCount:1,correctAnswers:25,wrongAnswers:5,accuracy:83.3,totalTimeSpent:100},streak:{currentStreak:2,longestStreak:3,lastPracticeDate:'2026-11-21',isActiveToday:false},weeklyProgress:[],achievements:[]}
   if (path === '/voice') return []
+  if (backgroundPickerAudit && path.startsWith('/backgrounds')) return backgroundFixture(new URL(url), [])
   if (path.startsWith('/backgrounds')) return []
   return method === 'OPTIONS' ? {} : []
 }
@@ -309,7 +315,7 @@ try {
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', new URL(base).port, '--strictPort'],
     {cwd:root,env:{...process.env,VITE_API_URL:api},windowsHide:true,stdio:'ignore'})
   children.push(vite)
-  await waitFor(base)
+  await waitFor(base, (backgroundPickerAudit || dateDisclosureAudit) ? 45000 : 15000)
   const chrome = spawn(browserPath, ['--headless=new',...(!seasonalModelAudit ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
     '--disable-background-networking','--disable-extensions','--remote-allow-origins=*',
     ...(seasonalModelAudit && process.argv.includes('--seasonal-model-software') ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []),
@@ -340,6 +346,7 @@ try {
         send(method,{requestId:id,...(method === 'Fetch.failRequest' ? {errorReason:'Failed'} : {})}).catch(()=>{})
         return
       }
+      if (backgroundPickerAudit && request.method === 'GET' && /backgrounds\/(mine\/)?page$/.test(new URL(request.url).pathname)) await pause(500)
       if (seasonalLoadingAudit && request.method === 'GET') {
         const path = new URL(request.url).pathname
         await pause(path === '/auth/me' ? 650 : path === '/seasonal/state' ? 1100 : 6000)
@@ -393,12 +400,13 @@ try {
     for (const width of widths) {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
       if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
-      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:!profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:backgroundPickerAudit ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
+      if (backgroundPickerAudit) await send('Emulation.setTouchEmulationEnabled',{enabled:width < 768})
       for (const route of routes) {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+        const auditStorage = dateDisclosureAudit || backgroundPickerAudit || seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
           localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
@@ -431,6 +439,20 @@ try {
           continue;
         }
         await pause(900)
+        if (dateDisclosureAudit) {
+          const result = await auditDateGroupDisclosure({ evaluate });
+          const pass = result?.checks?.quickReopen === true && Object.values(result.checks).every(v => v === true);
+          console.log('DATE_DISCLOSURE ' + width + ' ' + theme + ' ' + JSON.stringify(result));
+          scenarioResults.push({theme,width,route,scenario:'date-group-disclosure',activated:pass,visiblePanel:pass,...result});
+          continue;
+        }
+        if (backgroundPickerAudit) {
+          const check = await auditBackgroundPicker({ evaluate, pause, route, width });
+          const pass = check?.personalSecond === true && Object.values(check).every(value => value === true);
+          console.log('BACKGROUND_PICKER ' + route + ' ' + width + ' ' + theme + ' ' + JSON.stringify(check));
+          scenarioResults.push({theme,width,route,scenario:'background-picker',activated:pass,visiblePanel:pass});
+          continue;
+        }
         if (seasonalModelAudit) {
           const audit = await auditSeasonalModels({evaluate,send,pause,width,theme,fallback:seasonalModelFallback})
           scenarioResults.push({theme,width,route,scenario:'seasonal-home-model',activated:audit.pass,visiblePanel:audit.pass,...audit})

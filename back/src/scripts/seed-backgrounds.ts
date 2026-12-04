@@ -343,7 +343,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'LA Arts District',
-            url: 'https://images.unsplash.com/photo-1460881680093-7f08e0e78c2f?w=1920&q=80',
+            url: '/preset-backgrounds/la-arts-district.webp',
             category: 'losangeles',
             icon: '🎨',
             color: '#e17055',
@@ -433,7 +433,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'Bukchon Hanok',
-            url: 'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=1920&q=80',
+            url: '/preset-backgrounds/bukchon-hanok.webp',
             category: 'seoul',
             icon: '🏠',
             color: '#795548',
@@ -580,7 +580,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'NYC Night Rain',
-            url: 'https://images.unsplash.com/photo-1517911041065-4c8c3e6e5a5a?w=1920&q=80',
+            url: '/preset-backgrounds/nyc-night-rain.webp',
             category: 'newyork',
             icon: '🌧️',
             color: '#636e72',
@@ -703,7 +703,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'Christmas Candles',
-            url: 'https://images.unsplash.com/photo-1512389142860-9c449e58a814?w=1920&q=80',
+            url: '/preset-backgrounds/christmas-candles.webp',
             category: 'christmas',
             icon: '🕯️',
             color: '#f39c12',
@@ -743,7 +743,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'Gingerbread House',
-            url: 'https://images.unsplash.com/photo-1512389142860-9c449e58a814?w=1920&q=80',
+            url: '/preset-backgrounds/gingerbread-house.webp',
             category: 'christmas',
             icon: '🏠',
             color: '#d35400',
@@ -833,7 +833,7 @@ async function seedBackgrounds() {
         },
         {
             name: 'Easter Garden',
-            url: 'https://images.unsplash.com/photo-1455659817273-f96807779a8a?w=1920&q=80',
+            url: '/preset-backgrounds/easter-garden.webp',
             category: 'easter',
             icon: '🌻',
             color: '#00b894',

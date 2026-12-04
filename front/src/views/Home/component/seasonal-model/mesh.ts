@@ -50,11 +50,11 @@ export class Mesh {
     })
   }
 
-  tri(a: Vec, b: Vec, c: Vec, pigment: Color, polish = .08, normals?: [Vec, Vec, Vec]) {
+  tri(a: Vec, b: Vec, c: Vec, pigment: Color, polish = .08, normals?: [Vec, Vec, Vec], tints?: [Color, Color, Color]) {
     const flat = normals?.[0] ?? unit(cross(sub(b,a),sub(c,a)))
-    this.data.push(...a,...flat,...pigment,polish,
-      ...b,...(normals?.[1] ?? flat),...pigment,polish,
-      ...c,...(normals?.[2] ?? flat),...pigment,polish)
+    this.data.push(...a,...flat,...(tints?.[0] ?? pigment),polish,
+      ...b,...(normals?.[1] ?? flat),...(tints?.[1] ?? pigment),polish,
+      ...c,...(normals?.[2] ?? flat),...(tints?.[2] ?? pigment),polish)
   }
 
   quad(a: Vec,b: Vec,c: Vec,d: Vec,pigment: Color,polish = .08) {

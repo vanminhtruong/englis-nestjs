@@ -36,6 +36,10 @@ async function bootstrap() {
     }),
   );
 
+  app.useStaticAssets(join(__dirname, '..', 'public', 'preset-backgrounds'), {
+    prefix: '/preset-backgrounds/',
+  });
+
   // Serve static files from uploads directory
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/uploads/',

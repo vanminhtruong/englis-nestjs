@@ -1,8 +1,9 @@
 <template>
-  <div class="flex items-center justify-center py-12 sm:py-24">
+  <div class="flex items-center justify-center" :class="compact ? 'py-6' : 'py-12 sm:py-24'">
     <div class="relative">
       <SeasonalSpinner
-        class="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"
+        class="border-primary-200 border-t-primary-600 rounded-full motion-safe:animate-spin"
+        :class="compact ? 'w-9 h-9 border-2' : 'w-16 h-16 border-4'"
       />
       <div
         class="absolute inset-0 flex items-center justify-center font-bold text-xs text-primary-600"
@@ -17,6 +18,7 @@
 import SeasonalSpinner from './common/SeasonalSpinner.vue'
 interface Props {
   text?: string;
+  compact?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {

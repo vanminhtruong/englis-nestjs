@@ -6,6 +6,8 @@ import { cleanupUnusedUploads } from '../../../common/services/unused-upload';
 import { UploadService } from '../../../common/services/upload.service';
 import { downloadRemoteBackground } from './remote-background-download';
 
+import { BACKGROUND_PAGE_SIZE, backgroundPage } from '../background-page';
+
 interface BackgroundUpload {
   buffer?: Buffer;
   size?: number;
@@ -26,6 +28,16 @@ export class UserBackgroundService {
       where: { userId },
       order: { createdAt: 'DESC', id: 'DESC' },
     });
+  }
+
+  async findMinePage(userId: string, page: number) {
+    const [rows, total] = await this.repository.findAndCount({
+      where: { userId },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (page - 1) * BACKGROUND_PAGE_SIZE,
+      take: BACKGROUND_PAGE_SIZE,
+    });
+    return backgroundPage(rows, total, page);
   }
 
   async importFromUrl(userId: string, url: string): Promise<UserBackground> {

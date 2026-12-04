@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VocabularyService } from './services/vocabulary.service';
+import { normalizePresetUrl } from '../background/preset-backgrounds';
 import { VocabularyDateBackgroundService } from './services/vocabulary-date-background.service';
 import { CreateVocabularyDto } from './dto/create-vocabulary.dto';
 import { UpdateVocabularyDto } from './dto/update-vocabulary.dto';
@@ -330,7 +331,7 @@ export class VocabularyController {
     @Request() req,
   ) {
     return this.vocabularyService.update(id, req.user.id, {
-      backgroundUrl: body.backgroundUrl ?? null,
+      backgroundUrl: normalizePresetUrl(body.backgroundUrl ?? null),
       animatedBackground: body.animatedBackground ?? null,
     } as any);
   }

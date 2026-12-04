@@ -27,6 +27,7 @@ export interface SceneMesh {
   sequence?: Uint8Array
   control?: Vec
   packed?: ArrayBuffer
+  indices?: Uint16Array
 }
 
 export const neutralTone: SceneTone = { key:[1,.91,.79], fill:[.47,.64,.78] }

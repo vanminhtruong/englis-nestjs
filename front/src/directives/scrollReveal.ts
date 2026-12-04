@@ -7,6 +7,7 @@ type State = {
   animation?: Animation
   paint: boolean
   surface: boolean
+  disclosure: boolean
   list: boolean
   intersecting: boolean
   nearViewport: boolean
@@ -170,6 +171,13 @@ function show(el: HTMLElement, state: State, animate: boolean, delay = 0) {
   }
 }
 
+export function settleDisclosureReveals(container: HTMLElement) {
+  for (const element of container.querySelectorAll<HTMLElement>('[data-scroll-reveal="entering"]')) {
+    const state = states.get(element)
+    if (state?.disclosure) show(element, state, false)
+  }
+}
+
 function sharedObserver() {
   observer ??= new IntersectionObserver(entries => {
     const entering: { el: HTMLElement; state: State; rect: DOMRectReadOnly }[] = []
@@ -182,6 +190,13 @@ function sharedObserver() {
       if (state.batchMode === 'far' && !focused) continue
       state.intersecting = entry.isIntersecting
       if (entry.isIntersecting || focused) {
+        // A disclosure already animates entry; don't also start a staggered
+        // rise for each visible row. Normal scroll entry resumes right after.
+        if (state.disclosure && el.closest('[data-date-disclosure-motion]')) {
+          show(el, state, false)
+          state.observed = true
+          continue
+        }
         if (!focused && motionEnabled && (state.outside || !state.observed) && typeof el.animate === 'function') {
           entering.push({ el, state, rect: entry.boundingClientRect })
           continue
@@ -268,12 +283,13 @@ function observeCard(el: HTMLElement, state: State, mode: 'individual' | 'near' 
 
 export const vScrollReveal: Directive<HTMLElement> = {
   mounted(el, binding) {
-    if (typeof IntersectionObserver === 'undefined') return
+    if (binding.value === false || typeof IntersectionObserver === 'undefined') return
     const state: State = {
       observed: false,
       outside: false,
       paint: !!binding.modifiers.paint,
       surface: !!binding.modifiers.surface,
+      disclosure: !!binding.modifiers.disclosure,
       list: !!binding.modifiers.list,
       intersecting: false,
       nearViewport: true,
@@ -288,7 +304,10 @@ export const vScrollReveal: Directive<HTMLElement> = {
       },
     }
     states.set(el, state)
-    el.dataset.scrollReveal = 'pending'
+    if (binding.value === 'immediate-if-visible' && !outsideViewport(el.getBoundingClientRect())) {
+      state.observed = true
+      show(el, state, false)
+    } else el.dataset.scrollReveal = 'pending'
     if (state.list) {
       el.dataset.revealList = ''
       if (state.paint) {
@@ -301,6 +320,14 @@ export const vScrollReveal: Directive<HTMLElement> = {
     el.addEventListener('focusout', state.blur)
     count++
     if (!state.list || !state.paint) sharedObserver().observe(el)
+  },
+  updated(el, binding) {
+    if (binding.value !== 'immediate-if-visible' || binding.oldValue === binding.value) return
+    const state = states.get(el)
+    if (state && !outsideViewport(el.getBoundingClientRect())) {
+      state.observed = true
+      show(el, state, false)
+    }
   },
   beforeUnmount(el) {
     const state = states.get(el)

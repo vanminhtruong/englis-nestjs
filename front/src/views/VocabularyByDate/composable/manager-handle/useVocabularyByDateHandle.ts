@@ -75,21 +75,25 @@ export function useVocabularyByDateHandle(
     void speakPreferred(word)
   }
 
-  function formatDate(dateString: string): string {
-    const date = new Date(dateString);
+  const dateFormatter = computed(() => {
     const localeMap: Record<string, string> = {
       en: "en-US",
       vi: "vi-VN",
       ko: "ko-KR",
       "zh-CN": "zh-CN",
     };
-    return date.toLocaleDateString(localeMap[locale.value] || "en-US", {
+    return new Intl.DateTimeFormat(localeMap[locale.value] || "en-US", {
       timeZone: "UTC",
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric",
     });
+  });
+
+  function formatDate(dateString: string): string {
+    const date = new Date(dateString);
+    return Number.isFinite(date.getTime()) ? dateFormatter.value.format(date) : date.toLocaleDateString();
   }
 
   function getDifficultyColor(difficulty: string): string {
