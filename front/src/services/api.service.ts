@@ -1,3 +1,4 @@
+import type { VocabularyLayout } from '../stores/auth.store'
 import axios from "axios";
 import { useAuthStore } from "../stores/auth.store";
 import type { BackgroundPage, PresetBackground } from "../types/background-page";
@@ -75,7 +76,7 @@ export default {
     changePassword: (data: { currentPassword: string; newPassword: string }) =>
       apiClient.put("/auth/password", data),
     updateTheme: (theme: string) => apiClient.put("/auth/theme", { theme }),
-    updateVocabularyLayout: (layout: "grid" | "list") => apiClient.put("/auth/layout", { layout }),
+    updateVocabularyLayout: (layout: VocabularyLayout) => apiClient.put("/auth/layout", { layout }),
     updateCategoriesLayout: (layout: "grid" | "list") =>
       apiClient.put("/auth/categories-layout", { layout }),
     recalculateWords: () => apiClient.post("/auth/recalculate-words"),

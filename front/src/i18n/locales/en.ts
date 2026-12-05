@@ -76,6 +76,14 @@ export default {
   },
 
   header: {
+    accountMenu: {
+      label: "Account menu",
+      shortcuts: "Shortcuts",
+      showAll: "View all",
+      collapse: "Collapse",
+      pin: "Pin {item} as the first shortcut",
+      unpin: "Unpin shortcut",
+    },
     home: "Home",
     vocabulary: "Vocabulary",
     allVocabularies: "All Vocabularies",

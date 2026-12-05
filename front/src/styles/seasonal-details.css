@@ -756,6 +756,12 @@
   --tw-ring-color: var(--seasonal-highlight);
 }
 
+[data-seasonal-event] [data-seasonal-profile-theme-badge] {
+  color: var(--profile-hover-ink);
+  background-color: var(--profile-hover-surface);
+  border-color: var(--profile-hover-line);
+}
+
 [data-seasonal-event] [data-seasonal-profile] [role='switch'] svg {
   color: var(--event-solid);
 }

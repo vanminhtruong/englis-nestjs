@@ -1,3 +1,4 @@
+import { isVocabularyLayout } from '../vocabulary-layout';
 import { normalizeSynonyms } from '../vocabulary-synonyms';
 import { EntityManager } from 'typeorm';
 import { Category } from '../../entities/category.entity';
@@ -876,7 +877,7 @@ export async function mergeUserDataSnapshot(
     const current = await userRepo.findOneByOrFail({ id: userId });
     const changes: SnapshotPreferences = {};
     if ((theme === 'light' || theme === 'dark') && theme !== current.theme) changes.theme = theme;
-    if ((vocabularyLayout === 'grid' || vocabularyLayout === 'list') && vocabularyLayout !== current.vocabularyLayout) {
+    if ((isVocabularyLayout(vocabularyLayout)) && vocabularyLayout !== current.vocabularyLayout) {
       changes.vocabularyLayout = vocabularyLayout;
     }
     if ((preferredVoiceKey === null || (typeof preferredVoiceKey === 'string' && preferredVoiceKey.length <= 512))

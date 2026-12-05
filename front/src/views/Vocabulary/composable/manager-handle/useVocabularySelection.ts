@@ -9,6 +9,7 @@ export function useVocabularySelection(filteredVocabularies: ComputedRef<{ id: s
         showBulkAddToTabModal,
         isAllVocabulariesSelected: selection.isAllSelected,
         toggleVocabularySelection: selection.toggleSelection,
+        toggleGroup: selection.toggleGroup,
         toggleSelectAll: selection.toggleSelectAll,
         clearSelection: selection.clearSelection,
         openBulkAddToTab: () => { showBulkAddToTabModal.value = true },

@@ -77,6 +77,14 @@ export default {
   },
 
   header: {
+    accountMenu: {
+      label: "계정 메뉴",
+      shortcuts: "바로가기",
+      showAll: "전체 보기",
+      collapse: "접기",
+      pin: "{item} 항목을 첫 번째 바로가기로 고정",
+      unpin: "바로가기 고정 해제",
+    },
     home: "홈",
     vocabulary: "어휘",
     allVocabularies: "전체 어휘",

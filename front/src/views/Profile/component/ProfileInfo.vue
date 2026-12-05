@@ -145,6 +145,7 @@
           </div>
           <div>
             <span
+              data-seasonal-profile-theme-badge
               class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold border shadow-sm transition-colors"
               :class="
                 profile?.theme === 'dark'

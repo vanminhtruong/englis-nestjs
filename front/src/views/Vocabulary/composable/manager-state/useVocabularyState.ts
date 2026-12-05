@@ -1,6 +1,6 @@
 import { ref, reactive, computed } from 'vue'
 import { useVocabularyStore } from '../../../../stores/vocabulary.store'
-import { useAuthStore } from '../../../../stores/auth.store'
+import { useAuthStore, type VocabularyLayout } from '../../../../stores/auth.store'
 import type { VocabularyForm, VocabularyFilter } from '../../interface/vocabulary.interface'
 
 export function useVocabularyState() {
@@ -37,9 +37,8 @@ export function useVocabularyState() {
   const showDifficultyDropdown = ref(false)
   const showDetailModal = ref(false)
   const selectedVocabulary = ref<any>(null)
-  const layoutMode = ref<'grid' | 'list'>(authStore.user?.vocabularyLayout || 'grid')
+  const layoutMode = ref<VocabularyLayout>(authStore.user?.vocabularyLayout || 'grid')
   const isPersistingLayout = ref(false)
-  const isGridLayout = computed(() => layoutMode.value === 'grid')
 
   const difficultyLabel = computed(() => {
     if (filter.difficulty === 'easy') return 'vocabulary.easy'
@@ -134,7 +133,6 @@ export function useVocabularyState() {
     handleEditFromDetail,
     layoutMode,
     isPersistingLayout,
-    isGridLayout,
     difficultyLabel,
     setDifficultyFilter,
   }

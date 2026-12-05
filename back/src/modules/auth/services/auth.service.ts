@@ -1,3 +1,4 @@
+import type { VocabularyLayout } from '../../../common/vocabulary-layout';
 import {
   Injectable,
   BadRequestException,
@@ -193,7 +194,7 @@ export class AuthService {
     return this.userRepository.update(userId, { theme });
   }
 
-  async updateVocabularyLayout(userId: string, layout: 'grid' | 'list') {
+  async updateVocabularyLayout(userId: string, layout: VocabularyLayout) {
     return this.userRepository.update(userId, { vocabularyLayout: layout });
   }
 

@@ -17,15 +17,12 @@ export function useVocabularyFilterHandle(
 ) {
   function handlePageChange(page: number) {
     store.setPage(page)
-    const difficulty = (['easy', 'medium', 'hard'] as const).find(
-      (level) => level === filter.difficulty,
-    )
     vocabularyService.loadVocabularies({
       page,
       limit: store.limit,
       search: filter.search,
       partOfSpeech: filter.partOfSpeech,
-      difficulty,
+      difficulty: filter.difficulty,
       tabId: filter.tabId,
       categoryIds: filter.categoryIds,
       tags: filter.tags,

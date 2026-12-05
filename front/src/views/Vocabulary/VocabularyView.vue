@@ -4,9 +4,7 @@
       <div class="mb-8">
         <VocabularyHeader v-scroll-reveal
           :title="t('vocabulary.title')"
-          :grid-label="t('vocabulary.gridView')"
-          :list-label="t('vocabulary.listView')"
-          :is-grid-layout="vocabularyState.isGridLayout"
+          :layout-mode="vocabularyState.layoutMode"
           :is-persisting-layout="vocabularyState.isPersistingLayout"
           @change:layout="vocabularyLayoutHandle.handleLayoutModeChange"
         />
@@ -41,6 +39,7 @@
           />
 
           <VocabularyAdvancedFilters
+            :results-motion-target="resultsMotionTarget"
             :selected-categories="vocabularyState.filter.categoryIds || []"
             :selected-tags="vocabularyState.filter.tags || []"
             :current-difficulty="vocabularyState.filter.difficulty"
@@ -76,6 +75,7 @@
         </div>
       </div>
 
+      <div ref="resultsMotionTarget" data-vocabulary-results-motion>
       <AppLoading v-if="vocabularyState.store.loading" />
 
       <div v-scroll-reveal v-else-if="vocabularyState.filteredVocabularies.length === 0" class="text-center py-12">
@@ -94,47 +94,25 @@
         </button>
       </div>
 
-      <div v-else>
-        <VocabularyGrid
-          v-if="vocabularyState.isGridLayout"
-          :vocabularies="vocabularyState.filteredVocabularies"
-          :t="t"
-          :format-date="dateFormat.formatDate"
-          :selected-ids="selectionHandle.selectedVocabularyIds.value"
-          :tabs="tabHandle.tabs.value"
-          :show-tab-assignment="tabHandle.activeTabId.value === null"
-          @speak="vocabularyHandle.handleSpeak"
-          @toggle-pin="vocabularyHandle.handleTogglePin"
-          @toggle-favorite="vocabularyHandle.handleToggleFavorite"
-          @open-detail="vocabularyState.openDetailModal"
-          @open-edit="vocabularyState.openEditModal"
-          @delete="vocabularyHandle.handleDelete"
-          @open-image="mediaPreview.openImagePreview"
-          @open-video="mediaPreview.openVideoPreview"
-          @toggle-selection="selectionHandle.toggleVocabularySelection"
-          @manage-tabs="tabHandle.openTabManager"
-        />
-
-        <VocabularyList
-          v-else
-          :vocabularies="vocabularyState.filteredVocabularies"
-          :t="t"
-          :format-date="dateFormat.formatDate"
-          :selected-ids="selectionHandle.selectedVocabularyIds.value"
-          :tabs="tabHandle.tabs.value"
-          :show-tab-assignment="tabHandle.activeTabId.value === null"
-          @speak="vocabularyHandle.handleSpeak"
-          @toggle-pin="vocabularyHandle.handleTogglePin"
-          @toggle-favorite="vocabularyHandle.handleToggleFavorite"
-          @open-detail="vocabularyState.openDetailModal"
-          @open-edit="vocabularyState.openEditModal"
-          @delete="vocabularyHandle.handleDelete"
-          @open-image="mediaPreview.openImagePreview"
-          @open-video="mediaPreview.openVideoPreview"
-          @toggle-selection="selectionHandle.toggleVocabularySelection"
-          @manage-tabs="tabHandle.openTabManager"
-        />
-      </div>
+      <component
+        :is="vocabularyState.layoutMode === 'grid' ? VocabularyGrid : VocabularyList"
+        v-else-if="vocabularyState.layoutMode !== 'tree'"
+        :vocabularies="vocabularyState.filteredVocabularies"
+        v-bind="cardProps" v-on="cardActions"
+      />
+      <VocabularyTree
+        v-if="vocabularyState.layoutMode === 'tree'"
+        v-show="!vocabularyState.store.loading && vocabularyState.filteredVocabularies.length > 0"
+        v-model:grouping="treeGrouping"
+        :vocabularies="vocabularyState.filteredVocabularies"
+        :category-ids="vocabularyState.filter.categoryIds ?? []"
+        :result-scope="treeScope"
+        :selected-ids="selectionHandle.selectedVocabularyIds.value"
+        @select-branch="selectionHandle.toggleGroup"
+        v-slot="{ words }"
+      >
+        <VocabularyList tree-detail :vocabularies="words" v-bind="cardProps" v-on="cardActions" />
+      </VocabularyTree>
 
       <Pagination
         v-if="
@@ -145,10 +123,11 @@
         @update:page="vocabularyFilterHandle.handlePageChange"
         @page-change="vocabularyFilterHandle.handlePageChange"
       />
+      </div>
     </div>
 
     <!-- Sticky Add Button -->
-  <Teleport to="#app-floating-actions">
+  <Teleport defer to="#app-floating-actions">
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="opacity-0"
@@ -259,7 +238,7 @@
 
 <script setup lang="ts">
 import AppLoading from '../../components/AppLoading.vue';
-import { defineAsyncComponent, proxyRefs, ref } from "vue";
+import { computed, defineAsyncComponent, proxyRefs, ref } from "vue";
 import SeasonalActionIcon from "../../components/common/SeasonalActionIcon.vue";
 import { useToast } from "../../composables/useToast";
 import { vocabularyService } from "./service/vocabulary.service";
@@ -279,6 +258,10 @@ import enLang from "./language/en";
 import viLang from "./language/vi";
 import koLang from "./language/ko";
 import zhCNLang from "./language/zh-CN";
+
+import type { TreeMode } from './utils/vocabularyTree';
+const VocabularyTree = defineAsyncComponent(() => import('./component/VocabularyTree.vue'));
+const treeGrouping = ref<TreeMode>('auto');
 
 const VocabularyHeader = defineAsyncComponent(
   () => import("./component/VocabularyHeader.vue") as any,
@@ -343,9 +326,9 @@ const vocabularyFilterHandle = useVocabularyFilterHandle(
 
 const vocabularyLayoutHandle = useVocabularyLayoutHandle(
   vocabularyStateStore.layoutMode,
-  vocabularyStateStore.filter,
   vocabularyStateStore.store,
   vocabularyStateStore.isPersistingLayout,
+  vocabularyFilterHandle.handlePageChange,
 );
 
 // Media Preview
@@ -356,6 +339,7 @@ const dateFormat = useDateFormat(locale);
 
 // Sticky Button Observer
 const controlsRef = ref<HTMLElement | null>(null);
+const resultsMotionTarget = ref<HTMLElement | null>(null);
 const stickyButton = useStickyButtonObserver(controlsRef);
 
 // Tab Management
@@ -367,6 +351,24 @@ const tabHandle = useVocabularyTabHandle(
 
 // Selection Management
 const selectionHandle = useVocabularySelection(vocabularyStateStore.filteredVocabularies);
+
+const treeScope = computed(() => JSON.stringify([vocabularyState.store.page, vocabularyState.filter]));
+const cardProps = computed(() => ({
+  t, formatDate: dateFormat.formatDate, selectedIds: selectionHandle.selectedVocabularyIds.value,
+  tabs: tabHandle.tabs.value, showTabAssignment: tabHandle.activeTabId.value === null,
+}));
+const cardActions = {
+  speak: vocabularyHandle.handleSpeak,
+  'toggle-pin': vocabularyHandle.handleTogglePin,
+  'toggle-favorite': vocabularyHandle.handleToggleFavorite,
+  'open-detail': vocabularyState.openDetailModal,
+  'open-edit': vocabularyState.openEditModal,
+  delete: vocabularyHandle.handleDelete,
+  'open-image': mediaPreview.openImagePreview,
+  'open-video': mediaPreview.openVideoPreview,
+  'toggle-selection': selectionHandle.toggleVocabularySelection,
+  'manage-tabs': tabHandle.openTabManager,
+};
 
 // Advanced Filter Handle (includes category, tag filters, bulk add, etc.)
 const advancedFilterHandle = useVocabularyAdvancedFilterHandle(
@@ -435,5 +437,32 @@ useVocabularyMount({
 :global([data-seasonal-event] .vocabulary-page .vocabulary-scroll-card),
 :global([data-seasonal-event] .vocabulary-page .vocabulary-scroll-card :is(button, a, img, svg)) {
   transition-property: opacity, transform, translate, rotate, scale;
+}
+
+/* Keep word cards in sync across Grid, List and Tree. These aliases use the
+   same semantic Christmas colors as the rest of the application. */
+[data-seasonal-event='christmas'] .vocabulary-page {
+  --vocab-category-ink: var(--seasonal-fir);
+  --vocab-category-wash: color-mix(in srgb,var(--seasonal-fir) 12%,transparent);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip='category']) {
+  --vocab-chip-ink: var(--vocab-category-ink);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip='tag']) {
+  --vocab-chip-ink: var(--seasonal-teal);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip='easy']) {
+  --vocab-chip-ink: var(--seasonal-fir);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip='medium']) {
+  --vocab-chip-ink: var(--seasonal-gold);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip='hard']) {
+  --vocab-chip-ink: var(--seasonal-ink);
+}
+[data-seasonal-event='christmas'] .vocabulary-page :deep([data-vocab-chip]) {
+  color: var(--vocab-chip-ink, var(--seasonal-ink));
+  background-color: color-mix(in srgb,var(--vocab-chip-ink,var(--seasonal-ink)) 12%,transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--vocab-chip-ink,var(--seasonal-ink)) 42%,transparent);
 }
 </style>

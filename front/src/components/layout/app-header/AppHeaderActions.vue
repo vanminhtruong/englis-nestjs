@@ -48,6 +48,9 @@
     <template v-if="isAuthenticated">
       <div class="hidden xl:block relative z-[70]">
         <button
+          type="button"
+          aria-controls="header-desktop-account"
+          :aria-expanded="isUserMenuOpen"
           @click="$emit('toggle-user-menu')"
           class="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 transition-all"
         >
@@ -98,151 +101,35 @@
         >
           <div
             v-if="isUserMenuOpen"
-            class="absolute right-0 mt-2 w-56 bg-white dark:bg-black backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-[80]"
+            id="header-desktop-account"
+            data-account-menu-panel
+            class="absolute right-0 mt-2 max-h-[calc(100dvh-6rem)] w-64 max-w-[calc(100vw-2rem)] overscroll-contain bg-white dark:bg-black backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-xl shadow-xl overflow-y-auto z-[80]"
           >
-            <div class="p-2">
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/profile"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="profile" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M6 20c0-3.314 2.686-6 6-6s6 2.686 6 6" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.profile") }}</span>
-              </RouterLink>
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/voice-settings"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="voice" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M5 3v18" />
-                    <path d="M19 3v18" />
-                    <rect x="8" y="5" width="8" height="4" rx="1" />
-                    <rect x="8" y="11" width="8" height="4" rx="1" />
-                    <rect x="8" y="17" width="3" height="4" rx="1" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.voiceSettings") }}</span>
-              </RouterLink>
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/favorites"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="favorite" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polygon
-                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-                    />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.favorites") }}</span>
-              </RouterLink>
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/forgotten-words"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="review" compact>
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4h11a3 3 0 0 1 3 3v3M4 4v15a2 2 0 0 0 2 2h5M4 17h7" />
-                    <path d="M14 14a4 4 0 1 1-1 4m1-7v3h3" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.forgottenWords") }}</span>
-              </RouterLink>
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/history"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="history" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.history") }}</span>
-              </RouterLink>
-              <RouterLink
-                @click="$emit('close-user-menu')"
-                to="/learning-progress"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-white/10 hover:text-primary-500 dark:hover:text-primary-400 transition-all"
-              >
-                <SeasonalHeaderIcon kind="progress" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.learningProgress") }}</span>
-              </RouterLink>
-              <button
-                @click="$emit('logout')"
-                class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
-              >
-                <SeasonalHeaderIcon kind="logout" compact>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                </SeasonalHeaderIcon>
-                <span class="font-medium">{{ t("header.logout") }}</span>
-              </button>
-            </div>
+            <AccountMenuLinks class="p-2" @close="$emit('close-user-menu')">
+              <template #logout>
+                <button
+                  @click="$emit('logout')"
+                  class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+                >
+                  <SeasonalHeaderIcon kind="logout" compact>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                  </SeasonalHeaderIcon>
+                  <span class="font-medium">{{ t("header.logout") }}</span>
+                </button>
+              </template>
+            </AccountMenuLinks>
           </div>
         </Transition>
       </div>
@@ -300,7 +187,7 @@
       type="button"
       :aria-label="t('header.profile')"
       :aria-expanded="isMobileAccountMenuOpen"
-      aria-haspopup="true"
+      aria-controls="header-mobile-account"
       @click="$emit('toggle-mobile-account-menu')"
       class="xl:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-all"
     >
@@ -353,6 +240,7 @@ import { defineAsyncComponent, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import SeasonalHeaderIcon from "./SeasonalHeaderIcon.vue";
+import AccountMenuLinks from "./AccountMenuLinks.vue";
 import GuestSeasonalPreview from "./GuestSeasonalPreview.vue";
 
 const LanguageSwitcher = defineAsyncComponent(() => import("../../LanguageSwitcher.vue") as any);

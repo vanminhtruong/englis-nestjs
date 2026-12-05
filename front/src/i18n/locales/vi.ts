@@ -77,6 +77,14 @@ export default {
   },
 
   header: {
+    accountMenu: {
+      label: "Menu tài khoản",
+      shortcuts: "Lối tắt",
+      showAll: "Xem tất cả",
+      collapse: "Thu gọn",
+      pin: "Ghim {item} làm lối tắt đầu tiên",
+      unpin: "Bỏ ghim lối tắt",
+    },
     home: "Trang chủ",
     vocabulary: "Từ vựng",
     allVocabularies: "Tất cả từ vựng",

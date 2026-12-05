@@ -1,20 +1,17 @@
 import { watch } from 'vue'
-import { useAuthStore } from '../../../../stores/auth.store'
+import { useAuthStore, type VocabularyLayout } from '../../../../stores/auth.store'
 import apiService from '../../../../services/api.service'
-import { vocabularyService } from '../../service/vocabulary.service'
 
-const DEFAULT_GRID_LIMIT = 6
-const LIST_VIEW_LIMIT = 5
+const pageSizes: Record<VocabularyLayout, number> = { grid: 6, list: 5, tree: 24 }
 
 export function useVocabularyLayoutHandle(
-  layoutMode: { value: 'grid' | 'list' },
-  filter: { search: string; difficulty: 'all' | 'easy' | 'medium' | 'hard' },
+  layoutMode: { value: VocabularyLayout },
   store: {
     limit: number
     setLimit: (limit: number) => void
-    setPage: (page: number) => void
   },
-  isPersistingLayout: { value: boolean }
+  isPersistingLayout: { value: boolean },
+  loadPage: (page: number) => void
 ) {
   const authStore = useAuthStore()
 
@@ -33,24 +30,16 @@ export function useVocabularyLayoutHandle(
   watch(
     () => layoutMode.value,
     (mode) => {
-      const desiredLimit = mode === 'list' ? LIST_VIEW_LIMIT : DEFAULT_GRID_LIMIT
+      const desiredLimit = pageSizes[mode]
       if (store.limit !== desiredLimit) {
         store.setLimit(desiredLimit)
-        store.setPage(1)
-        const allowed: Array<'easy' | 'medium' | 'hard'> = ['easy', 'medium', 'hard']
-        const difficulty = allowed.find((d) => d === filter.difficulty)
-        vocabularyService.loadVocabularies({
-          page: 1,
-          limit: desiredLimit,
-          search: filter.search || undefined,
-          difficulty,
-        })
+        loadPage(1)
       }
     },
     { immediate: true }
   )
 
-  async function handleLayoutModeChange(mode: 'grid' | 'list') {
+  async function handleLayoutModeChange(mode: VocabularyLayout) {
     if (layoutMode.value === mode || isPersistingLayout.value) return
 
     const previousLayout = layoutMode.value

@@ -4,9 +4,9 @@
     class="w-full flex items-center justify-center"
     :class="compact ? 'mt-1' : 'mt-8'"
   >
-    <nav class="vocab-pager" :class="{ 'vocab-pager--compact': compact }" aria-label="Pagination">
+    <nav class="vocab-pager" :class="{ 'vocab-pager--compact': compact, 'vocab-pager--simple': simple }" :aria-label="label || 'Pagination'">
       <!-- First Page -->
-      <button
+      <button v-if="!simple && !hideEdges"
         class="vocab-pager__button" type="button"
         @click="goToPage(1)"
         :disabled="page === 1"
@@ -32,7 +32,7 @@
         class="vocab-pager__button" type="button"
         @click="goToPage(page - 1)"
         :disabled="page === 1"
-        aria-label="Previous page"
+        :aria-label="previousLabel || 'Previous page'"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -49,7 +49,8 @@
       </button>
 
       <!-- Pages -->
-      <div class="vocab-pager__pages">
+      <span v-if="simple" class="vocab-pager__counter" aria-hidden="true">{{ page }} / {{ pageCount }}</span>
+      <div v-else class="vocab-pager__pages">
         <button
           v-for="p in visiblePages"
           :key="'page-' + p"
@@ -67,7 +68,7 @@
         class="vocab-pager__button" type="button"
         @click="goToPage(page + 1)"
         :disabled="page === pageCount"
-        aria-label="Next page"
+        :aria-label="nextLabel || 'Next page'"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -84,7 +85,7 @@
       </button>
 
       <!-- Last Page -->
-      <button
+      <button v-if="!simple && !hideEdges"
         class="vocab-pager__button" type="button"
         @click="goToPage(pageCount)"
         :disabled="page === pageCount"
@@ -115,6 +116,11 @@ const props = defineProps<{
   page: number;
   pageCount: number;
   compact?: boolean;
+  simple?: boolean;
+  hideEdges?: boolean;
+  label?: string;
+  previousLabel?: string;
+  nextLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -307,6 +313,10 @@ const visiblePages = computed(() => {
 .vocab-pager--compact .vocab-pager__pages { margin-inline: 0.25rem; }
 .vocab-pager--compact .vocab-pager__button { inline-size: 2rem; block-size: 2rem; }
 .vocab-pager--compact .vocab-pager__button[aria-current='page']::before { inline-size: 1.375rem; block-size: 1.375rem; }
+
+.vocab-pager--simple { padding-block:0; }
+.vocab-pager--simple .vocab-pager__button { inline-size:2.25rem; block-size:2.25rem; }
+.vocab-pager__counter { min-inline-size:2.25rem; text-align:center; font-size:.75rem; font-variant-numeric:tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .vocab-pager__button { transition: none; }

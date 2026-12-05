@@ -11,10 +11,11 @@ export function usePagedSelection(items: Readonly<Ref<readonly { id: string }[]>
     const removed = new Set(ids)
     selectedIds.value = selectedIds.value.filter(id => !removed.has(id))
   }
-  function toggleSelectAll() {
-    if (isAllSelected.value) removeIds(items.value.map(item => item.id))
-    else selectedIds.value = [...new Set([...selectedIds.value, ...items.value.map(item => item.id)])]
+  function toggleGroup(ids: readonly string[]) {
+    if (ids.every(id => selectedSet.value.has(id))) removeIds(ids)
+    else selectedIds.value = [...new Set([...selectedIds.value, ...ids])]
   }
+  function toggleSelectAll() { toggleGroup(items.value.map(item => item.id)) }
   function clearSelection() { selectedIds.value = [] }
-  return { selectedIds, selectedSet, isAllSelected, toggleSelection, toggleSelectAll, clearSelection, removeIds }
+  return { selectedIds, selectedSet, isAllSelected, toggleSelection, toggleGroup, toggleSelectAll, clearSelection, removeIds }
 }

@@ -72,6 +72,14 @@ export default {
   },
 
   header: {
+    accountMenu: {
+      label: "账户菜单",
+      shortcuts: "快捷入口",
+      showAll: "查看全部",
+      collapse: "收起",
+      pin: "将{item}固定为首个快捷入口",
+      unpin: "取消固定",
+    },
     home: "首页",
     vocabulary: "词汇",
     allVocabularies: "所有词汇",

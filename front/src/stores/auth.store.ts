@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
+export type VocabularyLayout = 'grid' | 'list' | 'tree'
+
 export interface User {
   id: string
   email: string
@@ -10,7 +12,7 @@ export interface User {
   totalWords: number
   theme?: string
   seasonalThemesEnabled?: boolean
-  vocabularyLayout?: 'grid' | 'list'
+  vocabularyLayout?: VocabularyLayout
   categoriesLayout?: 'grid' | 'list'
   preferredVoiceKey?: string | null
 }

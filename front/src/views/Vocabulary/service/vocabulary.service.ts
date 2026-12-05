@@ -5,6 +5,7 @@ import type { Vocabulary } from '../../../stores/vocabulary.store'
 
 export class VocabularyService {
   private store = useVocabularyStore()
+  private loadRevision = 0
   private lastParams: {
     search?: string;
     partOfSpeech?: import('../utils/partOfSpeech').PartOfSpeech | 'all';
@@ -24,6 +25,7 @@ export class VocabularyService {
     categoryIds?: string[];
     tags?: string[];
   }) {
+    const revision = ++this.loadRevision
     this.store.setLoading(true)
 
     // Update last used filters if explicit values (even null/empty) are provided
@@ -49,13 +51,14 @@ export class VocabularyService {
         categoryIds: this.lastParams.categoryIds?.length ? this.lastParams.categoryIds : undefined,
         tags: this.lastParams.tags?.length ? this.lastParams.tags : undefined,
       })
+      if (revision !== this.loadRevision) return
       const { data, meta } = response.data
       this.store.setVocabularies(data)
       if (meta) this.store.setMeta(meta)
     } catch (error) {
-      console.error('Failed to load vocabularies:', error)
+      if (revision === this.loadRevision) console.error('Failed to load vocabularies:', error)
     } finally {
-      this.store.setLoading(false)
+      if (revision === this.loadRevision) this.store.setLoading(false)
     }
   }
 

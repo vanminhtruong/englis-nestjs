@@ -1,3 +1,4 @@
+import { isVocabularyLayout } from '../vocabulary-layout';
 import type { Cell, CellValue, Worksheet } from 'exceljs';
 import type { HistoryAction } from '../../entities/history.entity';
 import {
@@ -471,7 +472,7 @@ export async function xlsxBufferToSnapshot(buffer: Buffer): Promise<UserDataSnap
     const layout = preferences.text('Vocabulary Layout');
     snapshot.preferences = {
       theme: preferences.text('Theme'),
-      vocabularyLayout: layout === 'grid' || layout === 'list' ? layout : undefined,
+      vocabularyLayout: isVocabularyLayout(layout) ? layout : undefined,
       preferredVoiceKey: preferences.has('Preferred Voice') ? orNull(preferences.text('Preferred Voice')) : undefined,
       seasonalThemesEnabled: preferences.text('Seasonal Themes') ? preferences.yes('Seasonal Themes') : undefined,
     };

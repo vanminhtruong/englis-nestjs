@@ -1,3 +1,4 @@
+import type { VocabularyLayout } from '../../common/vocabulary-layout';
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -180,7 +181,7 @@ export class VocabularyWebSocketGateway
     });
   }
 
-  emitLayoutChanged(userId: string, layout: 'grid' | 'list') {
+  emitLayoutChanged(userId: string, layout: VocabularyLayout) {
     this.server.emit('user:layout:changed', {
       userId,
       layout,

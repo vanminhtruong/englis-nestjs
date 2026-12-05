@@ -144,6 +144,7 @@
                   'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400':
                     vocab.difficulty === 'hard',
                 }"
+                :data-vocab-chip="vocab.difficulty"
                 class="px-3 py-1 rounded-full text-xs font-semibold"
               >
                 {{ t("vocabulary." + vocab.difficulty) }}
@@ -240,20 +241,19 @@
             v-for="category in vocab.categories"
             :key="category.id"
             class="px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1"
-            :style="{
-              backgroundColor: category.color + '20',
-              color: category.color,
-            }"
+            data-vocab-chip="category"
+            :style="{ backgroundColor: 'var(--vocab-category-wash, ' + category.color + '20)', color: 'var(--vocab-category-ink, ' + category.color + ')' }"
           >
             <component
               :is="getIconComponent(category.icon)"
-              :color="category.color"
+              color="currentColor"
               class="w-3 h-3"
             />
             <span>{{ category.name }}</span>
           </span>
           <span
             v-for="tag in vocab.tags"
+            data-vocab-chip="tag"
             :key="tag"
             class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg text-xs"
           >

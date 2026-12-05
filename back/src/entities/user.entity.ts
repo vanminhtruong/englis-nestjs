@@ -1,3 +1,4 @@
+import type { VocabularyLayout } from '../common/vocabulary-layout';
 import {
     Entity,
     PrimaryGeneratedColumn,
@@ -41,8 +42,8 @@ export class User {
     @Column({ default: false })
     seasonalThemesEnabled: boolean;
 
-    @Column({ default: 'grid' })
-    vocabularyLayout: 'grid' | 'list';
+    @Column({ type: 'varchar', default: 'grid' })
+    vocabularyLayout: VocabularyLayout;
 
     @Column({ type: 'text', nullable: true })
     preferredVoiceKey: string | null;

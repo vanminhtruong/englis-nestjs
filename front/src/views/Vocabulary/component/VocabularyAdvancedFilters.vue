@@ -5,7 +5,7 @@
   >
     <!-- Toggle Button -->
     <button
-      type="button" :aria-expanded="isExpanded" class="filters-toggle"
+      type="button" :aria-expanded="isExpanded" :aria-controls="contentId" class="filters-toggle"
       :class="{ 'filters-toggle--active': hasActiveFilters }"
       @click="toggleExpanded"
     >
@@ -41,6 +41,7 @@
 
     <!-- Expandable Content -->
     <Transition
+      :css="!compositedMotion"
       enter-active-class="filters-content--enter-active"
       enter-from-class="filters-content--enter-from"
       enter-to-class="filters-content--enter-to"
@@ -48,7 +49,10 @@
       leave-from-class="filters-content--leave-from"
       leave-to-class="filters-content--leave-to"
     >
-      <div v-if="isExpanded" class="filters-content">
+      <div v-show="isExpanded || floatingDisclosure" ref="disclosure" :id="contentId" class="filters-disclosure"
+        :class="{ 'filters-disclosure--floating': floatingDisclosure }" :inert="!isExpanded">
+        <div class="filters-disclosure__clip">
+          <div v-if="hasExpanded" class="filters-content">
         <!-- Difficulty Filter - Full Width -->
         <div class="filter-group filter-group--difficulty">
           <div class="filter-group__header">
@@ -89,16 +93,16 @@
         </div>
 
         <div class="filters-grid">
-          <ModalSelect class="sm:col-span-2" data-vocabulary-pos-filter :model-value="currentPos" :label="t('vocabulary.partOfSpeech')" :options="posOptions" @update:model-value="emit('update:pos', $event as PartOfSpeech | 'all')" />
-          <ModalSelect data-vocabulary-category-filter multiple searchable compact-selection
-            :model-value="selectedCategories" :options="categoryOptions"
+          <ModalSelect class="sm:col-span-2" data-vocabulary-pos-filter quick-feedback :disabled="!isExpanded" :model-value="currentPos" :label="t('vocabulary.partOfSpeech')" :options="posOptions" @update:model-value="emit('update:pos', $event as PartOfSpeech | 'all')" />
+          <ModalSelect data-vocabulary-category-filter multiple searchable compact-selection window-options quick-feedback
+            :model-value="selectedCategories" :options="categoryOptions" :disabled="!isExpanded"
             :label="labels.categories" :placeholder="categories.length ? labels.chooseCategories : labels.noCategories"
             :search-placeholder="labels.searchCategories" :no-matches-label="labels.noMatchingOptions"
             :selected-only-label="labels.selectedOnly" :clear-label="labels.clear"
             :selection-summary="labels.categorySelectionSummary"
             @update:model-value="updateCategories" />
-          <ModalSelect data-vocabulary-tag-filter multiple searchable compact-selection
-            :model-value="selectedTags" :options="tagOptions"
+          <ModalSelect data-vocabulary-tag-filter multiple searchable compact-selection window-options quick-feedback
+            :model-value="selectedTags" :options="tagOptions" :disabled="!isExpanded"
             :label="labels.tags" :placeholder="availableTags.length ? labels.chooseTags : labels.noTags"
             :search-placeholder="labels.searchTags" :no-matches-label="labels.noMatchingOptions"
             :selected-only-label="labels.selectedOnly" :clear-label="labels.clear"
@@ -116,13 +120,15 @@
           </div>
           <button type="button" data-vocabulary-clear-filters class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" @click="clearAllFilters">{{ labels.clearAll }}</button>
         </div>
+          </div>
+        </div>
       </div>
     </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, useId, watch } from "vue";
 import { useI18n } from 'vue-i18n';
 import { partOfSpeechOptions, type PartOfSpeech } from '../utils/partOfSpeech';
 const { t } = useI18n();
@@ -144,6 +150,7 @@ interface Tag {
 }
 
 const props = defineProps<{
+  resultsMotionTarget?: HTMLElement | null;
   selectedCategories: string[];
   selectedTags: string[];
   currentPos: PartOfSpeech | 'all';
@@ -181,6 +188,16 @@ const emit = defineEmits<{
 }>();
 
 const isExpanded = ref(false);
+const hasExpanded = ref(false);
+const disclosure = ref<HTMLElement | null>(null);
+const compositedMotion = ref(false);
+const floatingDisclosure = ref(false);
+let motionRun = 0;
+let panelAnimation: Animation | undefined;
+let resultsAnimation: Animation | undefined;
+let heightRange: { from: number; to: number } | undefined;
+const contentId = 'vocabulary-advanced-filters-' + useId();
+watch(isExpanded, expanded => { if (expanded) hasExpanded.value = true; }, { flush: 'sync' });
 const categories = ref<Category[]>([]);
 const availableTags = ref<Tag[]>([]);
 
@@ -220,9 +237,84 @@ function getChipIcon(value: string): string {
   return icons[value] || "📚";
 }
 
-function toggleExpanded() {
-  isExpanded.value = !isExpanded.value;
+function clearMotion() {
+  if (panelAnimation) {
+    panelAnimation.onfinish = null;
+    panelAnimation.cancel();
+    panelAnimation = undefined;
+  }
+  resultsAnimation?.cancel();
+  resultsAnimation = undefined;
+  heightRange = undefined;
 }
+
+async function setExpanded(expanded: boolean) {
+  const run = ++motionRun;
+  const panel = disclosure.value;
+  const results = props.resultsMotionTarget;
+  const useCompositor = document.body.dataset.seasonalEvent === 'christmas' &&
+    window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches;
+
+  if (!useCompositor || !panel || !results || typeof panel.animate !== 'function') {
+    clearMotion();
+    floatingDisclosure.value = false;
+    compositedMotion.value = false;
+    isExpanded.value = expanded;
+    return;
+  }
+
+  const previousTop = results.getBoundingClientRect().top;
+  const progress = panelAnimation?.effect?.getComputedTiming().progress;
+  const shown = heightRange && typeof progress === 'number'
+    ? heightRange.from + (heightRange.to - heightRange.from) * progress
+    : isExpanded.value ? panel.offsetHeight : 0;
+
+  clearMotion();
+  compositedMotion.value = true;
+  floatingDisclosure.value = !expanded;
+  isExpanded.value = expanded;
+  await nextTick();
+  if (run !== motionRun) return;
+
+  // Apply the final layout once. Reveal the static-size glass surface with a
+  // clip and move the results visually, without resizing the list each frame.
+  const height = panel.offsetHeight;
+  const delta = previousTop - results.getBoundingClientRect().top;
+  if (!height) {
+    floatingDisclosure.value = false;
+    return;
+  }
+  const from = Math.min(height, Math.max(0, shown));
+  const to = expanded ? height : 0;
+  heightRange = { from, to };
+  const frame = (visible: number): Keyframe => ({
+    clipPath: 'inset(0px 0px ' + (height - visible) + 'px 0px)',
+    opacity: Math.min(1, visible / height * 1.35),
+  });
+  const timing: KeyframeAnimationOptions = {
+    duration: expanded ? 190 : 165,
+    easing: 'cubic-bezier(.25,.52,.45,1)',
+    fill: 'both',
+  };
+  panelAnimation = panel.animate([frame(from), frame(to)], timing);
+  if (Math.abs(delta) > .5) {
+    resultsAnimation = results.animate([{ translate: '0 ' + delta + 'px' }, { translate: '0 0px' }], timing);
+  }
+  panelAnimation.onfinish = () => {
+    if (run !== motionRun) return;
+    floatingDisclosure.value = false;
+    clearMotion();
+  };
+}
+
+function toggleExpanded() {
+  void setExpanded(!isExpanded.value);
+}
+
+onBeforeUnmount(() => {
+  ++motionRun;
+  clearMotion();
+});
 
 function clearAllFilters() {
   emit("update:selectedCategories", []);
@@ -257,14 +349,23 @@ onMounted(() => {
 // Auto-expand when filters are active
 watch(hasActiveFilters, (hasFilters) => {
   if (hasFilters && !isExpanded.value) {
-    isExpanded.value = true;
+    void setExpanded(true);
   }
 });
 </script>
 
 <style scoped>
 .advanced-filters {
+  position: relative;
   margin-top: 16px;
+}
+
+.filters-disclosure--floating {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* Toggle Button */
@@ -371,26 +472,43 @@ watch(hasActiveFilters, (hasFilters) => {
 }
 
 @media (min-width: 640px) { .filters-content { padding: 16px; } }
-/* Animation Classes */
-.filters-content--enter-active,
-.filters-content--leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
+/* Animate only the disclosure track; the glass surface keeps its natural height,
+   padding and margins, including in translations and on narrow screens. */
+.filters-disclosure {
+  display: grid;
+  grid-template-rows: 1fr;
 }
 
-.filters-content--enter-from,
-.filters-content--leave-to {
-  opacity: 0;
-  max-height: 0;
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 0;
+.filters-disclosure__clip {
+  display: flow-root;
+  min-height: 0;
 }
 
-.filters-content--enter-to,
-.filters-content--leave-from {
-  opacity: 1;
-  max-height: 500px;
+@media (prefers-reduced-motion: no-preference) {
+  .filters-content--enter-active,
+  .filters-content--leave-active {
+    transition: grid-template-rows 220ms cubic-bezier(.3,.55,.35,1);
+  }
+
+  .filters-content--enter-active .filters-disclosure__clip,
+  .filters-content--leave-active .filters-disclosure__clip {
+    overflow: clip;
+  }
+
+  .filters-content--enter-active .filters-content,
+  .filters-content--leave-active .filters-content {
+    transition: opacity 180ms ease-out;
+  }
+
+  .filters-content--enter-from,
+  .filters-content--leave-to {
+    grid-template-rows: 0fr;
+  }
+
+  .filters-content--enter-from .filters-content,
+  .filters-content--leave-to .filters-content {
+    opacity: 0;
+  }
 }
 
 /* Filters Grid */
