@@ -13,10 +13,18 @@ export function groupVocabulary(
 ) {
   const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
   const priorities = new Map(selectedCategories.map((id, index) => [id, index]))
+  // Pin updates replace a word in place in the store. Reapply the server's
+  // vocabulary order before grouping, without changing the shared page.
+  const timestamp = (value: string | null | undefined) => value ? Date.parse(value) || 0 : 0
+  const orderedWords = [...words].sort((a, b) =>
+    Number(!!b.isPinned) - Number(!!a.isPinned) ||
+    timestamp(b.pinnedAt) - timestamp(a.pinnedAt) ||
+    timestamp(b.createdAt) - timestamp(a.createdAt)
+  )
 
   function partition(by: Dimension) {
     const buckets = new Map<string, Branch>()
-    for (const word of words) {
+    for (const word of orderedWords) {
       let key: string, label: string, unknown = false
       if (by === 'category') {
         const categories: Category[] = (word.categories ?? []).filter(c => c?.id && typeof c.name === 'string' && c.name.trim())

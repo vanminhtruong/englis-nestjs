@@ -192,7 +192,7 @@ function sharedObserver() {
       if (entry.isIntersecting || focused) {
         // A disclosure already animates entry; don't also start a staggered
         // rise for each visible row. Normal scroll entry resumes right after.
-        if (state.disclosure && el.closest('[data-date-disclosure-motion]')) {
+        if (state.disclosure && el.closest('[data-date-disclosure-motion],[data-tree-disclosure-motion]')) {
           show(el, state, false)
           state.observed = true
           continue

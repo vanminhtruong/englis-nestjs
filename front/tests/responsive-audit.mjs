@@ -29,7 +29,9 @@ const layoutAudit = process.argv.includes('--layout-only')
 const filtersOnly = process.argv.includes('--advanced-filters-only')
 const filterMotion = filtersOnly && process.argv.includes('--advanced-filter-motion')
 const treeRevealAudit = process.argv.includes('--tree-reveal')
-const treeLongAudit = treeRevealAudit || process.argv.includes('--tree-long')
+const treePinAudit = process.argv.includes('--tree-pin')
+const treeFoldAudit = process.argv.includes('--tree-fold')
+const treeLongAudit = treeFoldAudit || treePinAudit || treeRevealAudit || process.argv.includes('--tree-long')
 const treeGroupsAudit = process.argv.includes('--tree-groups')
 const treeAudit = treeLongAudit || treeGroupsAudit || process.argv.includes('--tree-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
@@ -53,7 +55,7 @@ const learningThemeAudit = learningStatusAudit && process.argv.includes('--learn
 const learningBatches = []
 const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
-const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : treeLongAudit ? '5226' : treeGroupsAudit ? '5228' : filtersOnly ? '5231' : '5199')
+const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : treePinAudit ? '5241' : treeFoldAudit ? '5243' : treeLongAudit ? '5226' : treeGroupsAudit ? '5228' : filtersOnly ? '5231' : '5199')
 const api = 'http://127.0.0.1:3055'
 const output = treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
@@ -116,6 +118,11 @@ if (treeAudit) {
   }
 }
 if (posAudit) { words[0].partOfSpeech='noun'; words[1].partOfSpeech='adjective'; words[0].meaning='building design'; words[1].pronunciation='/test/' }
+if (treePinAudit) {
+  const olderPin = words.find(word=>word.id==='long-branch-2');
+  if (olderPin) Object.assign(olderPin,{isPinned:true,pinnedAt:'2026-11-22T09:00:00Z'});
+}
+let treePinWrites = 0;
 const posWrites = [];
 const synonymWrites=[];
 if(synonymAudit){words[0].partOfSpeech='noun';words[0].synonyms=[{word:'design',pronunciation:'/design/',partOfSpeech:'verb',meaning:'design-specific-meaning'},{word:'construction',pronunciation:''},...Array.from({length:18},(_,i)=>({word:'Related '+(i+1),pronunciation:'/test/',partOfSpeech:'noun'}))];}
@@ -171,6 +178,14 @@ function mockPayload(url, method, postData, currentRoute) {
   if(uploadAudit && path==='/vocabulary/settings')return {isFilterExpanded:false,isAllTabHidden:false,activeTabId:uploadActive};
   if (path === '/vocabulary-tabs') return [{id:'tab1', name:'English', icon:'book', vocabularies:words}]
   if (path === '/vocabulary/settings') return {isFilterExpanded: false, isAllTabHidden:false, activeTabId:null}
+  if (treePinAudit && path.startsWith('/vocabulary/') && path.endsWith('/pin') && method==='PATCH') {
+    const row=words.find(word=>word.id===path.split('/')[2]);
+    if(!row)return null;
+    row.isPinned=!row.isPinned;
+    row.pinnedAt=row.isPinned?'2026-12-05T09:00:00Z':null;
+    treePinWrites++;
+    return {...row};
+  }
   if(synonymAudit && path.endsWith('/selected-synonym') && method==='PATCH') {
     const row=words.find(w=>w.id===path.split('/')[2])||synonymWrites.find(w=>w.id===path.split('/')[2]);
     const body=JSON.parse(postData||'{}'); if(!row)return null; row.selectedSynonym=body.selectedSynonym; return {id:row.id,selectedSynonym:row.selectedSynonym};
@@ -343,7 +358,7 @@ try {
     {cwd:root,env:{...process.env,VITE_API_URL:api},windowsHide:true,stdio:'ignore'})
   children.push(vite)
   await waitFor(base, (backgroundPickerAudit || dateDisclosureAudit) ? 45000 : 15000)
-  const chrome = spawn(browserPath, ['--headless=new',...(!seasonalModelAudit && !filterMotion ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
+  const chrome = spawn(browserPath, ['--headless=new',...(!seasonalModelAudit && !filterMotion && !treeFoldAudit ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
     '--disable-background-networking','--disable-extensions','--remote-allow-origins=*',
     ...(seasonalModelAudit && process.argv.includes('--seasonal-model-software') ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []),
     '--remote-debugging-port=9348','--user-data-dir='+resolve(tempDir,'browser'),'--window-size=1280,800',
@@ -427,7 +442,7 @@ try {
     for (const width of widths) {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
       if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
-      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:(filtersOnly || backgroundPickerAudit) ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:(treeFoldAudit || filtersOnly || backgroundPickerAudit) ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
       if (backgroundPickerAudit) await send('Emulation.setTouchEmulationEnabled',{enabled:width < 768})
       for (const route of routes) {
         currentRoute=route
@@ -506,7 +521,7 @@ try {
             prev().click();
             await wait(() => page() === 1, 'return to first page');
             const assertCollapsed = () => {
-              if (q('.tree-disclosure[aria-expanded="true"]',root) || q('.tree-leaf',root)) {
+              if (q('.tree-disclosure[aria-expanded="true"]',root) || q('.tree-leaves:not([hidden]) .tree-leaf',root)) {
                 throw new Error('Unopened parent groups must stay collapsed');
               }
             };
@@ -628,6 +643,7 @@ try {
           continue;
         }
         if (treeLongAudit) {
+          const writesBefore = treePinWrites;
           const result = await evaluate(`(async () => {
             const q = (s, scope = document) => scope.querySelector(s);
             const qa = (s, scope = document) => [...scope.querySelectorAll(s)];
@@ -651,14 +667,92 @@ try {
             const category = await wait(() => q('[data-mode="category"]')?.closest('[role=option]'), 'category option');
             category.click();
             const branch = await wait(() => qa('.tree-branch', root).find(node => q('.tree-count',node)?.textContent.trim() === '18'), '18-word category');
-            const leaves = () => qa('.tree-leaf',branch);
+            const leaves = () => qa('.tree-leaves:not([hidden]) .tree-leaf',branch);
             const prev = () => q('.vocab-pager--simple button:first-child',branch);
             const next = () => q('.vocab-pager--simple button:last-child',branch);
             const index = () => q('.vocab-pager__counter',branch)?.textContent.trim();
             const headline = q('.tree-disclosure',branch);
             if (headline.getAttribute('aria-expanded') !== 'false' || leaves().length) throw new Error('Branch opened without an explicit action');
+            if (${treeFoldAudit}) {
+              const panel = q('.tree-children',branch);
+              const scroll = () => headline.scrollIntoView({block:'center',behavior:'instant'});
+              localStorage.setItem('vocabmaster.seasonal-preview','christmas');
+              window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview',newValue:'christmas'}));
+              await wait(()=>document.body.dataset.seasonalEvent==='christmas','Christmas preview');
+              scroll();
+              await wait(()=>root.dataset.scrollReveal==='visible'&&branch.dataset.scrollReveal==='visible','scroll reveal is settled');
+              headline.dispatchEvent(new PointerEvent('pointerenter'));
+              await wait(()=>panel.dataset.treeWarm==='true'&&qa('.tree-leaf',panel).length===8,'closed branch warms without opening');
+              if (!panel.inert || panel.getClientRects().length || leaves().length) throw new Error('Warming exposed a closed group');
+              const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+              const sample=async opening=>{
+                let last=await tick(), gap=0, armed=false, animated=false, layoutChanges=0;
+                const flow=()=>panel.classList.contains('tree-children--floating')?0:panel.offsetHeight;
+                let lastFlow=flow();
+                const start=performance.now(), heights=[];
+                headline.click();
+                while(performance.now()-start<2000){
+                  const now=await tick();
+                  const parts=getComputedStyle(panel).clipPath.match(/[0-9.]+(?:px|%)/g)||[];
+                  const bottom=parts[2]||'0px';
+                  const box=panel.getBoundingClientRect().height;
+                  const cut=bottom.endsWith('%')?box*parseFloat(bottom)/100:parseFloat(bottom);
+                  const height=Math.max(0,box-cut);
+                  const full=flow();
+                  if(full!==lastFlow)layoutChanges++;
+                  lastFlow=full;
+                  heights.push(height);
+                  gap=Math.max(gap,now-last);
+                  last=now;
+                  if(panel.hasAttribute('data-tree-disclosure-motion'))armed=true;
+                  if(panel.getAnimations().some(animation=>animation.effect?.getKeyframes().some(frame=>frame.clipPath!==undefined)))animated=true;
+                  if(now-start>=350 && armed && !panel.hasAttribute('data-tree-disclosure-motion')) break;
+                }
+                const max=Math.max(...heights);
+                return {gap:Math.round(gap),armed,animated,layoutChanges,intermediate:heights.some(height=>height>3&&height<max-3),
+                  final:Math.round(heights.at(-1)),direction:opening?'open':'close'};
+              };
+              const opening=await sample(true);
+              await wait(()=>leaves().length===8&&index()==='1 / 3','first group still paginates');
+              if (!opening.armed || !opening.animated || !opening.intermediate || opening.final<=0 || opening.layoutChanges!==1) throw new Error('Opening skipped the intermediate height: '+JSON.stringify(opening));
+              if (root.dataset.split==='true') {
+                await wait(()=>q('[data-tree-detail] .tree-record',root),'automatic detail appears after the fold');
+              }
+              const closing=await sample(false);
+              await wait(()=>!leaves().length&&panel.inert,'closed group hides and disables its words');
+              if (!closing.armed || !closing.animated || !closing.intermediate || closing.final!==0 || closing.layoutChanges!==1) throw new Error('Closing skipped the intermediate height: '+JSON.stringify(closing));
+              const warmOpening=await sample(true);
+              const warmClosing=await sample(false);
+              if(warmOpening.layoutChanges!==1||warmClosing.layoutChanges!==1)throw new Error('Repeat toggle resized the branch repeatedly');
+              headline.click();
+              await new Promise(resolve=>setTimeout(resolve,80));
+              headline.click();
+              await wait(()=>!leaves().length&&!panel.hasAttribute('data-tree-disclosure-motion'),'rapid reversal cleans up');
+              localStorage.removeItem('vocabmaster.seasonal-preview');
+              return {opening,closing,warmOpening,warmClosing,reversed:true};
+            }
             headline.click();
             await wait(() => leaves().length === 8 && index() === '1 / 3', 'first eight words');
+            if (${treePinAudit}) {
+              const leafName = leaf => q('.leaf-word',leaf)?.textContent.trim();
+              const title = 'Word from group 10';
+              const pinButton = () => qa('[data-tree-detail] button',root).find(button=>button.textContent.includes(String.fromCodePoint(0x1f4cc)));
+              const showing = () => q('.leaf-row[data-active="true"] .leaf-word',branch)?.textContent.trim() === title && !!pinButton();
+              if(leafName(leaves()[0])!=='Word from group 2')throw new Error('Existing pin must be first before the test');
+              next().click();
+              await wait(() => index()==='2 / 3' && leaves().some(leaf=>leafName(leaf)===title), 'target on the second page');
+              leaves().find(leaf=>leafName(leaf)===title).click();
+              await wait(showing,'open target card');
+              pinButton().click();
+              await wait(() => index()==='1 / 3' && leafName(leaves()[0])===title &&
+                leafName(leaves()[1])==='Word from group 2' && !!q('.leaf-pin',leaves()[0]) && showing(), 'new pin moves above older pin and stays open');
+              pinButton().click();
+              await wait(() => index()==='2 / 3' && leaves().some(leaf=>leafName(leaf)===title && !q('.leaf-pin',leaf)) &&
+                showing(), 'unpin restores position and keeps the same word open');
+              prev().click();
+              await wait(() => index()==='1 / 3' && leafName(leaves()[0])==='Word from group 2','former pin is no longer first');
+              return {pinnedImmediately:true,unpinnedImmediately:true,keptSameTree:q('[data-vocabulary-tree]')===root};
+            }
             const isWide = root.dataset.split === 'true';
             const firstIds = leaves().map(el=>el.textContent.trim());
             const branchCheck = q('.tree-check',branch);
@@ -779,6 +873,18 @@ try {
             const distinct = new Set([...firstIds,...secondIds,...lastIds]).size === 18;
             return {selectedAcross,distinct,readerSync,findAndResume:true,compact:!!compact,hoverInsets: hoverInsets && paintedInset,repeatedReveal,...(!hoverInsets || !paintedInset ? {insetMeasurements,colors} : {}),fit:!overflow && finderFit};
           })()`, 42000);
+          if (treeFoldAudit) {
+            console.log('VOCABULARY_TREE_FOLD ' + width + ' ' + theme + ' ' + JSON.stringify(result));
+            if (!result?.reversed) throw new Error('Vocabulary Tree fold audit failed: ' + JSON.stringify({result,errors:errors.slice(-3)}));
+            scenarioResults.push({theme,width,route,scenario:'vocabulary-tree-fold',activated:true,visiblePanel:true,...result});
+            continue;
+          }
+          if (treePinAudit) {
+            console.log('VOCABULARY_TREE_PIN ' + width + ' ' + theme + ' ' + JSON.stringify({...result, writes:treePinWrites-writesBefore}));
+            if (!result?.pinnedImmediately || !result.unpinnedImmediately || !result.keptSameTree || treePinWrites-writesBefore!==2) throw new Error('Vocabulary Tree pin audit failed: ' + JSON.stringify(result));
+            scenarioResults.push({theme,width,route,scenario:'vocabulary-tree-pin',activated:true,visiblePanel:true,...result});
+            continue;
+          }
           console.log('VOCABULARY_TREE_LONG ' + width + ' ' + theme + ' ' + JSON.stringify(result));
           if (!result?.selectedAcross || !result.distinct || !result.readerSync || !result.fit || !result.compact || !result.hoverInsets || (treeRevealAudit && !result.repeatedReveal)) throw new Error('Long vocabulary branch failed: ' + JSON.stringify({result,errors:errors.slice(-3),consoleWarnings:consoleWarnings.slice(-5)}));
           scenarioResults.push({theme,width,route,scenario:'vocabulary-tree-long',activated:true,visiblePanel:true,...result});

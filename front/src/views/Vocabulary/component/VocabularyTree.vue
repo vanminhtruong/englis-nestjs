@@ -42,6 +42,7 @@
             v-scroll-reveal.list="'immediate-if-visible'" class="tree-branch" :data-open="isOpen(branch.key)">
             <div class="tree-node">
               <button type="button" class="tree-disclosure" :id="groupElementId(branch.key)" :aria-expanded="isOpen(branch.key)" :aria-controls="prefix + '-children-' + index"
+                @pointerenter="warmBranch(branch.key)" @focus="warmBranch(branch.key)"
                 @click="setOpen(branch.key, !isOpen(branch.key))" @keydown.left.prevent="setOpen(branch.key, false)" @keydown.right.prevent="setOpen(branch.key, true)">
                 <span class="tree-twisty" aria-hidden="true">
                   <svg viewBox="0 0 24 24">
@@ -85,10 +86,20 @@
                 </span>
               </label>
             </div>
-            <div :id="prefix + '-children-' + index" class="tree-children" :hidden="!isOpen(branch.key)">
-              <ul class="tree-leaves" :hidden="!isOpen(branch.key)">
-              <li v-for="word in isOpen(branch.key) ? visibleWords(branch) : []" :key="word.id" class="tree-item">
-                <div v-scroll-reveal.list="'immediate-if-visible'" class="leaf-row" :data-active="active?.id === word.id">
+            <Transition :css="false"
+              @enter="(node, done) => animateBranch(branch.key, node, done, true)"
+              @leave="(node, done) => animateBranch(branch.key, node, done, false)"
+              @enter-cancelled="cancelBranchMotion(branch.key, $event)"
+              @leave-cancelled="cancelBranchMotion(branch.key, $event)"
+              @after-leave="closingBranches.delete(branch.key)">
+              <div v-show="isOpen(branch.key)" :id="prefix + '-children-' + index" class="tree-children"
+                :class="{ 'tree-children--floating': closingBranches.has(branch.key) }"
+                :style="closingBodyStyle(branch.key)" :inert="!isOpen(branch.key)"
+                :data-tree-warm="preparedBranch === branch.key && !isOpen(branch.key) || undefined">
+                <div class="tree-children__clip">
+              <ul class="tree-leaves" :hidden="!hasBranchBody(branch.key)">
+              <li v-for="word in canRenderBranch(branch.key) ? visibleWords(branch) : []" :key="word.id" class="tree-item">
+                <div v-scroll-reveal.list.disclosure="'immediate-if-visible'" class="leaf-row" :data-active="shownActiveId(branch.key) === word.id">
                   <button type="button" class="tree-leaf" :aria-expanded="wide ? undefined : active?.id === word.id"
                     :aria-current="active?.id === word.id ? 'true' : undefined"  :id="wordElementId(word.id)" @click="pick(branch, word.id)">
                     <span class="leaf-copy">
@@ -105,12 +116,12 @@
                     </span>
                   </label>
                 </div>
-                <div v-if="!wide && active?.id === word.id" class="tree-inline" data-tree-detail>
+                <div v-if="!wide && shownActiveId(branch.key) === word.id" class="tree-inline" data-tree-detail>
                   <slot :words="[word]" />
                 </div>
               </li>
               </ul>
-              <div v-if="isOpen(branch.key) && branchPageCount(branch) > 1" class="tree-branch-pagination">
+              <div v-if="canRenderBranch(branch.key) && branchPageCount(branch) > 1" class="tree-branch-pagination">
                 <p class="tree-branch-range" aria-live="polite">{{ t('vocabulary.tree.branchRange', {
                   start: branchOffset(branch) + 1,
                   end: Math.min(branchOffset(branch) + BRANCH_LIMIT, branch.words.length),
@@ -120,7 +131,9 @@
                   :label="branch.label" :previous-label="t('vocabulary.tree.previousBranchPage')" :next-label="t('vocabulary.tree.nextBranchPage')"
                   @update:page="changeBranchPage(branch, $event)" />
               </div>
-            </div>
+                </div>
+              </div>
+            </Transition>
           </li>
         </ul>
         <div v-if="rootPageCount > 1" class="tree-root-pagination">
@@ -141,7 +154,7 @@
             <button type="button" :aria-label="t('vocabulary.tree.next')" :disabled="position + 1 >= ordered.length" @click="moveWord(1)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
           </div>
         </div>
-        <slot :words="[active]" />
+        <slot v-if="!deferredReaderBranch || activeId === active.id" :words="[active]" />
       </div>
     </div>
   </section>
@@ -152,6 +165,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { useI18n } from 'vue-i18n'
 import ModalSelect from '@/components/common/ModalSelect.vue'
 import Pagination from '@/components/Pagination.vue'
+import { settleDisclosureReveals } from '@/directives/scrollReveal'
 import type { Vocabulary } from '@/stores/vocabulary.store'
 import { displayedMeaning, synonymEntries } from '../utils/synonyms'
 import { groupVocabulary, treeModes, type TreeMode } from '../utils/vocabularyTree'
@@ -179,6 +193,19 @@ const tree = computed(() => groupVocabulary(props.vocabularies, grouping.value, 
 const branches = computed(() => tree.value.branches)
 const selected = computed(() => new Set(props.selectedIds))
 const overrides = ref(new Map<string, boolean>())
+const closingBranches = ref(new Map<string, { activeId: string | null; top: number; width: number }>())
+const deferredReaderBranch = ref<string | null>(null)
+const preparedBranch = ref<string | null>(null)
+let cancelWarmup: (() => void) | undefined
+const foldPlans = new Map<string, number>()
+const branchAnimations = new Map<string, { animation: Animation; from: number; to: number }>()
+const neighborAnimations = new Map<HTMLElement, Animation>()
+let neighborPositions: Map<HTMLElement, number> | undefined
+const foldTiming = (open: boolean): KeyframeAnimationOptions => ({
+  duration: open ? 185 : 170,
+  easing: 'cubic-bezier(.28,.6,.42,1)',
+  fill: 'both',
+})
 const activeId = ref<string | null>(null)
 const branchPages = ref(new Map<string, number>())
 const lastRead = ref(new Map<string, string>())
@@ -240,7 +267,130 @@ function setGrouping(value: string | string[]) {
   if (mode) grouping.value = mode
 }
 function isOpen(key: string) { return overrides.value.get(key) === true }
-function setOpen(key: string, open: boolean) { overrides.value.set(key, open) }
+function hasBranchBody(key: string) { return isOpen(key) || closingBranches.value.has(key) }
+function canRenderBranch(key: string) { return hasBranchBody(key) || preparedBranch.value === key }
+function warmBranch(key: string) {
+  if (preparedBranch.value === key || isOpen(key)) return
+  cancelWarmup?.()
+  const prepare = () => {
+    cancelWarmup = undefined
+    if (visibleBranches.value.some(branch => branch.key === key) && !isOpen(key)) preparedBranch.value = key
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    const task = window.requestIdleCallback(prepare, { timeout: 450 })
+    cancelWarmup = () => window.cancelIdleCallback(task)
+  } else {
+    const task = globalThis.setTimeout(prepare, 110)
+    cancelWarmup = () => globalThis.clearTimeout(task)
+  }
+}
+function shownActiveId(key: string) {
+  return isOpen(key) ? active.value?.id : closingBranches.value.get(key)?.activeId
+}
+function closingBodyStyle(key: string) {
+  const body = closingBranches.value.get(key)
+  return body ? { top: body.top + 'px', width: body.width + 'px' } : undefined
+}
+function cancelBranchMotion(key: string, element?: Element) {
+  const motion = branchAnimations.get(key)
+  if (motion) {
+    motion.animation.onfinish = null
+    motion.animation.cancel()
+    branchAnimations.delete(key)
+  }
+  element?.removeAttribute('data-tree-disclosure-motion')
+}
+function animateBranch(key: string, element: Element, done: () => void, open: boolean) {
+  const from = foldPlans.get(key)
+  foldPlans.delete(key)
+  const panel = element as HTMLElement
+  const to = open ? 1 : 0
+  if (from === undefined || Math.abs(to - from) < .01) {
+    if (deferredReaderBranch.value === key) deferredReaderBranch.value = null
+    done()
+    return
+  }
+
+  panel.setAttribute('data-tree-disclosure-motion', '')
+  settleDisclosureReveals(panel)
+  const frame = (amount: number): Keyframe => ({
+    clipPath: 'inset(0px 0px ' + ((1 - amount) * 100) + '% 0px)',
+    opacity: Math.min(1, amount * 1.4),
+    transform: 'translateY(' + ((amount - 1) * 7) + 'px)',
+  })
+  const animation = panel.animate([frame(from), frame(to)], foldTiming(open))
+  branchAnimations.set(key, { animation, from, to })
+  animation.onfinish = () => {
+    if (branchAnimations.get(key)?.animation !== animation) return
+    cancelBranchMotion(key, panel)
+    if (deferredReaderBranch.value === key) deferredReaderBranch.value = null
+    done()
+  }
+}
+function shiftNeighbors(open: boolean) {
+  const start = neighborPositions
+  neighborPositions = undefined
+  if (!start) return
+  for (const animation of neighborAnimations.values()) animation.cancel()
+  neighborAnimations.clear()
+  const positions = [...start].filter(([node]) => node.isConnected)
+    .map(([node, top]) => [node, top - node.getBoundingClientRect().top] as const)
+  for (const [node, delta] of positions) {
+    if (Math.abs(delta) < .5) continue
+    const animation = node.animate([{ transform: 'translateY(' + delta + 'px)' }, { transform: 'translateY(0)' }], foldTiming(open))
+    neighborAnimations.set(node, animation)
+    animation.onfinish = () => {
+      if (neighborAnimations.get(node) !== animation) return
+      animation.cancel()
+      neighborAnimations.delete(node)
+    }
+  }
+}
+function setOpen(key: string, open: boolean) {
+  if (isOpen(key) === open) return
+  const panel = document.getElementById(groupElementId(key))?.closest('.tree-branch')?.querySelector<HTMLElement>('.tree-children')
+  const animated = panel && typeof panel.animate === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+  if (open && animated && wide.value && !active.value) {
+    // Establish the split layout now, but don't mount the full automatic
+    // preview while the first branch is animating. An explicit pick bypasses it.
+    deferredReaderBranch.value = key
+  } else if (!open && deferredReaderBranch.value === key) {
+    deferredReaderBranch.value = null
+  }
+  if (animated && panel) {
+    // Use final flow immediately. Clip the body and move the following groups
+    // as visual layers instead of resizing their layout on every frame.
+    neighborPositions ??= new Map(
+      [...(root.value?.querySelectorAll<HTMLElement>('.tree-roots > .tree-branch, .tree-root-pagination') ?? [])]
+        .map(node => [node, node.getBoundingClientRect().top] as const)
+    )
+    const previous = branchAnimations.get(key)
+    const progress = previous?.animation.effect?.getComputedTiming().progress
+    const from = previous && typeof progress === 'number'
+      ? previous.from + (previous.to - previous.from) * progress
+      : open ? 0 : 1
+    foldPlans.set(key, from)
+    if (!open) {
+      closingBranches.value.set(key, {
+        activeId: active.value?.id ?? null,
+        top: panel.offsetTop,
+        width: panel.offsetWidth,
+      })
+    }
+  }
+  if (open) closingBranches.value.delete(key)
+  overrides.value.set(key, open)
+  if (animated) void nextTick(() => shiftNeighbors(open))
+}
+onBeforeUnmount(() => {
+  cancelWarmup?.()
+  for (const key of branchAnimations.keys()) cancelBranchMotion(key)
+  for (const animation of neighborAnimations.values()) animation.cancel()
+  neighborAnimations.clear()
+  neighborPositions = undefined
+  foldPlans.clear()
+})
 const allOpen = computed(() => visibleBranches.value.length > 0 && visibleBranches.value.every(b => isOpen(b.key)))
 function toggleAll() {
   const open = !allOpen.value
@@ -283,6 +433,7 @@ function openWord(branch: Branch, id: string) {
   return true
 }
 function pick(branch: Branch, id: string) {
+  deferredReaderBranch.value = null
   if (!wide.value && activeId.value === id) activeId.value = null
   else openWord(branch, id)
 }
@@ -306,7 +457,42 @@ function stepFocus(event: KeyboardEvent, step: number) {
   const next = buttons[buttons.indexOf(target) + step]
   if (next) { event.preventDefault(); next.focus() }
 }
-watch([grouping, () => tree.value.dimension, () => props.resultScope], () => { overrides.value.clear(); branchPages.value.clear(); lastRead.value.clear(); storedRootPage.value = 1; activeId.value = null })
+watch([grouping, () => tree.value.dimension, () => props.resultScope], () => {
+  overrides.value.clear()
+  closingBranches.value.clear()
+  cancelWarmup?.()
+  preparedBranch.value = null
+  deferredReaderBranch.value = null
+  foldPlans.clear()
+  branchPages.value.clear()
+  lastRead.value.clear()
+  storedRootPage.value = 1
+  activeId.value = null
+})
+watch(visibleBranches, visible => {
+  if (deferredReaderBranch.value && !visible.some(branch => branch.key === deferredReaderBranch.value)) {
+    deferredReaderBranch.value = null
+  }
+  for (const key of closingBranches.value.keys()) {
+    if (!visible.some(branch => branch.key === key)) closingBranches.value.delete(key)
+  }
+  if (!visible.some(branch => branch.key === preparedBranch.value)) {
+    preparedBranch.value = null
+    const next = visible.find(branch => !isOpen(branch.key))
+    if (next) warmBranch(next.key)
+  }
+}, { immediate: true, flush: 'post' })
+
+// Follow the current word across the branch's pages when pinning changes its
+// position. Do not open collapsed groups or reset the outer pagination.
+const activePin = computed(() => !!props.vocabularies.find(word => word.id === activeId.value)?.isPinned)
+watch([activeId, activePin], ([id, pinned], [previousId, previousPin]) => {
+  if (!id || id !== previousId || pinned === previousPin) return
+  const branch = branches.value.find(item => isOpen(item.key) && item.words.some(word => word.id === id))
+  if (!branch) return
+  const index = branch.words.findIndex(word => word.id === id)
+  branchPages.value.set(branch.key, Math.floor(index / BRANCH_LIMIT) + 1)
+})
 </script>
 
 <style scoped>
@@ -398,7 +584,21 @@ watch([grouping, () => tree.value.dimension, () => props.resultScope], () => { o
   .tree-tick input:checked + .tree-tick-box,.tree-tick input:indeterminate + .tree-tick-box { forced-color-adjust:none; background:Highlight; color:HighlightText; border-color:Highlight; }
 }
 .tree-leaves { margin:0 0 .55rem .65rem; }
-.tree-children[hidden],.tree-leaves[hidden] { display:none; }
+.tree-children,.tree-children__clip { display:flow-root; }
+.tree-children[data-tree-disclosure-motion] { overflow-anchor:none; }
+.tree-children--floating {
+  position:absolute;
+  inset-inline-start:0;
+  z-index:1;
+  background:var(--tree-surface);
+  border-radius:0 0 .85rem .85rem;
+  pointer-events:none;
+}
+.tree-leaves[hidden] { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .tree-reader { animation:tree-reader-enter 170ms ease-out; }
+}
+@keyframes tree-reader-enter { from { opacity:.74; translate:0 4px; } to { opacity:1; translate:0 0; } }
 .tree-branch-pagination {
   display:flex; align-items:center; justify-content:space-between; gap:.35rem;
   margin:0 .55rem .16rem; padding:.12rem .18rem .12rem .4rem;
@@ -452,7 +652,7 @@ watch([grouping, () => tree.value.dimension, () => props.resultScope], () => { o
 .tree-tool { min-height:2.75rem; }
 .tree-tool { border:1px solid var(--tree-line); background:var(--tree-surface); }
 .tree-roots { display:grid; gap:.5rem; }
-.tree-branch { border:1px solid var(--tree-line); border-radius:.85rem; background:var(--tree-surface); min-width:0; }
+.tree-branch { position:relative; border:1px solid var(--tree-line); border-radius:.85rem; background:var(--tree-surface); min-width:0; }
 .tree-node { border-radius:.72rem; margin:.16rem; }
 .tree-branch[data-open="true"] > .tree-node { background:var(--tree-panel); }
 .tree-disclosure { padding-inline-start:.55rem; }
