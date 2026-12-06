@@ -1,4 +1,6 @@
-import { watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useToast } from '../../../../composables/useToast'
 import { useAuthStore, type VocabularyLayout } from '../../../../stores/auth.store'
 import apiService from '../../../../services/api.service'
 
@@ -14,6 +16,33 @@ export function useVocabularyLayoutHandle(
   loadPage: (page: number) => void
 ) {
   const authStore = useAuthStore()
+  const { t } = useI18n()
+  const { showError } = useToast()
+  const guestDiagram = ref(false)
+  const savingDiagram = ref<{ userId: string; enabled: boolean } | null>(null)
+  const diagramBusy = computed(() => authStore.isAuthenticated && (!authStore.user?.id || savingDiagram.value?.userId === authStore.user.id))
+  const diagram = computed(() => {
+    if (!authStore.user) return guestDiagram.value
+    const pending = savingDiagram.value
+    return pending && pending.userId === authStore.user.id ? pending.enabled : authStore.user.vocabularyTreeDiagram === true
+  })
+
+  async function changeDiagram(enabled: boolean) {
+    if (diagramBusy.value || diagram.value === enabled) return
+    if (!authStore.isAuthenticated) { guestDiagram.value = enabled; return }
+    const userId = authStore.user?.id
+    if (!userId) return
+    savingDiagram.value = { userId, enabled }
+    try {
+      const { data } = await apiService.auth.updateProfile({ vocabularyTreeDiagram: enabled })
+      if (data?.vocabularyTreeDiagram !== enabled) throw new Error('Unexpected diagram preference')
+      if (authStore.user?.id === userId) authStore.updateUser({ vocabularyTreeDiagram: enabled })
+    } catch {
+      if (authStore.user?.id === userId) showError(t('vocabulary.tree.diagramSaveError'))
+    } finally {
+      if (savingDiagram.value?.userId === userId) savingDiagram.value = null
+    }
+  }
 
   watch(
     () => authStore.user?.vocabularyLayout,
@@ -62,7 +91,7 @@ export function useVocabularyLayoutHandle(
   }
 
   return {
-    handleLayoutModeChange,
+    handleLayoutModeChange, diagram, diagramBusy, changeDiagram,
   }
 }
 

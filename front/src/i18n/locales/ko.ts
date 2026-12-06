@@ -1,4 +1,18 @@
 export default {
+  validationToast: {
+    required: "필수 항목을 입력하세요.",
+    email: "올바른 이메일 주소를 입력하세요.",
+    url: "올바른 URL을 입력하세요.",
+    format: "올바른 형식으로 입력하세요.",
+    tooShort: "입력값이 너무 짧습니다.",
+    tooLong: "입력값이 너무 깁니다.",
+    min: "허용되는 최솟값보다 작습니다.",
+    max: "허용되는 최댓값을 초과했습니다.",
+    step: "허용되는 값을 입력하세요.",
+    number: "올바른 숫자를 입력하세요.",
+    invalid: "입력한 값을 확인하세요.",
+    field: "{field}: {message}",
+  },
   serverConnection: {
     title: "Tailscale 서버 연결",
     configured: "설정됨",

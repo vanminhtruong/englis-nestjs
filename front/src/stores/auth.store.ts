@@ -13,6 +13,7 @@ export interface User {
   theme?: string
   seasonalThemesEnabled?: boolean
   vocabularyLayout?: VocabularyLayout
+  vocabularyTreeDiagram?: boolean
   categoriesLayout?: 'grid' | 'list'
   preferredVoiceKey?: string | null
 }

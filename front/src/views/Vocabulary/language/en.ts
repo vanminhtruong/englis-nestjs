@@ -73,6 +73,8 @@ export default {
   listView: "List view",
   treeView: "Tree view",
   tree: {
+    diagram: "Tree diagram",
+    diagramSaveError: "Could not save the diagram preference. Please try again.",
     title: "Vocabulary tree",
     layout: "Vocabulary layout",
     groupBy: "Group branches by",

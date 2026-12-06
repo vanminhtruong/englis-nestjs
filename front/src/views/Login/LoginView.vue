@@ -1,5 +1,5 @@
 <template>
-  <AuthLayout>
+  <AuthLayout seasonal>
         <LoginHeader :t="t" />
 
         <LoginForm

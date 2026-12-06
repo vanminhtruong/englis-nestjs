@@ -7,7 +7,7 @@
       <div class="filter-panel__content">
         <!-- Search Section -->
         <div class="filter-section filter-section--search">
-          <div class="search-wrapper">
+          <div class="search-wrapper" data-vocabulary-search>
             <div class="search-icon">
               <!-- Search Icon -->
               <svg
@@ -166,8 +166,22 @@ function onSearch(event: Event) {
 
 /* Search Wrapper */
 .search-wrapper {
+  --search-focus-accent: #6366f1;
+  --search-focus-ink: var(--search-focus-accent);
+  --search-focus-ring-strength: 10%;
+  --search-focus-shadow-strength: 15%;
   position: relative;
   width: 100%;
+}
+
+.dark .search-wrapper {
+  --search-focus-ring-strength: 20%;
+  --search-focus-shadow-strength: 25%;
+}
+
+[data-seasonal-event] .search-wrapper {
+  --search-focus-accent: var(--seasonal-accent);
+  --search-focus-ink: var(--seasonal-ink, var(--seasonal-accent));
 }
 
 .search-icon {
@@ -179,11 +193,11 @@ function onSearch(event: Event) {
   height: 20px;
   color: #9ca3af;
   z-index: 2;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, transform 0.3s ease;
 }
 
 .search-wrapper:focus-within .search-icon {
-  color: #6366f1;
+  color: var(--search-focus-ink);
   transform: translateY(-50%) scale(1.1);
 }
 
@@ -214,15 +228,13 @@ function onSearch(event: Event) {
 
 .search-input:focus {
   background: white;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1),
-    0 4px 12px rgba(99, 102, 241, 0.15);
+  border-color: var(--search-focus-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--search-focus-accent) var(--search-focus-ring-strength), transparent),
+    0 4px 12px color-mix(in srgb, var(--search-focus-accent) var(--search-focus-shadow-strength), transparent);
 }
 
 .dark .search-input:focus {
   background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2),
-    0 4px 12px rgba(99, 102, 241, 0.25);
 }
 
 .search-clear {

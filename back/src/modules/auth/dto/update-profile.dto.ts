@@ -17,4 +17,8 @@ export class UpdateProfileDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   seasonalThemesEnabled?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  vocabularyTreeDiagram?: boolean;
 }

@@ -1,7 +1,18 @@
 <template>
-  <AuthLayout>
+  <AuthLayout recovery>
+    <ol class="recovery-steps" :aria-label="t('forgotPassword.title')">
+      <li v-for="(item, index) in recoverySteps" :key="item.id" class="recovery-step"
+        :class="{ 'is-complete': index < currentStep, 'is-current': index === currentStep }"
+        :aria-current="index === currentStep ? 'step' : undefined">
+        <span class="recovery-step-number" aria-hidden="true">
+          <svg v-if="index < currentStep" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10 3 3 7-7"/></svg>
+          <template v-else>{{ index + 1 }}</template>
+        </span>
+        <span class="recovery-step-label">{{ t(item.label) }}</span>
+      </li>
+    </ol>
     <div v-scroll-reveal class="mb-6 text-center">
-      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
+      <div class="recovery-emblem mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
         <svg v-if="step !== 'success'" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2" />
           <path d="m3 7 9 6 9-6" />
@@ -44,7 +55,7 @@
     </form>
 
     <form v-scroll-reveal v-else-if="step === 'code'" class="space-y-4" @submit.prevent="resetPassword">
-      <div class="rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm leading-6 text-gray-700 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-gray-200" role="status">
+      <div class="recovery-notice rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm leading-6 text-gray-700 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-gray-200" role="status">
         {{ notice }}
         <span class="mt-1 block break-all font-medium text-primary-700 dark:text-primary-300">{{ email }}</span>
       </div>
@@ -133,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useAuthStore } from '../../stores/auth.store';
 const authStore = useAuthStore();
 import AuthLayout from '../../components/auth/AuthLayout.vue';
@@ -143,4 +155,80 @@ const {
   showConfirmation, submitting, error, notice, remainingSeconds, canResend,
   requestCode, resetPassword, changeEmail,
 } = useForgotPasswordHandle();
+
+const recoverySteps = [
+  { id: 'email', label: 'forgotPassword.email' },
+  { id: 'code', label: 'forgotPassword.code' },
+  { id: 'success', label: 'forgotPassword.successTitle' },
+] as const;
+const currentStep = computed(() => recoverySteps.findIndex(item => item.id === step.value));
 </script>
+
+<style scoped>
+.recovery-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin-bottom: 1.6rem;
+}
+.recovery-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  gap: .45rem;
+  text-align: center;
+  color: theme('colors.gray.500');
+}
+.recovery-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: .95rem;
+  left: calc(50% + 1.15rem);
+  width: calc(100% - 2.3rem);
+  height: 2px;
+  background: var(--recovery-border);
+}
+.recovery-step.is-complete::after { background: var(--recovery-accent); }
+.recovery-step-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid var(--recovery-border);
+  font-size: .8rem;
+  font-weight: 750;
+  background: var(--recovery-surface);
+}
+.recovery-step-number svg { width: 1rem; height: 1rem; }
+.recovery-step-label { max-width: 100%; padding-inline: .2rem; font-size: .7rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+:global(.dark .recovery-step) { color: theme('colors.gray.400'); }
+.recovery-step.is-current, .recovery-step.is-complete { color: var(--recovery-ink); }
+.recovery-step.is-current .recovery-step-number {
+  border-color: var(--recovery-accent);
+  background: var(--event-fill-gradient, linear-gradient(135deg, var(--recovery-accent), var(--recovery-highlight)));
+  color: theme('colors.white');
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--recovery-accent) 12%, transparent);
+}
+.recovery-step.is-complete .recovery-step-number {
+  border-color: var(--recovery-accent);
+  background: color-mix(in srgb, var(--recovery-accent) 13%, var(--recovery-surface));
+  color: var(--recovery-ink);
+}
+.recovery-emblem {
+  color: var(--recovery-ink);
+  background: color-mix(in srgb, var(--recovery-accent) 13%, var(--recovery-surface));
+  border: 1px solid var(--recovery-border);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--recovery-highlight) 10%, transparent);
+}
+.recovery-notice {
+  border-color: var(--recovery-border);
+  background: color-mix(in srgb, var(--recovery-accent) 9%, var(--recovery-surface));
+}
+.recovery-notice > span { color: var(--recovery-ink); }
+</style>

@@ -323,7 +323,7 @@
       leave-to-class="opacity-0 scale-95"
     >
       <div
-        v-if="isLastQuestion && showAnswer"
+        v-if="isLastQuestion && showAnswer && hasAnsweredQuestion"
         class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4"
       >
         <div

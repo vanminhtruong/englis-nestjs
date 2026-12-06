@@ -1,4 +1,18 @@
 export default {
+  validationToast: {
+    required: "Vui lòng điền trường này.",
+    email: "Vui lòng nhập địa chỉ email hợp lệ.",
+    url: "Vui lòng nhập đường dẫn hợp lệ.",
+    format: "Vui lòng nhập đúng định dạng.",
+    tooShort: "Nội dung quá ngắn.",
+    tooLong: "Nội dung quá dài.",
+    min: "Giá trị nhỏ hơn mức cho phép.",
+    max: "Giá trị vượt quá mức cho phép.",
+    step: "Vui lòng nhập giá trị được phép.",
+    number: "Vui lòng nhập số hợp lệ.",
+    invalid: "Vui lòng kiểm tra lại giá trị đã nhập.",
+    field: "{field}: {message}",
+  },
   serverConnection: {
     title: "Kết nối máy chủ Tailscale",
     configured: "Đã cấu hình",

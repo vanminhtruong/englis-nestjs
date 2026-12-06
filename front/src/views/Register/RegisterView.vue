@@ -1,5 +1,5 @@
 <template>
-  <AuthLayout>
+  <AuthLayout seasonal>
         <RegisterHeader :t="t" />
 
         <RegisterForm

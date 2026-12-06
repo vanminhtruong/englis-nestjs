@@ -153,6 +153,7 @@ export function usePracticeState() {
     isStarted.value = true;
     showPractice.value = false;
     showAnswer.value = false;
+    hasAnsweredQuestion.value = false;
     userAnswer.value = "";
     answerEffectType.value = null;
     answerEffectKey.value = 0;

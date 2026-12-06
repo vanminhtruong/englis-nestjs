@@ -1,4 +1,18 @@
 export default {
+  validationToast: {
+    required: "This field is required.",
+    email: "Enter a valid email address.",
+    url: "Enter a valid URL.",
+    format: "Enter a value in the required format.",
+    tooShort: "The value is too short.",
+    tooLong: "The value is too long.",
+    min: "The value is below the allowed minimum.",
+    max: "The value exceeds the allowed maximum.",
+    step: "Enter an allowed value.",
+    number: "Enter a valid number.",
+    invalid: "Check the value you entered.",
+    field: "{field}: {message}",
+  },
   serverConnection: {
     title: "Tailscale server connection",
     configured: "Configured",

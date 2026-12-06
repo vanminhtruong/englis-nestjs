@@ -1,4 +1,18 @@
 export default {
+  validationToast: {
+    required: "请填写此必填项。",
+    email: "请输入有效的电子邮箱地址。",
+    url: "请输入有效的网址。",
+    format: "请按要求的格式输入。",
+    tooShort: "输入内容过短。",
+    tooLong: "输入内容过长。",
+    min: "输入值小于允许的最小值。",
+    max: "输入值超过允许的最大值。",
+    step: "请输入允许的数值。",
+    number: "请输入有效数字。",
+    invalid: "请检查输入内容。",
+    field: "{field}：{message}",
+  },
   serverConnection: {
     title: "连接 Tailscale 服务器",
     configured: "已配置",

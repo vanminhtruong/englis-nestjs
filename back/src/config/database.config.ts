@@ -25,6 +25,8 @@ import { AddCategoryVocabularyActivity1796600000000 } from '../migrations/179660
 
 import { RepairPresetBackgrounds1796700000000 } from '../migrations/1796700000000-RepairPresetBackgrounds';
 
+import { AddVocabularyTreeDiagram1796800000000 } from '../migrations/1796800000000-AddVocabularyTreeDiagram';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
   database: join(__dirname, '../../database/database.sqlite'),
@@ -34,6 +36,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // Run only this safe, additive migration in production; older legacy migrations
   // were never registered in this project's startup configuration.
   migrations: [
+    AddVocabularyTreeDiagram1796800000000,
     CreateVocabularyDateBackgrounds1796500000000,
     AddCategoryVocabularyActivity1796600000000,
     RepairPresetBackgrounds1796700000000,

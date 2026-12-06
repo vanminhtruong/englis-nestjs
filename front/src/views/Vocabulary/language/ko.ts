@@ -73,6 +73,8 @@ export default {
   listView: "목록 보기",
   treeView: "트리 보기",
   tree: {
+    diagram: "나무 도식",
+    diagramSaveError: "표시 설정을 저장할 수 없습니다. 다시 시도해 주세요.",
     title: "단어 트리",
     layout: "단어 표시 방식",
     groupBy: "분류 기준",

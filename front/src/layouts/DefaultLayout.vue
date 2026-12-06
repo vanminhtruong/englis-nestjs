@@ -75,7 +75,7 @@ const previewing = computed(() => !!calendar.previewEvent.value);
 
 const activeEvent = computed(() => {
   return calendar.previewEvent.value
-    ?? (authStore.isAuthenticated && authStore.user?.seasonalThemesEnabled ? calendar.realEvent.value : undefined);
+    ?? ((authStore.isAuthenticated && authStore.user?.seasonalThemesEnabled) || (!authStore.isAuthenticated && ['login', 'register', 'forgot-password'].includes(String(route.name))) ? calendar.realEvent.value : undefined);
 });
 
 provide(seasonalActiveEventKey, activeEvent);

@@ -93,6 +93,7 @@ export class AuthController {
       theme: req.user.theme || 'light',
       seasonalThemesEnabled: req.user.seasonalThemesEnabled,
       vocabularyLayout: req.user.vocabularyLayout || 'grid',
+      vocabularyTreeDiagram: req.user.vocabularyTreeDiagram,
       preferredVoiceKey: req.user.preferredVoiceKey || null,
       hasPassword: Boolean(req.user.password),
     };

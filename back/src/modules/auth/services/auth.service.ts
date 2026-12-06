@@ -91,6 +91,7 @@ export class AuthService {
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,
         vocabularyLayout: user.vocabularyLayout || 'grid',
+        vocabularyTreeDiagram: user.vocabularyTreeDiagram,
       },
       token,
     };
@@ -125,6 +126,7 @@ export class AuthService {
       avatar: payload.avatar,
       theme: payload.theme,
       seasonalThemesEnabled: payload.seasonalThemesEnabled,
+      vocabularyTreeDiagram: payload.vocabularyTreeDiagram,
     });
 
     if (!updatedUser) {
@@ -142,6 +144,7 @@ export class AuthService {
       theme: updatedUser.theme || 'light',
       seasonalThemesEnabled: updatedUser.seasonalThemesEnabled,
       vocabularyLayout: updatedUser.vocabularyLayout || 'grid',
+      vocabularyTreeDiagram: updatedUser.vocabularyTreeDiagram,
     };
   }
 
@@ -181,6 +184,7 @@ export class AuthService {
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,
         vocabularyLayout: user.vocabularyLayout || 'grid',
+        vocabularyTreeDiagram: user.vocabularyTreeDiagram,
       },
       token,
     };
@@ -229,6 +233,7 @@ export class AuthService {
         preferences: {
           theme: user.theme,
           vocabularyLayout: user.vocabularyLayout,
+          vocabularyTreeDiagram: user.vocabularyTreeDiagram,
           preferredVoiceKey: user.preferredVoiceKey,
           seasonalThemesEnabled: user.seasonalThemesEnabled,
         },

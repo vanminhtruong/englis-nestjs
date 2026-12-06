@@ -45,6 +45,9 @@ export class User {
     @Column({ type: 'varchar', default: 'grid' })
     vocabularyLayout: VocabularyLayout;
 
+    @Column({ default: false })
+    vocabularyTreeDiagram: boolean;
+
     @Column({ type: 'text', nullable: true })
     preferredVoiceKey: string | null;
 

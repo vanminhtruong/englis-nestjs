@@ -73,6 +73,8 @@ export default {
   listView: "Dạng dòng",
   treeView: "Dạng cây",
   tree: {
+    diagram: "Sơ đồ hình cây",
+    diagramSaveError: "Không lưu được kiểu sơ đồ. Vui lòng thử lại.",
     title: "Cây từ vựng",
     layout: "Cách hiển thị từ vựng",
     groupBy: "Phân nhánh theo",

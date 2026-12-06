@@ -104,6 +104,9 @@
         v-if="vocabularyState.layoutMode === 'tree'"
         v-show="!vocabularyState.store.loading && vocabularyState.filteredVocabularies.length > 0"
         v-model:grouping="treeGrouping"
+        :diagram="vocabularyLayoutHandle.diagram.value"
+        :diagram-busy="vocabularyLayoutHandle.diagramBusy.value"
+        @change-diagram="vocabularyLayoutHandle.changeDiagram"
         :vocabularies="vocabularyState.filteredVocabularies"
         :category-ids="vocabularyState.filter.categoryIds ?? []"
         :result-scope="treeScope"
@@ -165,6 +168,7 @@
     </Transition>
   </Teleport>
 
+    <div id="vocabulary-tree-reader-host"></div>
     <VocabularyModal
       :show="vocabularyState.showModal"
       :isEditing="vocabularyState.isEditing"

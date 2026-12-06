@@ -73,6 +73,8 @@ export default {
   listView: "列表视图",
   treeView: "树状视图",
   tree: {
+    diagram: "树形图",
+    diagramSaveError: "未能保存视图设置，请重试。",
     title: "词汇树",
     layout: "词汇显示方式",
     groupBy: "分组依据",

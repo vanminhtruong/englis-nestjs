@@ -95,8 +95,14 @@ export function useHistoryHandle(
   const formatDate = (date: string): string => {
     const d = new Date(date)
     const now = new Date()
-    const diffTime = Math.abs(now.getTime() - d.getTime())
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    // Compare local calendar days, not elapsed time, so an item created a few
+    // minutes ago is "Today" and not rounded up to "Yesterday".
+    const startOfDay = (value: Date) =>
+      new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+    const diffDays = Math.max(
+      0,
+      Math.round((startOfDay(now) - startOfDay(d)) / (1000 * 60 * 60 * 24)),
+    )
 
     if (diffDays === 0) {
       return 'Today'

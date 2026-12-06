@@ -172,6 +172,8 @@ const practiceHandle = usePracticeHandle(
   (mode, questions) => {
     if (mode === "pronunciation") pronunciationRound.value++;
     practiceState.startSession(mode, questions);
+    // The setup screen can be scrolled down; start each session at the top.
+    window.scrollTo({ top: 0, behavior: "auto" });
   },
   practiceState.session,
   practiceState.currentQuestion,
