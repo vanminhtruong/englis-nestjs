@@ -17,7 +17,7 @@
       leave-to-class="filters-content--leave-to"
     >
       <div v-show="isExpanded || floatingDisclosure" ref="disclosure" :id="contentId" class="filters-disclosure"
-        :class="{ 'filters-disclosure--floating': floatingDisclosure }" :inert="!isExpanded">
+        :class="{ 'filters-disclosure--floating': floatingDisclosure, 'filters-disclosure--composited': compositedMotion }" :inert="!isExpanded">
         <div class="filters-disclosure__clip">
           <div v-if="hasExpanded" class="filters-content hud-filter-panel">
             <div class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
@@ -164,8 +164,11 @@ const disclosure = ref<HTMLElement | null>(null);
 const compositedMotion = ref(false);
 const floatingDisclosure = ref(false);
 let motionRun = 0;
+let warmupIdle: number | undefined;
+let warmupTimer: number | undefined;
 let panelAnimation: Animation | undefined;
-let resultsAnimation: Animation | undefined;
+let resultsAnimations: Animation[] = [];
+let motionOffset = 0;
 let heightRange: { from: number; to: number } | undefined;
 const contentId = 'vocabulary-advanced-filters-' + useId();
 watch(isExpanded, expanded => { if (expanded) hasExpanded.value = true; }, { flush: 'sync' });
@@ -208,25 +211,58 @@ function getChipIcon(value: string): string {
   return icons[value] || "📚";
 }
 
+// The list is deliberately not promoted as one enormous compositor layer.
+// Animate only cards/batches which can actually be seen during this toggle.
+function collectMovingResults(results: HTMLElement, travel: number) {
+  const margin = Math.abs(travel) + 120;
+  const near = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.bottom > -margin && r.top < window.innerHeight + margin;
+  };
+  const targets: HTMLElement[] = [];
+  for (const child of Array.from(results.children) as HTMLElement[]) {
+    if (child.hasAttribute('data-vocabulary-layout')) {
+      for (const batch of Array.from(child.children) as HTMLElement[]) {
+        if (batch.hasAttribute('data-vocab-far')) continue;
+        for (const card of Array.from(batch.children) as HTMLElement[]) {
+          if (card.classList.contains('vocabulary-scroll-card') && near(card)) targets.push(card);
+        }
+      }
+    } else if (near(child)) {
+      // Empty/loading states, pagination and tree results remain in flow.
+      // For a large tree, move only its visible direct sections.
+      if (child.offsetHeight > window.innerHeight * 2) {
+        for (const section of Array.from(child.children) as HTMLElement[]) {
+          if (near(section)) targets.push(section);
+        }
+      } else targets.push(child);
+    }
+  }
+  return targets;
+}
+
 function clearMotion() {
   if (panelAnimation) {
     panelAnimation.onfinish = null;
     panelAnimation.cancel();
     panelAnimation = undefined;
   }
-  resultsAnimation?.cancel();
-  resultsAnimation = undefined;
+  for (const animation of resultsAnimations) animation.cancel();
+  resultsAnimations = [];
+  motionOffset = 0;
   heightRange = undefined;
+  props.resultsMotionTarget?.removeAttribute('data-vocabulary-disclosure-motion');
 }
 
 async function setExpanded(expanded: boolean) {
   const run = ++motionRun;
   const panel = disclosure.value;
   const results = props.resultsMotionTarget;
-  const useCompositor = document.body.dataset.seasonalEvent === 'christmas' &&
-    window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches;
+  const useCompositor = Boolean(document.body.dataset.seasonalEvent) &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const surface = panel?.querySelector<HTMLElement>('.filters-disclosure__clip');
 
-  if (!useCompositor || !panel || !results || typeof panel.animate !== 'function') {
+  if (!useCompositor || !panel || !results || !surface || typeof surface.animate !== 'function') {
     clearMotion();
     floatingDisclosure.value = false;
     compositedMotion.value = false;
@@ -234,47 +270,62 @@ async function setExpanded(expanded: boolean) {
     return;
   }
 
-  const previousTop = results.getBoundingClientRect().top;
   const progress = panelAnimation?.effect?.getComputedTiming().progress;
-  const shown = heightRange && typeof progress === 'number'
-    ? heightRange.from + (heightRange.to - heightRange.from) * progress
+  const inMotion = typeof progress === 'number' && !!heightRange;
+  // Reversal begins at the actual visual position rather than snapping.
+  const previousTop = results.getBoundingClientRect().top +
+    (inMotion ? motionOffset * (1 - progress!) : 0);
+  const shown = inMotion && heightRange
+    ? heightRange.from + (heightRange.to - heightRange.from) * progress!
     : isExpanded.value ? panel.offsetHeight : 0;
-
   clearMotion();
+  results.setAttribute('data-vocabulary-disclosure-motion', '');
   compositedMotion.value = true;
   floatingDisclosure.value = !expanded;
   isExpanded.value = expanded;
   await nextTick();
   if (run !== motionRun) return;
 
-  // Apply the final layout once. Reveal the static-size glass surface with a
-  // clip and move the results visually, without resizing the list each frame.
+  // Commit the final layout once. The inner art moves behind a stationary
+  // rectangular overflow clip; no animated clip-path, grid track, filter,
+  // shadow or resize of the list is required on animation frames.
   const height = panel.offsetHeight;
   const delta = previousTop - results.getBoundingClientRect().top;
   if (!height) {
     floatingDisclosure.value = false;
+    clearMotion();
     return;
   }
+
   const from = Math.min(height, Math.max(0, shown));
   const to = expanded ? height : 0;
   heightRange = { from, to };
+  motionOffset = delta;
   const frame = (visible: number): Keyframe => ({
-    clipPath: 'inset(0px 0px ' + (height - visible) + 'px 0px)',
+    transform: 'translate3d(0,' + (visible - height) + 'px,0)',
     opacity: Math.min(1, visible / height * 1.35),
   });
   const timing: KeyframeAnimationOptions = {
-    duration: expanded ? 190 : 165,
-    easing: 'cubic-bezier(.25,.52,.45,1)',
+    duration: Math.max(100, (expanded ? 205 : 185) * Math.abs(to - from) / height),
+    easing: 'cubic-bezier(.22,.61,.36,1)',
     fill: 'both',
   };
-  panelAnimation = panel.animate([frame(from), frame(to)], timing);
+  panelAnimation = surface.animate([frame(from), frame(to)], timing);
   if (Math.abs(delta) > .5) {
-    resultsAnimation = results.animate([{ translate: '0 ' + delta + 'px' }, { translate: '0 0px' }], timing);
+    for (const target of collectMovingResults(results, delta)) {
+      resultsAnimations.push(target.animate([
+        { transform: 'translate3d(0,' + delta + 'px,0)' },
+        { transform: 'translate3d(0,0,0)' },
+      ], { ...timing, composite: 'add' }));
+    }
   }
-  panelAnimation.onfinish = () => {
+  panelAnimation.onfinish = async () => {
     if (run !== motionRun) return;
     floatingDisclosure.value = false;
+    await nextTick();
+    if (run !== motionRun) return;
     clearMotion();
+    compositedMotion.value = false;
   };
 }
 
@@ -284,6 +335,8 @@ function toggleExpanded() {
 
 onBeforeUnmount(() => {
   ++motionRun;
+  if (warmupIdle !== undefined) window.cancelIdleCallback(warmupIdle);
+  if (warmupTimer !== undefined) window.clearTimeout(warmupTimer);
   clearMotion();
 });
 
@@ -315,6 +368,11 @@ async function loadTags() {
 onMounted(() => {
   loadCategories();
   loadTags();
+  // Mount the closed, inert panel during idle time, rather than constructing
+  // its select controls and artwork in the first user's click handler.
+  const warm = () => { hasExpanded.value = true; };
+  if (typeof window.requestIdleCallback === 'function') warmupIdle = window.requestIdleCallback(warm, { timeout: 800 });
+  else warmupTimer = window.setTimeout(warm, 200);
 });
 
 // Auto-expand when filters are active
@@ -361,6 +419,18 @@ watch(hasActiveFilters, (hasFilters) => {
 .filters-disclosure__clip {
   display: flow-root;
   min-height: 0;
+}
+.filters-disclosure--composited {
+  overflow: clip;
+  overflow-clip-margin: 1px;
+  isolation: isolate;
+}
+.filters-disclosure--composited .filters-disclosure__clip {
+  will-change: transform, opacity;
+}
+.filters-disclosure--composited .filters-content {
+  contain: layout paint;
+  overflow-clip-margin: 12px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -62,16 +62,16 @@ const batches = computed(() => {
 <style>
 [data-vocabulary-batch] { display: contents; }
 @media (min-width: 1024px) {
-  [data-seasonal-event='christmas'] [data-vocabulary-batch] {
+  [data-seasonal-event] [data-vocabulary-batch] {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: inherit;
     gap: inherit;
   }
-  [data-seasonal-event='christmas'] [data-vocabulary-batch][data-vocab-far]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+  [data-seasonal-event] [data-vocabulary-batch][data-vocab-far]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
     content-visibility: auto;
   }
-  [data-seasonal-event='christmas'] [data-vocabulary-dense] > [data-vocabulary-batch][data-vocab-far]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+  [data-seasonal-event] [data-vocabulary-dense] > [data-vocabulary-batch][data-vocab-far]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
     opacity: 0;
   }
 }

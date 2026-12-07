@@ -1,0 +1,135 @@
+[
+  {
+    "route": "/favorites",
+    "count": 32,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 49.3,
+        "p95": 34.7
+      },
+      {
+        "fps": 48.6,
+        "p95": 34.8
+      }
+    ]
+  },
+  {
+    "route": "/categories",
+    "count": 8,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 64,
+        "p95": 34.8
+      },
+      {
+        "fps": 60.4,
+        "p95": 27.7
+      }
+    ]
+  },
+  {
+    "route": "/categories/audit-category",
+    "count": 32,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 39.9,
+        "p95": 48.7
+      },
+      {
+        "fps": 43.9,
+        "p95": 48.4
+      }
+    ]
+  },
+  {
+    "route": "/tags",
+    "count": 24,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 114.4,
+        "p95": 20.6
+      },
+      {
+        "fps": 112.9,
+        "p95": 13.9
+      }
+    ]
+  },
+  {
+    "route": "/tags/audit-tag",
+    "count": 32,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 58.6,
+        "p95": 34.7
+      },
+      {
+        "fps": 45.7,
+        "p95": 34.7
+      }
+    ]
+  },
+  {
+    "route": "/history",
+    "count": 12,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 127.3,
+        "p95": 13.9
+      },
+      {
+        "fps": 133.6,
+        "p95": 13.9
+      }
+    ]
+  },
+  {
+    "route": "/forgotten-words",
+    "count": 12,
+    "content": true,
+    "outside": true,
+    "replay": true,
+    "visible": true,
+    "overflow": false,
+    "samples": [
+      {
+        "fps": 123.3,
+        "p95": 13.9
+      },
+      {
+        "fps": 140,
+        "p95": 7
+      }
+    ]
+  }
+]

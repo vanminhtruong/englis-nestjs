@@ -1,12 +1,12 @@
 <template>
   <div class="min-h-screen bg-white px-3 py-4 dark:bg-black sm:p-4 md:p-8">
-    <div class="mx-auto max-w-7xl" :class="selection.selectedIds.value.length ? 'pb-64 sm:pb-52 xl:pb-28' : ''">
-      <div v-scroll-reveal ref="controlsRef">
+    <div data-hud-motion-scope class="mx-auto max-w-7xl" :class="selection.selectedIds.value.length ? 'pb-64 sm:pb-52 xl:pb-28' : ''">
+      <div v-scroll-reveal data-hud-motion-controls ref="controlsRef">
         <CategoriesHeader :categories-count="query.totalCategories.value" @open-create-modal="state.openCreateModal" />
         <CategoriesFilters :filters="query.filters" :smart-summary="query.smartSummary.value" :has-filters="query.hasFilters.value" @change="query.updateFilters" @reset="query.resetFilters" />
       </div>
 
-      <CategoriesListToolbar v-if="(!query.loading.value && !query.error.value && query.categories.value.length) || selection.mode.value"
+      <CategoriesListToolbar data-hud-motion-follow v-if="(!query.loading.value && !query.error.value && query.categories.value.length) || selection.mode.value"
         :result-label="t('categories.resultRange', { start: query.rangeStart.value, end: query.rangeEnd.value, total: query.total.value })"
         :page-label="t('categories.pageLabel', { page: query.page.value, total: query.pageCount.value })"
         :selection-mode="selection.mode.value" :selected-count="selection.selectedIds.value.length"
@@ -28,7 +28,7 @@
       <CategoriesEmpty v-else-if="!query.categories.value.length" />
       <template v-else>
         <CategoriesGrid :categories="query.categories.value" :smart-mode="query.filters.smart" :selection-mode="selection.mode.value" :selected-ids="selection.selectedSet.value" :selection-busy="selection.busy.value" @toggle-selection="selection.toggleSelection" @toggle-pin="handle.handleTogglePin" @open-edit-modal="state.openEditModal" @delete="handle.handleDelete" />
-        <Pagination :page="query.page.value" :page-count="query.pageCount.value" @update:page="query.changePage" />
+        <Pagination data-hud-motion-follow :page="query.page.value" :page-count="query.pageCount.value" @update:page="query.changePage" />
       </template>
       <CategoriesStickyButton :show-sticky-add-button="showStickyAddButton && !selection.mode.value" @open-create-modal="state.openCreateModal" />
       <CategoriesBulkActions :selected-count="selection.selectedIds.value.length" :is-all-selected="selection.isAllSelected.value" :busy="selection.busy.value" :can-select-page="!query.loading.value && !!query.categories.value.length" @action="selection.run" @toggle-page="selection.toggleSelectAll" @clear="selection.exitMode" />

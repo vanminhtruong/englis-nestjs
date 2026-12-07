@@ -1,0 +1,194 @@
+[
+  {
+    "event": "christmas",
+    "dark": true,
+    "width": 1280,
+    "layout": "list",
+    "toggles": [
+      {
+        "expanded": true,
+        "inputFeedback": 46.5,
+        "frames": 7,
+        "fps": 15.6,
+        "p95": 145.9,
+        "max": 145.9,
+        "over25": 4
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 54.2,
+        "frames": 9,
+        "fps": 18.1,
+        "p95": 166.8,
+        "max": 166.8,
+        "over25": 4
+      },
+      {
+        "expanded": true,
+        "inputFeedback": 8.5,
+        "frames": 8,
+        "fps": 18.1,
+        "p95": 173.6,
+        "max": 173.6,
+        "over25": 4
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 163.1,
+        "frames": 9,
+        "fps": 19.8,
+        "p95": 162.1,
+        "max": 162.1,
+        "over25": 4
+      }
+    ],
+    "scrolling": [
+      {
+        "frames": 60,
+        "fps": 50,
+        "p95": 118.1,
+        "max": 145.7,
+        "over25": 8
+      },
+      {
+        "frames": 62,
+        "fps": 51.6,
+        "p95": 48.5,
+        "max": 131.9,
+        "over25": 7
+      }
+    ],
+    "focused": true,
+    "reversal": true,
+    "shared": true,
+    "overflow": false
+  },
+  {
+    "event": "christmas",
+    "dark": false,
+    "width": 1280,
+    "layout": "grid",
+    "toggles": [
+      {
+        "expanded": true,
+        "inputFeedback": 15,
+        "frames": 9,
+        "fps": 19.6,
+        "p95": 139,
+        "max": 139,
+        "over25": 6
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 7.2,
+        "frames": 19,
+        "fps": 44.5,
+        "p95": 118.1,
+        "max": 118.1,
+        "over25": 4
+      },
+      {
+        "expanded": true,
+        "inputFeedback": 5.9,
+        "frames": 9,
+        "fps": 19.1,
+        "p95": 138.8,
+        "max": 138.8,
+        "over25": 4
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 4.1,
+        "frames": 26,
+        "fps": 61.4,
+        "p95": 76.3,
+        "max": 131.8,
+        "over25": 3
+      }
+    ],
+    "scrolling": [
+      {
+        "frames": 45,
+        "fps": 37.2,
+        "p95": 55.7,
+        "max": 215.3,
+        "over25": 12
+      },
+      {
+        "frames": 71,
+        "fps": 59.1,
+        "p95": 62.4,
+        "max": 104.2,
+        "over25": 7
+      }
+    ],
+    "focused": true,
+    "reversal": true,
+    "shared": true,
+    "overflow": false
+  },
+  {
+    "event": "halloween",
+    "dark": true,
+    "width": 1280,
+    "layout": "list",
+    "toggles": [
+      {
+        "expanded": true,
+        "inputFeedback": 5.1,
+        "frames": 19,
+        "fps": 45.1,
+        "p95": 48.9,
+        "max": 48.9,
+        "over25": 8
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 8,
+        "frames": 23,
+        "fps": 53.9,
+        "p95": 48.8,
+        "max": 55.5,
+        "over25": 7
+      },
+      {
+        "expanded": true,
+        "inputFeedback": 4.9,
+        "frames": 22,
+        "fps": 52.3,
+        "p95": 55.5,
+        "max": 55.7,
+        "over25": 6
+      },
+      {
+        "expanded": false,
+        "inputFeedback": 5.8,
+        "frames": 20,
+        "fps": 47.4,
+        "p95": 69.4,
+        "max": 69.4,
+        "over25": 7
+      }
+    ],
+    "scrolling": [
+      {
+        "frames": 47,
+        "fps": 39.1,
+        "p95": 55.9,
+        "max": 152.7,
+        "over25": 15
+      },
+      {
+        "frames": 101,
+        "fps": 84.1,
+        "p95": 27.8,
+        "max": 41.8,
+        "over25": 8
+      }
+    ],
+    "focused": true,
+    "reversal": true,
+    "shared": true,
+    "overflow": false
+  }
+]

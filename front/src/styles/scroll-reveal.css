@@ -20,23 +20,36 @@
 }
 /* A decorative scene must not animate or reserve a compositor layer while
    its enclosing footer is hidden or its own reveal is still waiting. */
-.footer-feature:is([data-scroll-reveal='pending'], [data-scroll-reveal='outside']) .seasonal-footer-animation .moving,
+.footer-feature:is([data-scroll-reveal='pending'], [data-scroll-reveal='outside'], [data-scroll-reveal='entering']) .seasonal-footer-animation .moving,
 .seasonal-footer-animation:is([data-scroll-reveal='pending'], [data-scroll-reveal='outside'], [data-scroll-reveal='entering']) .moving {
   animation-play-state: paused !important;
+}
+.seasonal-footer-animation:not([data-motion-warm='true']) .moving {
   will-change: auto !important;
+}
+/* Reserve the measured footer blocks far from view, then restore their full
+   paint before arrival. Do not pin large footer surfaces to GPU layers. */
+[data-seasonal-event] .seasonal-footer [data-footer-paint][data-reveal-near] {
+  will-change: auto;
+}
+/* The newsletter's original blur remains in every visible frame. There is
+   no need to sample the footer background while the block is fully offscreen. */
+.seasonal-footer [data-reveal-paint][data-scroll-reveal='outside'] .footer-newsletter-surface {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 /* Keep the exact holiday colors/shadows at rest and on hover. Only animate
    compositor-friendly properties in dense vocabulary cards, on every list
    route (not just VocabularyView). A stationary pointer otherwise starts
    costly shadow/color tweens as successive cards scroll beneath it. */
-[data-seasonal-event] [data-reveal-paint-list],
-[data-seasonal-event] [data-reveal-paint-list] :is(button, a, img, svg) {
+[data-seasonal-event] :is([data-reveal-paint-list],[data-reveal-paint-card]),
+[data-seasonal-event] :is([data-reveal-paint-list],[data-reveal-paint-card]) :is(button, a, img, svg, [class*='transition-all'], [class*='transition-colors']) {
   transition-property: opacity, transform, translate, rotate, scale;
 }
 /* Rasterize the next row before its entrance, then release it beyond the
    observer margin. Open menus keep their normal stacking order. */
 @media (min-width: 1024px) {
-  [data-seasonal-event='christmas'] [data-reveal-near]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+  [data-seasonal-event] [data-reveal-near]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
     will-change: opacity;
   }
 }
@@ -55,14 +68,14 @@
    Extra clip margin accommodates the existing 88px entry motion and shadows.
    Focused controls and expanded menus retain their normal overflow. */
 @media (min-width: 1024px) {
-  [data-seasonal-event='christmas'] .vocabulary-by-date-page .date-group-scroll-surface {
+  [data-seasonal-event] .vocabulary-by-date-page .date-group-scroll-surface {
     overflow: visible;
   }
-  [data-seasonal-event='christmas'] .vocabulary-by-date-page [data-vocabulary-batch]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
+  [data-seasonal-event] .vocabulary-by-date-page [data-vocabulary-batch]:not(:focus-within):not(:has(.fixed, [aria-expanded='true'])) {
     contain: paint;
     overflow-clip-margin: 100px;
   }
-  [data-seasonal-event='christmas'] .vocabulary-by-date-page .date-group-scroll-surface :is([class*='transition-all'],[class*='transition-colors']) {
+  [data-seasonal-event] .vocabulary-by-date-page .date-group-scroll-surface :is([class*='transition-all'],[class*='transition-colors']) {
     transition-property: opacity, transform, translate, rotate, scale;
   }
 }

@@ -28,8 +28,8 @@
     <AppFooter class="seasonal-footer">
       <template v-if="activeEvent" #seasonal-decoration>
         <div class="seasonal-footer-scene" aria-hidden="true">
-          <img v-scroll-reveal v-if="eventArt" :src="eventArt" class="seasonal-footer-art" alt="" loading="lazy" decoding="async" width="900" height="375" />
-          <SeasonalFooterAnimation v-scroll-reveal :key="activeEvent.id" :event-id="activeEvent.id" />
+          <img v-scroll-reveal.footer v-if="eventArt" :src="eventArt" class="seasonal-footer-art" alt="" loading="lazy" decoding="async" width="900" height="375" />
+          <SeasonalFooterAnimation v-scroll-reveal.footer :key="activeEvent.id" :event-id="activeEvent.id" />
         </div>
       </template>
     </AppFooter>
@@ -99,13 +99,13 @@ provide(
 );
 
 const mainContent = ref<HTMLElement | null>(null)
-const wordListRoutes = new Set(['vocabulary', 'vocabulary-by-date', 'favorites', 'category-detail', 'tag-detail'])
+const opaqueListRoutes = new Set(['vocabulary', 'vocabulary-by-date', 'favorites', 'category-detail', 'tag-detail', 'categories', 'tags', 'history', 'forgotten-words', 'srs', 'learning-progress', 'voice-settings', 'profile'])
 
 // These routes have an opaque page below the banner. Once the banner is well
 // above the viewport the main backdrop is completely covered by that page.
 watchPostEffect(onCleanup => {
   const main = mainContent.value
-  if (!main || activeEvent.value?.id !== 'christmas' || !wordListRoutes.has(String(route.name)) ||
+  if (!main || activeEvent.value?.id !== 'christmas' || !opaqueListRoutes.has(String(route.name)) ||
       typeof IntersectionObserver === 'undefined') return
   const banner = main.querySelector(':scope > [aria-labelledby="seasonal-event-title"]')
   if (!banner) return

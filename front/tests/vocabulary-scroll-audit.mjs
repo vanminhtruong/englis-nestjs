@@ -97,7 +97,8 @@ async function validate(label) {
   const animation=first.getAnimations().find(a=>a.effect?.getKeyframes().some(f=>'translate'in f));
   const timing=animation.effect.getTiming(),frames=animation.effect.getKeyframes();
   revealTiming.push({duration:timing.duration,delay:timing.delay,from:frames[0].translate,to:frames.at(-1).translate});
-  if(timing.duration!==780||!String(frames[0].translate).includes('88px'))throw Error('Original rise distance/duration changed');
+  const seasonal=!!document.body.dataset.seasonalEvent;
+  if(timing.duration!==(seasonal?420:780)||!String(frames[0].translate).includes(seasonal?'48px':'88px'))throw Error('Expected seasonal/normal rise timing changed');
   if(!await until(()=>first.dataset.scrollReveal==='visible'&&getComputedStyle(first).opacity==='1'))throw Error('Reentered card did not become visible');
   reentryPasses++;
  }

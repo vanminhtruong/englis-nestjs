@@ -30,14 +30,19 @@
         </svg>
       </span>
     </button>
-    <div :id="panelId" role="region" :aria-labelledby="headingId" :hidden="!modelValue">
+    <HudDisclosure v-if="hud" :open="modelValue" :id="panelId" :labelledby="headingId">
+      <div class="hud-filter-panel hud-filter-panel--compact">
+        <div class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
+        <slot />
+      </div>
+    </HudDisclosure>
+    <div v-else :id="panelId" role="region" :aria-labelledby="headingId" :hidden="!modelValue">
       <Transition
         enter-active-class="transition-opacity duration-150 motion-reduce:transition-none"
         enter-from-class="opacity-0"
         enter-to-class="opacity-100"
       >
-        <div v-if="modelValue" :class="hud ? 'hud-filter-panel hud-filter-panel--compact' : 'border-t border-black/10 px-3 pb-4 pt-4 dark:border-white/10 sm:px-4'">
-          <div v-if="hud" class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
+        <div v-if="modelValue" class="border-t border-black/10 px-3 pb-4 pt-4 dark:border-white/10 sm:px-4">
           <slot />
         </div>
       </Transition>
@@ -47,6 +52,7 @@
 
 <script setup lang="ts">
 import HudFilterArtwork from './HudFilterArtwork.vue'
+import HudDisclosure from './HudDisclosure.vue'
 import HudFilterToggle from './HudFilterToggle.vue'
 import { useId } from "vue";
 import { getIconComponent } from "../../utils/iconRenderer";

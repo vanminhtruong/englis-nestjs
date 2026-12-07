@@ -130,7 +130,7 @@ try{
    theme=dark?'dark':'light';layout='list';stress=false;
    await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<640});
    await send('Page.navigate',{url:base+path});
-   await waitFor("document.body.dataset.seasonalEvent==='christmas'",'Initial event');
+   await waitFor("document.body?.dataset.seasonalEvent==='christmas'",'Initial event');
    await evaluate("document.documentElement.classList.toggle('dark',"+dark+");localStorage.setItem('theme','"+theme+"')");
  }
  async function setEvent(event,dark){
@@ -209,10 +209,11 @@ try{
    await waitFor("!!document.querySelector('[data-category-search-panel] .hud-filter-toggle')",'Categories section',15000);
    await setEvent('halloween',true);
    await evaluate("document.querySelector('[data-category-search-panel] .hud-filter-toggle').click()");
-   await waitFor("!!document.querySelector('[data-category-search-panel] .hud-search-field')",'Categories search');
+   await waitFor("!!document.querySelector('[data-category-search-panel] .hud-search-field')?.getBoundingClientRect().height",'Categories search');
    await evaluate("document.querySelector('[data-category-advanced]').click()");
    await waitFor("document.querySelector('[data-category-advanced]').getAttribute('aria-expanded')==='true'&&!!document.querySelector('[data-category-search-panel] .hud-filter-panel .hud-filter-panel')",'Category advanced open');
    assert(await evaluate("! (document.documentElement.scrollWidth>innerWidth+1) && getComputedStyle(document.querySelector('[data-category-advanced] .filter-hud-frame')).clipPath!=='none'"),'Category geometry');
+   await waitFor("!document.querySelector('[data-category-search-panel] [data-hud-disclosure-motion]')",'Category motion settled');
    await evaluate("document.querySelector('[data-category-search-panel] input.hud-search-input').focus()");
    await send('Input.insertText',{text:'Audit'});
    await waitFor("document.querySelector('[data-category-search-panel] input.hud-search-input').value==='Audit'",'Category search input');

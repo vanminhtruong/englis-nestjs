@@ -12,6 +12,8 @@ type State = {
   intersecting: boolean
   nearViewport: boolean
   batchPrewarm: boolean
+  responsiveSeasonal: boolean
+  footer: boolean
   batchMode?: 'near' | 'far'
   leaveBatch?: () => void
   entered?: boolean
@@ -79,8 +81,8 @@ function observeListSize(el: HTMLElement) {
 // offscreen cards use intrinsic sizing, so scrolling doesn't repeatedly swap
 // paint containment at the visible boundary (or clip an open card's popup).
 function updateListPaint(el: HTMLElement, state: State) {
-  if (!state.paint || !state.list || state.batchMode) return
-  const waitForEntry = !state.entered && (document.body.dataset.seasonalEvent !== 'christmas' ||
+  if (!state.paint || state.batchMode) return
+  const waitForEntry = !state.entered && (!document.body.dataset.seasonalEvent ||
     !(desktop ??= window.matchMedia('(min-width: 1024px)')).matches)
   if (state.nearViewport || !state.outside || waitForEntry || !state.contentHeight ||
       el.contains(document.activeElement)) {
@@ -113,17 +115,15 @@ function hide(el: HTMLElement, state: State, rect?: DOMRectReadOnly) {
   if (state.outside) return
   state.animation?.cancel()
   state.animation = undefined
-  if (state.paint && !state.list && rect && rect.height > 0) {
-    const height = state.contentHeight ?? measureContentHeight(el, rect)
-    if (state.reservedHeight !== height) {
-      state.reservedHeight = height
-      el.style.setProperty('--reveal-intrinsic-block', height + 'px')
-    }
-    if (!el.hasAttribute('data-reveal-paint')) el.dataset.revealPaint = ''
+  // The same proximity/size observers now prepare all paintable cards.
+  // No synchronous computed-style read or layout resize at the visible edge.
+  if (state.paint && !state.list && typeof ResizeObserver === 'undefined' && rect && rect.height > 0) {
+    state.contentHeight = measureContentHeight(el, rect)
+    state.nearViewport = false
   }
   state.outside = true
   el.dataset.scrollReveal = 'outside'
-  if (state.list) updateListPaint(el, state)
+  if (state.paint) updateListPaint(el, state)
 }
 
 function show(el: HTMLElement, state: State, animate: boolean, delay = 0) {
@@ -132,7 +132,7 @@ function show(el: HTMLElement, state: State, animate: boolean, delay = 0) {
   if (!wasOutside && state.observed && animate) return
   state.outside = false
   state.entered = true
-  if (state.list && state.paint && el.hasAttribute('data-reveal-paint')) delete el.dataset.revealPaint
+  if (state.paint && el.hasAttribute('data-reveal-paint')) delete el.dataset.revealPaint
   state.animation?.cancel()
   state.animation = undefined
   if (!animate || (!wasOutside && !firstEntry) || reduced() || typeof el.animate !== 'function') {
@@ -142,19 +142,24 @@ function show(el: HTMLElement, state: State, animate: boolean, delay = 0) {
   // Disable existing CSS transitions only during entry. Individual translate
   // composes with the component's own transform (e.g. hover effects).
   el.dataset.scrollReveal = 'entering'
+  const seasonalList = state.responsiveSeasonal && Boolean(document.body.dataset.seasonalEvent)
+  // Regular page sections keep their rise/fade too, but release their
+  // animation layers sooner when a holiday is rendering alongside them.
+  const seasonalPage = Boolean(document.body.dataset.seasonalEvent) && !!el.closest('.seasonal-content')
+  const travel = seasonalList ? 48 : seasonalPage ? 64 : distance
   const frames: Keyframe[] = state.surface
     ? [{ opacity: 0 }, { opacity: 1 }]
-    : [{ opacity: 0, translate: '0 ' + distance + 'px' }, { opacity: 1, translate: '0 0px' }]
+    : [{ opacity: 0, translate: '0 ' + travel + 'px' }, { opacity: 1, translate: '0 0px' }]
   // A surface reveals the enclosing border/background without translating its
   // independently animated children or shifting their intersection geometry.
-  const animation = el.animate(frames, { duration: state.surface ? 480 : duration, delay, easing: 'cubic-bezier(.25,.32,.38,1)', fill: 'both' })
+  const animation = el.animate(frames, { duration: state.surface ? (seasonalList ? 340 : 480) : seasonalList ? 420 : seasonalPage ? 560 : duration, delay, easing: 'cubic-bezier(.25,.32,.38,1)', fill: 'both' })
   state.animation = animation
   animation.onfinish = () => {
     if (states.get(el) !== state || state.animation !== animation) return
     state.animation = undefined
     el.dataset.scrollReveal = 'visible'
     animation.cancel()
-    if (state.list) {
+    if (state.list || state.footer) {
       // A rise can move a card out of the viewport before it finishes.
       // Refresh an ambiguous intersection through the browser's next
       // observer delivery, without forcing a layout here.
@@ -192,7 +197,8 @@ function sharedObserver() {
       if (entry.isIntersecting || focused) {
         // A disclosure already animates entry; don't also start a staggered
         // rise for each visible row. Normal scroll entry resumes right after.
-        if (state.disclosure && el.closest('[data-date-disclosure-motion],[data-tree-disclosure-motion]')) {
+        if ((state.disclosure && el.closest('[data-date-disclosure-motion],[data-tree-disclosure-motion]')) ||
+            (state.responsiveSeasonal && el.closest('[data-vocabulary-disclosure-motion],[data-hud-disclosure-motion]'))) {
           show(el, state, false)
           state.observed = true
           continue
@@ -228,14 +234,16 @@ function sharedObserver() {
       // queue. Preserve the existing reveal curve and travel distance.
       let listIndex = 0
       let otherIndex = 0
-      const otherCount = entering.filter(item => !item.state.list).length
+      const isListMotion = (state: State) => state.list || (state.responsiveSeasonal && Boolean(document.body.dataset.seasonalEvent))
+      const otherCount = entering.filter(item => !isListMotion(item.state)).length
       const firstDelay = Math.min(220, Math.max(0, lastStart + stagger - now))
       const step = Math.min(stagger, (maxDelay - firstDelay) / Math.max(1, otherCount - 1))
       entering.forEach(({ el, state }) => {
-        const delay = state.list ? Math.min(listIndex++ * listStagger, listMaxDelay) : firstDelay + otherIndex++ * step
+        const quick = state.responsiveSeasonal && Boolean(document.body.dataset.seasonalEvent)
+        const delay = isListMotion(state) ? Math.min(listIndex++ * (quick ? 18 : listStagger), quick ? 48 : listMaxDelay) : firstDelay + otherIndex++ * step
         show(el, state, true, delay)
         state.observed = true
-        if (!state.list) lastStart = now + delay
+        if (!isListMotion(state)) lastStart = now + delay
       })
     }
   }, { rootMargin: '0px', threshold: 0 })
@@ -293,7 +301,10 @@ export const vScrollReveal: Directive<HTMLElement> = {
       list: !!binding.modifiers.list,
       intersecting: false,
       nearViewport: true,
-      batchPrewarm: el.classList.contains('vocabulary-scroll-card') &&
+      footer: !!binding.modifiers.footer,
+      responsiveSeasonal: !!binding.modifiers.footer || !!binding.modifiers.list || !!binding.modifiers.paint ||
+        el.classList.contains('vocabulary-controls') || el.hasAttribute('data-hud-motion-controls'),
+      batchPrewarm: !!binding.modifiers.paint &&
         el.parentElement?.parentElement?.dataset.vocabularyLayout === 'grid',
       focus: () => show(el, state, false),
       blur: (event) => {
@@ -316,6 +327,14 @@ export const vScrollReveal: Directive<HTMLElement> = {
         if (!state.leaveBatch) observeCard(el, state, 'individual')
       }
     }
+    if (state.paint && !state.list) {
+      observeListSize(el)
+      observeListPaint(el)
+      // Footer blocks reuse offscreen sizing without being treated as dense
+      // vocabulary cards by hover/prewarming rules.
+      if (!state.footer) el.dataset.revealPaintCard = ''
+      else el.dataset.footerPaint = ''
+    }
     el.addEventListener('focusin', state.focus)
     el.addEventListener('focusout', state.blur)
     count++
@@ -337,7 +356,7 @@ export const vScrollReveal: Directive<HTMLElement> = {
     el.removeEventListener('focusout', state.blur)
     observer?.unobserve(el)
     state.leaveBatch?.()
-    if (state.list && state.paint) {
+    if (state.paint) {
       sizes?.unobserve(el)
       paintObserver?.unobserve(el)
     }
@@ -347,6 +366,8 @@ export const vScrollReveal: Directive<HTMLElement> = {
     delete el.dataset.revealList
     delete el.dataset.revealNear
     delete el.dataset.revealPaintList
+    delete el.dataset.revealPaintCard
+    delete el.dataset.footerPaint
     el.style.removeProperty('--reveal-intrinsic-block')
     if (--count === 0) {
       observer?.disconnect()

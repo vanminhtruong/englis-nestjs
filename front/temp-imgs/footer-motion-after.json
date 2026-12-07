@@ -1,0 +1,154 @@
+[
+  {
+    "event": "christmas",
+    "dark": true,
+    "width": 1280,
+    "blocks": 9,
+    "assetCount": 20,
+    "gifts": 6,
+    "objects": 0,
+    "reserved": 6,
+    "reservedAfter": 6,
+    "offscreenLayersReleased": true,
+    "outside": true,
+    "far": true,
+    "replay": true,
+    "resumed": true,
+    "stableHeight": true,
+    "focus": true,
+    "detail": true,
+    "effects": [
+      "stocking-rise-3d9b4112",
+      "lid-open-3d9b4112"
+    ],
+    "overflow": false,
+    "sample": [
+      {
+        "fps": 23.3,
+        "p95": 90.4
+      },
+      {
+        "fps": 36.4,
+        "p95": 62.3
+      },
+      {
+        "fps": 36,
+        "p95": 48.5
+      }
+    ]
+  },
+  {
+    "event": "christmas",
+    "dark": false,
+    "width": 1280,
+    "blocks": 9,
+    "assetCount": 20,
+    "gifts": 6,
+    "objects": 0,
+    "reserved": 6,
+    "reservedAfter": 6,
+    "offscreenLayersReleased": true,
+    "outside": true,
+    "far": true,
+    "replay": true,
+    "resumed": true,
+    "stableHeight": true,
+    "focus": true,
+    "detail": true,
+    "effects": [
+      "stocking-rise-3d9b4112",
+      "lid-open-3d9b4112"
+    ],
+    "overflow": false,
+    "sample": [
+      {
+        "fps": 34,
+        "p95": 48.6
+      },
+      {
+        "fps": 35.1,
+        "p95": 48.4
+      },
+      {
+        "fps": 41,
+        "p95": 41.3
+      }
+    ]
+  },
+  {
+    "event": "halloween",
+    "dark": true,
+    "width": 1280,
+    "blocks": 9,
+    "assetCount": 18,
+    "gifts": 0,
+    "objects": 4,
+    "reserved": 6,
+    "reservedAfter": 6,
+    "offscreenLayersReleased": true,
+    "outside": true,
+    "far": true,
+    "replay": true,
+    "resumed": true,
+    "stableHeight": true,
+    "focus": true,
+    "detail": true,
+    "effects": [
+      "scene-haunt-3d9b4112",
+      "scene-flight-3d9b4112"
+    ],
+    "overflow": false,
+    "sample": [
+      {
+        "fps": 36.2,
+        "p95": 41.9
+      },
+      {
+        "fps": 74.8,
+        "p95": 27.8
+      },
+      {
+        "fps": 69.8,
+        "p95": 27.8
+      }
+    ]
+  },
+  {
+    "event": "christmas",
+    "dark": true,
+    "width": 390,
+    "blocks": 9,
+    "assetCount": 20,
+    "gifts": 6,
+    "objects": 0,
+    "reserved": 0,
+    "reservedAfter": 6,
+    "offscreenLayersReleased": true,
+    "outside": true,
+    "far": true,
+    "replay": true,
+    "resumed": true,
+    "stableHeight": true,
+    "focus": true,
+    "detail": true,
+    "effects": [
+      "stocking-rise-3d9b4112",
+      "lid-open-3d9b4112"
+    ],
+    "overflow": false,
+    "sample": [
+      {
+        "fps": 115.1,
+        "p95": 14
+      },
+      {
+        "fps": 114.8,
+        "p95": 14.2
+      },
+      {
+        "fps": 116.9,
+        "p95": 14.1
+      }
+    ]
+  }
+]

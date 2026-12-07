@@ -6,6 +6,7 @@
     :data-footer-animation="eventId"
     :data-christmas-gifts="eventId === 'christmas' ? '' : undefined"
     :data-motion-paused="motionPaused ? 'true' : undefined"
+    :data-motion-warm="motionWarm ? 'true' : undefined"
     aria-hidden="true"
   >
     <template v-if="eventId === 'christmas'">
@@ -61,10 +62,23 @@ const motifArt = computed(() => seasonalMotifArtwork(props.eventId))
 const motifCount = computed(() => seasonalDecor[props.eventId].motifs.length)
 const stage = ref<HTMLElement | null>(null)
 const motionPaused = ref(true)
+const motionWarm = ref(false)
 let observer: IntersectionObserver | undefined
+let proximity: IntersectionObserver | undefined
 let inView = false
+let nearby = false
+let prepared = false
 function syncMotion() {
   motionPaused.value = !inView || document.hidden
+  motionWarm.value = nearby && !document.hidden
+  // Decode the original assets once before they enter the visible viewport.
+  // Keep every original pixel and the existing animation keyframes.
+  if (motionWarm.value && !prepared && stage.value) {
+    prepared = true
+    for (const image of stage.value.querySelectorAll('img')) {
+      void image.decode().catch(() => {})
+    }
+  }
 }
 onMounted(() => {
   if (stage.value && typeof IntersectionObserver !== 'undefined') {
@@ -73,14 +87,20 @@ onMounted(() => {
       syncMotion()
     }, { threshold: 0.1 })
     observer.observe(stage.value)
+    proximity = new IntersectionObserver(([entry]) => {
+      nearby = !!entry?.isIntersecting
+      syncMotion()
+    }, { rootMargin: '320px 0px', threshold: 0 })
+    proximity.observe(stage.value)
   } else {
-    inView = true
+    inView = nearby = true
   }
   document.addEventListener('visibilitychange', syncMotion)
   syncMotion()
 })
 onBeforeUnmount(() => {
   observer?.disconnect()
+  proximity?.disconnect()
   document.removeEventListener('visibilitychange', syncMotion)
 })
 </script>
@@ -89,6 +109,7 @@ onBeforeUnmount(() => {
 .seasonal-footer-animation {
   position: relative;
   isolation: isolate;
+  contain: layout;
   width: min(100%, 28rem);
   aspect-ratio: 320 / 144;
   min-width: 0;
@@ -195,8 +216,7 @@ onBeforeUnmount(() => {
   40%, 65% { transform: translateY(-14%) rotate(-5deg); }
 }
 [data-motion-paused='true'] .moving { animation-play-state: paused; }
-[data-motion-paused]:not([data-motion-paused='true']) .moving,
-.seasonal-footer-animation:not([data-motion-paused]) .moving { will-change: transform, opacity; }
+[data-motion-warm='true'] .moving { will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) {
   .moving { animation: none; will-change: auto; }
   .gift-lid { transform: translate(-16%, -25%) rotate(-18deg); z-index: 0; }

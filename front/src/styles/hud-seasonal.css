@@ -436,5 +436,16 @@ body[data-seasonal-event='halloween'] .hh-cast-shadows { opacity: .76; }
    transforms move the whole control rather than animating any light geometry. */
 .hud-christmas-scene, .hud-halloween-scene { overflow: hidden; pointer-events: none; object-fit: contain; object-position: right bottom; }
 
+/* All shared HUD entry points use the same small static paint planes.
+   Existing clipped borders, snow, shadows and masks remain exactly as authored.
+   Interactive elements/popups never receive paint containment here. */
+[data-seasonal-event] :is(.search-bezel, .filter-hud-frame, .filter-hud-panel-art) {
+  contain: layout paint;
+  transform: translateZ(0);
+}
+[data-seasonal-event] :is(.hud-search-field .search-icon, .hud-filter-toggle .filters-toggle__icon, .hud-filter-toggle .filter-hud-hinge) {
+  transition-property: opacity, transform, translate, rotate, scale;
+}
+
 
 

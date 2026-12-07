@@ -8,11 +8,11 @@
       :class="{ 'footer-layout--seasonal': $slots['seasonal-decoration'] }"
     >
       <!-- Brand Section -->
-      <div v-scroll-reveal.surface
+      <div v-scroll-reveal.footer.paint.surface
         class="footer-feature min-w-0 lg:col-span-2"
         :class="{ 'footer-feature--seasonal': $slots['seasonal-decoration'] }"
       >
-        <div v-scroll-reveal class="footer-brand">
+        <div v-scroll-reveal.footer class="footer-brand">
           <AppHeaderLogo footer />
           <p class="max-w-sm text-sm leading-relaxed text-gray-600 dark:text-gray-300">
             {{ t("footer.brandDescription") }}
@@ -109,7 +109,7 @@
       </div>
 
       <!-- Quick Links -->
-      <div v-scroll-reveal>
+      <div v-scroll-reveal.footer.paint>
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.quickLinks") }}
           <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
@@ -154,7 +154,7 @@
       </div>
 
       <!-- Support -->
-      <div v-scroll-reveal>
+      <div v-scroll-reveal.footer.paint>
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.support") }}
           <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
@@ -199,7 +199,7 @@
       </div>
 
       <!-- Legal -->
-      <div v-scroll-reveal>
+      <div v-scroll-reveal.footer.paint>
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4" :class="{ 'footer-menu-photo-heading': footerMenu }">
           {{ t("footer.legal") }}
           <img v-if="footerMenu" :src="footerMenu" alt="" class="footer-menu-photo-icon" />
@@ -245,9 +245,9 @@
     </div>
 
     <!-- Newsletter Section -->
-    <div v-scroll-reveal class="max-w-[1400px] mx-auto px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8 lg:pb-12">
+    <div v-scroll-reveal.footer.paint class="max-w-[1400px] mx-auto px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8 lg:pb-12">
       <div
-        class="bg-gray-50 dark:bg-white/5 rounded-2xl p-4 sm:p-6 lg:p-8 backdrop-blur-sm border border-gray-100 dark:border-none"
+        class="footer-newsletter-surface bg-gray-50 dark:bg-white/5 rounded-2xl p-4 sm:p-6 lg:p-8 backdrop-blur-sm border border-gray-100 dark:border-none"
       >
         <div class="text-center mb-4 sm:mb-6">
           <h3 class="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-2" :class="{ 'footer-menu-photo-heading': footerMenu }">
@@ -313,7 +313,7 @@
     </div>
 
     <!-- Bottom Bar -->
-    <div v-scroll-reveal class="seasonal-footer-bottom border-t border-gray-100 dark:border-white/5">
+    <div v-scroll-reveal.footer.paint class="seasonal-footer-bottom border-t border-gray-100 dark:border-white/5">
       <div
         class="max-w-[1400px] mx-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 text-center md:text-left"
       >

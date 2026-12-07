@@ -31,8 +31,8 @@
     </div>
     <div class="hud-filter-theme">
       <HudFilterToggle data-category-advanced :expanded="expanded" :controls="panelId" :label="t('categories.advancedFilters')" :count="advancedCount" @toggle="expanded = !expanded" />
-      <div :id="panelId" :hidden="!expanded">
-        <div v-if="expanded" class="hud-filter-panel hud-filter-panel--compact grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <HudDisclosure :id="panelId" :open="expanded">
+        <div class="hud-filter-panel hud-filter-panel--compact grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
           <CategoriesSmartFilter :model-value="filters.smart" :summary="smartSummary" @update:model-value="change('smart', $event)" />
           <ModalSelect :model-value="filters.scope" :options="scopeOptions" :label="t('categories.searchScope')" @update:model-value="change('scope', $event)" />
@@ -47,9 +47,9 @@
             </div>
           </div>
         </div>
-      </div>
+      </HudDisclosure>
     </div>
-    <div v-if="chips.length" class="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div v-if="chips.length" data-hud-motion-follow class="flex min-w-0 flex-wrap items-center gap-1.5">
       <span class="mr-1 text-xs text-black/50 dark:text-white/50">{{ t('categories.activeFilters') }}</span>
       <button v-for="chip in chips" :key="chip.key" type="button" class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg bg-black/5 px-2.5 py-1.5 text-xs font-medium text-black/70 hover:bg-black/10 dark:bg-white/10 dark:text-white/70 dark:hover:bg-white/15" @click="remove(chip.key)">
         <span class="min-w-0 truncate">{{ chip.label }}</span><span aria-hidden="true">×</span>
@@ -61,6 +61,7 @@
 
 <script setup lang="ts">
 import HudFilterArtwork from '../../../components/common/HudFilterArtwork.vue'
+import HudDisclosure from '../../../components/common/HudDisclosure.vue'
 import HudFilterToggle from '../../../components/common/HudFilterToggle.vue'
 import HudSearchShell from '../../../components/common/HudSearchShell.vue'
 import { computed, ref, useId } from 'vue'

@@ -424,10 +424,19 @@ useVocabularyMount({
 </script>
 
 <style scoped>
-/* Bound the glass effect to the filter panel's own surface. Its blur needn't
-   sample the animated backdrop behind the entire page while scrolling. */
-:global([data-seasonal-event] .vocabulary-controls:not([data-controls-above]) .filter-panel) {
-  will-change: opacity;
+/* Keep the static HUD surfaces independent from the moving results. Promote the
+   small, already-composed toolbar and disclosure toggle only while nearby;
+   never promote the entire vocabulary list. All masks, snow and gradients
+   remain intact, including the decorations extending beyond the frame. */
+:global([data-seasonal-event] .vocabulary-page .vocabulary-controls:not([data-controls-above]) :is(.filter-frame, .hud-filter-toggle)) {
+  transform: translateZ(0);
+}
+:global([data-seasonal-event] .vocabulary-page .vocabulary-controls :is(.filter-panel__bg,.hud-bevel,.filter-panel,.hud-inlay,.add-button__edge,.add-button__bg)) {
+  contain: layout paint;
+}
+:global([data-seasonal-event] .vocabulary-page .vocabulary-controls :is(.filter-panel__bg,.filters-content)) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* The sticky action already tracks when the filter row is behind the header. */
@@ -439,7 +448,7 @@ useVocabularyMount({
 /* Preserve the hover states and motion without interpolating shadows or colors
    on each frame as cards and their buttons pass under a stationary pointer. */
 :global([data-seasonal-event] .vocabulary-page .vocabulary-scroll-card),
-:global([data-seasonal-event] .vocabulary-page .vocabulary-scroll-card :is(button, a, img, svg)) {
+:global([data-seasonal-event] .vocabulary-page .vocabulary-scroll-card :is(button, a, img, svg, [class*='transition-all'], [class*='transition-colors'])) {
   transition-property: opacity, transform, translate, rotate, scale;
 }
 

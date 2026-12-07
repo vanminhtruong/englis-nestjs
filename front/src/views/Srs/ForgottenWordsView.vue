@@ -81,7 +81,7 @@ watch([() => auth.token, page, attempt], async ([token, currentPage], _, onClean
           <h2 class="text-lg font-bold text-gray-900 dark:text-white">{{ t('srs.forgottenWords.empty') }}</h2>
         </div>
         <ul v-else class="recall-grid">
-          <li v-for="item in result.data" :key="item.vocabularyId" v-scroll-reveal data-seasonal-card class="recall-card relative rounded-2xl border bg-gradient-to-br from-white to-gray-50 dark:from-white/5 dark:to-white/[0.02] border-gray-200 dark:border-white/10">
+          <li v-for="item in result.data" :key="item.vocabularyId" v-scroll-reveal.paint data-seasonal-card class="recall-card relative rounded-2xl border bg-gradient-to-br from-white to-gray-50 dark:from-white/5 dark:to-white/[0.02] border-gray-200 dark:border-white/10">
             <div class="px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
               <span class="recall-count">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M4 5v5h5m-5 0a8 8 0 1 1 .7 6M12 8v4l3 2" /></svg>

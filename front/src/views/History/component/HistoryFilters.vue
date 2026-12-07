@@ -1,11 +1,12 @@
 <template>
-  <div v-scroll-reveal class="flex flex-col md:flex-row gap-4 mb-6">
+  <div v-scroll-reveal data-hud-motion-controls class="flex flex-col md:flex-row gap-4 mb-6">
     <!-- Action Dropdown -->
     <div class="relative w-full md:w-64">
       <HudFilterToggle compact :expanded="showActionDropdown" :label="actionLabel" @toggle="showActionDropdown = !showActionDropdown" />
 
+      <Transition name="history-filter-motion">
       <div
-        v-if="showActionDropdown"
+        v-show="showActionDropdown" :inert="!showActionDropdown"
         class="absolute z-10 w-full mt-2 bg-white dark:bg-black border border-black/10 dark:border-white/10 rounded-xl shadow-lg max-h-60 overflow-y-auto scrollbar-custom"
       >
         <button
@@ -83,14 +84,16 @@
           {{ t('history.practiceTypes.pronunciation') }}
         </button>
       </div>
+      </Transition>
     </div>
 
     <!-- Date Range Dropdown -->
     <div class="relative w-full md:w-56">
       <HudFilterToggle compact :expanded="showDateDropdown" :label="dateLabel" @toggle="showDateDropdown = !showDateDropdown" />
 
+      <Transition name="history-filter-motion">
       <div
-        v-if="showDateDropdown"
+        v-show="showDateDropdown" :inert="!showDateDropdown"
         class="absolute z-10 w-full mt-2 bg-white dark:bg-black border border-black/10 dark:border-white/10 rounded-xl shadow-lg max-h-60 overflow-y-auto scrollbar-custom"
       >
         <button
@@ -126,9 +129,22 @@
           {{ t('history.filter.month') }}
         </button>
       </div>
+      </Transition>
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .history-filter-motion-enter-active, .history-filter-motion-leave-active {
+    transition: opacity 150ms ease, transform 170ms cubic-bezier(.22,.61,.36,1);
+  }
+  .history-filter-motion-enter-from, .history-filter-motion-leave-to {
+    opacity: 0;
+    transform: translate3d(0,-8px,0);
+  }
+}
+</style>
 
 <script setup lang="ts">
 import HudFilterToggle from '../../../components/common/HudFilterToggle.vue'
