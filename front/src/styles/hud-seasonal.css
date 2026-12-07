@@ -1,0 +1,440 @@
+/* Shared, static artwork on HUD search/filter/action faces.
+   CSS uses the application's event attribute, so real and preview modes agree,
+   including body-teleported selectors. Only the active event's artwork loads. */
+.hud-snow-pattern { display: none; position: absolute; pointer-events: none; inset: 0; }
+body[data-seasonal-event='newYear'] { --hud-event-motifs: url('../assets/seasonal/motifs/newYear-motifs.webp'); }
+body[data-seasonal-event='tet'] { --hud-event-motifs: url('../assets/seasonal/motifs/tet-motifs.webp'); }
+body[data-seasonal-event='womensDay'] { --hud-event-motifs: url('../assets/seasonal/motifs/womensDay-motifs.webp'); }
+body[data-seasonal-event='hungKings'] { --hud-event-motifs: url('../assets/seasonal/motifs/hungKings-motifs.webp'); }
+body[data-seasonal-event='aprilMay'] { --hud-event-motifs: url('../assets/seasonal/motifs/aprilMay-motifs.webp'); }
+body[data-seasonal-event='nationalDay'] { --hud-event-motifs: url('../assets/seasonal/motifs/nationalDay-motifs.webp'); }
+body[data-seasonal-event='midAutumn'] { --hud-event-motifs: url('../assets/seasonal/motifs/midAutumn-motifs.webp'); }
+body[data-seasonal-event='vietnamWomensDay'] { --hud-event-motifs: url('../assets/seasonal/motifs/vietnamWomensDay-motifs.webp'); }
+body[data-seasonal-event='teachersDay'] { --hud-event-motifs: url('../assets/seasonal/motifs/teachersDay-motifs.webp'); }
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-snow-pattern {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: none;
+  opacity: 1;
+  background-image: var(--seasonal-pattern, none);
+  background-size: 124px 124px;
+  background-position: 7px -10px;
+  background-repeat: repeat;
+}
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-snow-pattern::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 3px 5% 3px auto;
+  width: min(54%, 380px);
+  background-image: var(--hud-event-motifs, none);
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: contain;
+  opacity: .29;
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 95%, transparent);
+}
+.dark body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-snow-pattern::after { opacity: .36; }
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .add-button__bg .hud-snow-pattern::after {
+  inset: 4px 3% 4px auto;
+  width: 95%;
+  opacity: .22;
+  mask-image: linear-gradient(90deg,#000, transparent 39%, transparent 65%, #000);
+}
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .filter-hud-panel-art .hud-snow-pattern::after {
+  bottom: auto;
+  height: 112px;
+  right: 4%;
+}
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-filter-toggle--compact .hud-snow-pattern::after { width: 40%; }
+@media (max-width: 767px) {
+  body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-snow-pattern::after { width: 49%; opacity: .26; }
+  body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .filter-hud-panel-art .hud-snow-pattern::after { height: 76px; width: 58%; }
+}
+/* The existing event fill token is only supplied in dark mode for most
+   holidays. Define its light-mode counterpart locally, using the same palette. */
+html:not(.dark) body[data-seasonal-event]:not([data-seasonal-event='christmas'])
+  :is(.hud-toolbar,.hud-filter-theme,.hud-filter-toggle,.hud-filter-panel) {
+  --event-fill-gradient: linear-gradient(135deg, var(--event-solid),
+    color-mix(in srgb, var(--event-solid) 82%, var(--seasonal-highlight)));
+}
+/* The left emblem follows the event instead of retaining the Christmas flake.
+   The first tile of the project's seven-motif strip is its representative art. */
+body[data-seasonal-event]:not([data-seasonal-event='christmas']) .hud-toolbar .hud-emblem svg:not(.hud-halloween-emblem) {
+  visibility: hidden;
+}
+body[data-seasonal-event]:not([data-seasonal-event='christmas']):not([data-seasonal-event='halloween']) .hud-toolbar .hud-emblem::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background-image: var(--hud-event-motifs);
+  background-size: 700% auto;
+  background-position: left center;
+  background-repeat: no-repeat;
+  opacity: .85;
+  pointer-events: none;
+}
+/* Preserve the original Christmas silhouette and blue distant-snow pattern. */
+body[data-seasonal-event='christmas'] .hud-snow-pattern {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: none;
+  background-image: var(--seasonal-pattern),
+    radial-gradient(circle, color-mix(in srgb, theme('colors.sky.400') 22%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle, color-mix(in srgb, theme('colors.sky.300') 24%, transparent) 1.5px, transparent 2px);
+  background-size: 180px 180px, 91px 113px, 137px 151px;
+  background-position: 0 -7px, 9px 20px, 50px 73px;
+  background-repeat: repeat;
+  opacity: .9;
+}
+body[data-seasonal-event='christmas'] .filter-panel .hud-snow-pattern {
+  opacity: .65;
+}
+body[data-seasonal-event='christmas'] .add-button__bg .hud-snow-pattern {
+  opacity: .95;
+  background-position: -3px -7px, 19px 10px, 40px 67px;
+}
+/* Tint the original snowflake silhouette on the red action surface only,
+   retaining its soft alpha and the blue distant-snow dots underneath. */
+body[data-seasonal-event='christmas'] .add-button__bg .hud-snow-pattern::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: theme('colors.slate.100');
+  mask-image: var(--seasonal-pattern);
+  mask-size: 180px 180px;
+  mask-position: -3px -7px;
+  mask-repeat: repeat;
+}
+body[data-seasonal-event='christmas'] .filter-hud-panel-art .hud-snow-pattern {
+  opacity: .85;
+}
+
+/* Halloween is a hand-authored SVG landscape, not the previous motif strip.
+   Keep the scene clipped by the existing HUD face and keep all input hit areas. */
+body[data-seasonal-event='halloween'] {
+  --hh-sky-top: theme('colors.amber.100');
+  --hh-sky-bottom: theme('colors.orange.100');
+  --hh-orb: theme('colors.amber.300');
+  --hh-cloud: theme('colors.amber.50');
+  --hh-mist: theme('colors.stone.200');
+  --hh-ridge: theme('colors.stone.400');
+  --hh-far-tree: color-mix(in srgb, theme('colors.stone.500') 75%, var(--seasonal-accent));
+  --hh-mid-tree: theme('colors.stone.600');
+  --hh-front-tree: theme('colors.stone.800');
+  --hh-bark: theme('colors.stone.500');
+  --hh-mid-earth: theme('colors.stone.400');
+  --hh-earth-light: theme('colors.stone.500');
+  --hh-earth: theme('colors.stone.700');
+  --hh-path: theme('colors.amber.200');
+  --hh-wall-light: theme('colors.amber.100');
+  --hh-wall: theme('colors.stone.500');
+  --hh-wood: theme('colors.stone.800');
+  --hh-roof-light: theme('colors.orange.800');
+  --hh-window: theme('colors.amber.200');
+  --hh-stone-light: theme('colors.stone.300');
+  --hh-stone: theme('colors.stone.600');
+  --hh-stone-engraving: theme('colors.stone.800');
+  --hh-pumpkin-light: var(--seasonal-highlight);
+  --hh-pumpkin: var(--seasonal-accent);
+  --hh-pumpkin-shadow: theme('colors.orange.900');
+  --hh-carve: theme('colors.stone.900');
+  --hh-stem: theme('colors.green.800');
+}
+.dark body[data-seasonal-event='halloween'] {
+  --hh-sky-top: theme('colors.gray.950');
+  --hh-sky-bottom: color-mix(in srgb, theme('colors.stone.800') 78%, var(--seasonal-accent));
+  --hh-orb: theme('colors.amber.100');
+  --hh-cloud: theme('colors.stone.500');
+  --hh-mist: theme('colors.stone.400');
+  --hh-ridge: theme('colors.stone.700');
+  --hh-far-tree: theme('colors.stone.600');
+  --hh-mid-tree: theme('colors.stone.700');
+  --hh-front-tree: theme('colors.stone.950');
+  --hh-bark: theme('colors.stone.500');
+  --hh-mid-earth: theme('colors.stone.800');
+  --hh-earth-light: theme('colors.stone.700');
+  --hh-earth: theme('colors.stone.950');
+  --hh-path: theme('colors.stone.500');
+  --hh-wall-light: theme('colors.stone.500');
+  --hh-wall: theme('colors.stone.800');
+  --hh-wood: theme('colors.stone.950');
+  --hh-roof-light: theme('colors.orange.900');
+  --hh-window: theme('colors.amber.300');
+  --hh-stone-light: theme('colors.stone.400');
+  --hh-stone: theme('colors.stone.700');
+  --hh-stone-engraving: theme('colors.stone.900');
+  --hh-pumpkin-light: theme('colors.amber.300');
+  --hh-pumpkin: var(--seasonal-accent);
+  --hh-pumpkin-shadow: theme('colors.orange.950');
+  --hh-carve: theme('colors.amber.100');
+  --hh-stem: theme('colors.green.900');
+}
+body[data-seasonal-event='halloween'] .hud-snow-pattern {
+  display: block;
+  inset: 0;
+  opacity: 1;
+  background: none;
+  mask-image: none;
+}
+body[data-seasonal-event='halloween'] .hud-snow-pattern::after {
+  content: none;
+  background: none;
+}
+body[data-seasonal-event='halloween'] .hud-halloween-scene {
+  display: block;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(68%, 480px);
+  height: 100%;
+  pointer-events: none;
+  opacity: .64;
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 94%, transparent);
+}
+.dark body[data-seasonal-event='halloween'] .hud-halloween-scene { opacity: .91; }
+body[data-seasonal-event='halloween'] .hh-night,
+body[data-seasonal-event='halloween'] .hh-pumpkin-glow { display: none; }
+.dark body[data-seasonal-event='halloween'] .hh-day { display: none; }
+.dark body[data-seasonal-event='halloween'] :is(.hh-night,.hh-pumpkin-glow) { display: inline; }
+body[data-seasonal-event='halloween'] .hud-toolbar .filter-panel .hud-halloween-scene {
+  width: min(72%, 640px);
+  opacity: .23;
+}
+.dark body[data-seasonal-event='halloween'] .hud-toolbar .filter-panel .hud-halloween-scene { opacity: .32; }
+body[data-seasonal-event='halloween'] .add-button__bg .hud-halloween-scene {
+  width: 100%;
+  opacity: .4;
+  mask-image: linear-gradient(90deg, #000 0%, transparent 32%, transparent 64%, #000 100%);
+}
+.dark body[data-seasonal-event='halloween'] .add-button__bg .hud-halloween-scene { opacity: .62; }
+body[data-seasonal-event='halloween'] .filter-hud-frame__face .hud-halloween-scene {
+  right: 5.3%;
+  width: min(62%, 500px);
+}
+body[data-seasonal-event='halloween'] .filter-hud-panel-art .hud-halloween-scene {
+  top: 3px;
+  bottom: auto;
+  right: 2%;
+  width: min(66%, 540px);
+  height: min(100%, 138px);
+  opacity: .42;
+}
+.dark body[data-seasonal-event='halloween'] .filter-hud-panel-art .hud-halloween-scene { opacity: .58; }
+/* A miniature coded pumpkin replaces the old image tile on the left emblem. */
+.hud-toolbar .hud-emblem svg.hud-halloween-emblem { display: none; }
+body[data-seasonal-event='halloween'] .hud-toolbar .hud-emblem::after { content: none; background: none; }
+body[data-seasonal-event='halloween'] .hud-toolbar .hud-emblem .hud-halloween-emblem {
+  display: block;
+  position: absolute;
+  inset: 0;
+  visibility: visible;
+}
+@media (max-width: 767px) {
+  body[data-seasonal-event='halloween'] .hud-halloween-scene { width: 65%; opacity: .5; }
+  .dark body[data-seasonal-event='halloween'] .hud-halloween-scene { opacity: .75; }
+  body[data-seasonal-event='halloween'] .filter-hud-frame__face .hud-halloween-scene { right: 9%; width: 58%; }
+  body[data-seasonal-event='halloween'] .filter-hud-panel-art .hud-halloween-scene { width: 72%; height: 90px; opacity: .32; }
+  .dark body[data-seasonal-event='halloween'] .filter-hud-panel-art .hud-halloween-scene { opacity: .48; }
+}
+/* Leave the project’s original Halloween palette on foreground controls;
+   the scene is only a decorative surface and cannot steal keyboard focus. */
+
+/* Christmas's winter village replaces the previous flat forest silhouette.
+   All colors derive from the existing seasonal palette and Tailwind tokens.
+   Preserve the shared snowflake pattern underneath, snow ledges and controls. */
+body[data-seasonal-event='christmas'] {
+  --xc-sky-top: theme('colors.sky.200');
+  --xc-sky-bottom: theme('colors.sky.50');
+  --xc-horizon: theme('colors.slate.100');
+  --xc-sun: theme('colors.amber.200');
+  --xc-moon: theme('colors.slate.100');
+  --xc-cloud: theme('colors.white');
+  --xc-mountain: theme('colors.slate.400');
+  --xc-mountain-snow: theme('colors.slate.50');
+  --xc-fog: theme('colors.slate.300');
+  --xc-far-fir: color-mix(in srgb, var(--seasonal-fir) 42%, theme('colors.slate.400'));
+  --xc-mid-fir: color-mix(in srgb, var(--seasonal-fir) 66%, theme('colors.slate.500'));
+  --xc-fir: var(--seasonal-fir);
+  --xc-fir-light: theme('colors.emerald.600');
+  --xc-fir-shadow: theme('colors.emerald.950');
+  --xc-snow-hi: var(--seasonal-snow);
+  --xc-snow: theme('colors.slate.100');
+  --xc-snow-shadow: theme('colors.slate.300');
+  --xc-ground-shadow: theme('colors.slate.400');
+  --xc-track: theme('colors.slate.300');
+  --xc-wood-light: theme('colors.amber.700');
+  --xc-wood: theme('colors.amber.900');
+  --xc-wood-dark: theme('colors.stone.900');
+  /* Warm reddish cedar, visually matched to the reference cabin. */
+  --xc-cabin-light: #c4804c;
+  --xc-cabin-mid: #a2552b;
+  --xc-cabin-shadow: #582b18;
+  --xc-cabin-grain: #6c351d;
+  --xc-cabin-rim: #da9a61;
+  --xc-chimney: #975737;
+  --xc-roof: #874321;
+  --xc-window: theme('colors.amber.100');
+  --xc-window-shadow: theme('colors.amber.300');
+  --xc-light: var(--seasonal-highlight);
+  --xc-gold: var(--seasonal-highlight);
+  --xc-red: var(--seasonal-accent);
+  --xc-red-light: theme('colors.red.500');
+  --xc-carrot: theme('colors.orange.600');
+}
+.dark body[data-seasonal-event='christmas'] {
+  --xc-sky-top: theme('colors.slate.950');
+  --xc-sky-bottom: color-mix(in srgb, theme('colors.slate.800') 83%, theme('colors.sky.900'));
+  --xc-horizon: theme('colors.slate.700');
+  --xc-sun: theme('colors.amber.200');
+  --xc-moon: theme('colors.slate.200');
+  --xc-cloud: theme('colors.slate.600');
+  --xc-mountain: theme('colors.slate.700');
+  --xc-mountain-snow: theme('colors.slate.400');
+  --xc-fog: theme('colors.slate.600');
+  --xc-far-fir: color-mix(in srgb, theme('colors.emerald.950') 56%, theme('colors.slate.500'));
+  --xc-mid-fir: theme('colors.emerald.950');
+  --xc-fir: theme('colors.emerald.900');
+  --xc-fir-light: color-mix(in srgb, var(--seasonal-fir) 36%, theme('colors.emerald.950'));
+  --xc-fir-shadow: theme('colors.emerald.950');
+  --xc-snow-hi: theme('colors.slate.200');
+  --xc-snow: theme('colors.slate.400');
+  --xc-snow-shadow: theme('colors.slate.600');
+  --xc-ground-shadow: theme('colors.slate.800');
+  --xc-track: theme('colors.slate.500');
+  --xc-wood-light: theme('colors.stone.600');
+  --xc-wood: theme('colors.stone.800');
+  --xc-wood-dark: theme('colors.stone.950');
+  /* Nighttime keeps the cedar warm under lower illumination. */
+  --xc-cabin-light: #b57143;
+  --xc-cabin-mid: #80401f;
+  --xc-cabin-shadow: #3f1e11;
+  --xc-cabin-grain: #532816;
+  --xc-cabin-rim: #bd8655;
+  --xc-chimney: #74432b;
+  --xc-roof: #643119;
+  --xc-window: theme('colors.amber.100');
+  --xc-window-shadow: theme('colors.amber.500');
+  --xc-light: var(--seasonal-highlight);
+  --xc-gold: var(--seasonal-gold);
+  --xc-red: theme('colors.red.700');
+  --xc-red-light: var(--seasonal-accent);
+  --xc-carrot: theme('colors.orange.600');
+}
+body[data-seasonal-event='christmas'] .hud-christmas-scene {
+  display: block;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(68%, 490px);
+  height: 100%;
+  pointer-events: none;
+  opacity: .84;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 96%, transparent);
+}
+.dark body[data-seasonal-event='christmas'] .hud-christmas-scene { opacity: .91; }
+body[data-seasonal-event='christmas'] .xc-night { display: none; }
+.dark body[data-seasonal-event='christmas'] .xc-day { display: none; }
+.dark body[data-seasonal-event='christmas'] .xc-night { display: inline; }
+body[data-seasonal-event='christmas'] .hud-toolbar .filter-panel .hud-christmas-scene {
+  width: min(72%, 640px);
+  opacity: .27;
+}
+.dark body[data-seasonal-event='christmas'] .hud-toolbar .filter-panel .hud-christmas-scene { opacity: .38; }
+body[data-seasonal-event='christmas'] .add-button__bg .hud-christmas-scene {
+  width: 100%;
+  opacity: .45;
+  mask-image: linear-gradient(90deg, #000, transparent 32%, transparent 64%, #000);
+}
+.dark body[data-seasonal-event='christmas'] .add-button__bg .hud-christmas-scene { opacity: .58; }
+body[data-seasonal-event='christmas'] .filter-hud-frame__face .hud-christmas-scene {
+  right: 5.3%;
+  width: min(64%, 500px);
+}
+body[data-seasonal-event='christmas'] .filter-hud-panel-art .hud-christmas-scene {
+  top: 3px;
+  bottom: auto;
+  right: 2%;
+  width: min(66%, 540px);
+  height: min(100%, 138px);
+  opacity: .56;
+  mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
+}
+.dark body[data-seasonal-event='christmas'] .filter-hud-panel-art .hud-christmas-scene { opacity: .67; }
+@media (max-width: 767px) {
+  body[data-seasonal-event='christmas'] .hud-christmas-scene { width: 64%; opacity: .61; }
+  .dark body[data-seasonal-event='christmas'] .hud-christmas-scene { opacity: .76; }
+  body[data-seasonal-event='christmas'] .filter-hud-frame__face .hud-christmas-scene { right: 9%; width: 60%; }
+  body[data-seasonal-event='christmas'] .filter-hud-panel-art .hud-christmas-scene { width: 72%; height: 90px; opacity: .40; }
+  .dark body[data-seasonal-event='christmas'] .filter-hud-panel-art .hud-christmas-scene { opacity: .52; }
+}
+/* Keep the scene subordinate to the native text field while typing. */
+body[data-seasonal-event='christmas'] .hud-search-field:focus-within .hud-christmas-scene {
+  opacity: .40;
+}
+.dark body[data-seasonal-event='christmas'] .hud-search-field:focus-within .hud-christmas-scene {
+  opacity: .50;
+}
+@media (max-width: 480px) {
+  body[data-seasonal-event='christmas'] .hud-search-field .hud-christmas-scene {
+    width: 49%;
+    opacity: .52;
+  }
+  .dark body[data-seasonal-event='christmas'] .hud-search-field .hud-christmas-scene {
+    opacity: .68;
+  }
+  body[data-seasonal-event='christmas'] .filter-hud-frame__face .hud-christmas-scene {
+    right: 12%;
+    width: 46%;
+    opacity: .52;
+  }
+  .dark body[data-seasonal-event='christmas'] .filter-hud-frame__face .hud-christmas-scene {
+    opacity: .68;
+  }
+  body[data-seasonal-event='christmas'] .hud-search-field:focus-within .hud-christmas-scene {
+    opacity: .30;
+  }
+  .dark body[data-seasonal-event='christmas'] .hud-search-field:focus-within .hud-christmas-scene {
+    opacity: .38;
+  }
+}
+@media (forced-colors: active) {
+  .hud-christmas-scene, .hud-halloween-scene { display: none !important; }
+}
+
+/* Directional illumination and material depth for the two coded panoramas.
+   Light/shadow colors derive from the same seasonal palettes as their controls.
+   Gradients are static, so there are no new render loops or expensive SVG filters. */
+body[data-seasonal-event='christmas'] {
+  --xc-occlusion: color-mix(in srgb, theme('colors.slate.600') 72%, theme('colors.sky.800'));
+  --xc-sky-light: theme('colors.amber.50');
+  --xc-lamp-light: theme('colors.amber.300');
+}
+.dark body[data-seasonal-event='christmas'] {
+  --xc-occlusion: theme('colors.slate.950');
+  --xc-sky-light: theme('colors.sky.300');
+  --xc-lamp-light: var(--seasonal-highlight);
+}
+body[data-seasonal-event='halloween'] {
+  --hh-occlusion: color-mix(in srgb, theme('colors.stone.800') 78%, theme('colors.orange.900'));
+  --hh-sky-light: theme('colors.amber.100');
+  --hh-lamp-light: theme('colors.amber.300');
+}
+.dark body[data-seasonal-event='halloween'] {
+  --hh-occlusion: theme('colors.stone.950');
+  --hh-sky-light: theme('colors.slate.300');
+  --hh-lamp-light: theme('colors.amber.400');
+}
+body[data-seasonal-event='christmas'] .xc-cast-shadows,
+body[data-seasonal-event='halloween'] .hh-cast-shadows { opacity: .76; }
+.dark body[data-seasonal-event='christmas'] .xc-cast-shadows,
+.dark body[data-seasonal-event='halloween'] .hh-cast-shadows { opacity: .92; }
+/* Each scene has an isolated, fixed coordinate system. Existing scroll-reveal
+   transforms move the whole control rather than animating any light geometry. */
+.hud-christmas-scene, .hud-halloween-scene { overflow: hidden; pointer-events: none; object-fit: contain; object-position: right bottom; }
+
+
+

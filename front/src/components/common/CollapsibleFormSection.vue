@@ -1,10 +1,14 @@
 <template>
   <section
-    class="min-w-0 rounded-2xl border border-black/10 bg-white transition-colors dark:border-white/10 dark:bg-white/5"
-    :class="{ 'border-primary-300 dark:border-primary-500/40': modelValue }"
+    class="min-w-0 transition-colors"
+    :class="hud ? 'hud-filter-theme' : ['rounded-2xl border border-black/10 bg-white dark:border-white/10 dark:bg-white/5', { 'border-primary-300 dark:border-primary-500/40': modelValue }]"
   >
-    <button
+    <HudFilterToggle v-if="hud" :id="headingId" :expanded="modelValue" :controls="panelId" :label="title" :summary="summary" :compact="compact" @toggle="$emit('update:modelValue', !modelValue)">
+      <template #icon><component :is="getIconComponent(icon)" aria-hidden="true" /></template>
+    </HudFilterToggle>
+    <button v-else
       :id="headingId"
+      data-christmas-snow-bar="control"
       type="button"
       :aria-expanded="modelValue"
       :aria-controls="panelId"
@@ -32,7 +36,8 @@
         enter-from-class="opacity-0"
         enter-to-class="opacity-100"
       >
-        <div v-if="modelValue" class="border-t border-black/10 px-3 pb-4 pt-4 dark:border-white/10 sm:px-4">
+        <div v-if="modelValue" :class="hud ? 'hud-filter-panel hud-filter-panel--compact' : 'border-t border-black/10 px-3 pb-4 pt-4 dark:border-white/10 sm:px-4'">
+          <div v-if="hud" class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
           <slot />
         </div>
       </Transition>
@@ -41,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import HudFilterArtwork from './HudFilterArtwork.vue'
+import HudFilterToggle from './HudFilterToggle.vue'
 import { useId } from "vue";
 import { getIconComponent } from "../../utils/iconRenderer";
 
@@ -50,6 +57,7 @@ defineProps<{
   summary?: string;
   icon: string;
   compact?: boolean;
+  hud?: boolean;
 }>();
 defineEmits<{ "update:modelValue": [value: boolean] }>();
 

@@ -157,7 +157,7 @@ function queueModel(id:SeasonalModelId){
 function ensureModel() {
   if (!canPaint() || !surface.value || !model) return false
   if (rendering.value === 'pending') {
-    try { if (!contextLost) renderer = startRenderer(surface.value,props.eventId==='halloween') }
+    try { if (!contextLost) renderer = startRenderer(surface.value,props.eventId==='halloween',isChristmas.value) }
     catch { renderer = undefined }
     if (renderer) renderer.upload(model)
     rendering.value = renderer ? 'webgl' : 'still'
@@ -170,7 +170,8 @@ function positionPower() {
   const p=projectControl(model.control,yaw,pitch)
   const transform=`translate(-50%,-50%) translate3d(${(p.x-50)*stageWidth/100}px,${(p.y-50)*stageHeight/100}px,0)`
   if(power.value.style.transform!==transform) power.value.style.transform=transform
-  power.value.style.pointerEvents=p.depth<-.42 && Math.abs(p.x-50)<14 ? 'none' : ''
+  const pointerEvents=p.depth<-.42 && Math.abs(p.x-50)<14 ? 'none' : ''
+  if(power.value.style.pointerEvents!==pointerEvents) power.value.style.pointerEvents=pointerEvents
 }
 
 function pauseOnHover(event:PointerEvent) {
@@ -268,9 +269,9 @@ function animate(now: number) {
   // number of display frames or queueing a catch-up draw after a slow frame.
   const period = 1000 / (renderer && !motion?.matches ? 60 : 24)
   const elapsed = now - lastPaint
-  // On a 60 Hz-like schedule, don't skip a Halloween draw merely because
+  // On a 60 Hz-like schedule, don't skip a model draw merely because
   // this display callback arrived a fraction earlier than 16.7 ms.
-  const candleCadence=!!renderer && props.eventId==='halloween' && delta>=13.5
+  const candleCadence=!!renderer && !motion?.matches && delta>=13.5
   if (!lastPaint || candleCadence || elapsed >= period - .35) {
     lastPaint = !lastPaint || candleCadence || elapsed > period * 2 ? now : lastPaint + period
     const cue=lightsCue(lightMode.value,lightTime)
@@ -328,7 +329,8 @@ function startDrag(event: PointerEvent) {
 function moveDrag(event: PointerEvent) {
   if (!drag || drag.id !== event.pointerId) return
   yaw += (event.clientX - drag.x) * .012
-  pitch = Math.max(-.69, Math.min(.38, pitch + (event.clientY - drag.y) * .007))
+  // Screen Y grows downwards, opposite to the scene's vertical axis.
+  pitch = Math.max(-.69, Math.min(.38, pitch - (event.clientY - drag.y) * .007))
   drag.x = event.clientX
   drag.y = event.clientY
   if (!frame) sync()

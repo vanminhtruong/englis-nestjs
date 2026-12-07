@@ -1,0 +1,1 @@
+const e=["book","graduation-cap","globe","target","sparkles","pencil","code","music","coffee","heart","flower","palette","camera","mic","flask","plane","dumbbell","scales","folder","smile"];export{e as T};

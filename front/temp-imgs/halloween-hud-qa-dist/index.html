@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script>
+          try {
+            const home=new URL("/",location.href).pathname.replace(/\/$/,'')
+            if(location.pathname.replace(/\/$/,'')===home && localStorage.getItem('vocabmaster.seasonal-preview')==='halloween'){
+              const hint=(rel,url,kind)=>{
+                const link=document.createElement('link')
+                link.rel=rel;link.href=url;link.crossOrigin='anonymous'
+                if(kind)link.as=kind
+                document.head.appendChild(link)
+              }
+              hint('preload',"/assets/halloween-3f7817435586a687.mesh.gz",'fetch')
+              for(const url of ["/assets/DefaultLayout-CQVgz-Fr.js","/assets/HomeView-CQUaoJeo.js","/assets/SeasonalHeroModel-DQ6NkDT0.js"])hint('modulepreload',url)
+            }
+          } catch {}
+        </script>
+
+    <meta charset="UTF-8">
+    <link rel="icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#667eea">
+    <title>Vite App</title>
+    <script>
+      (function() {
+        try {
+          var storedTheme = localStorage.getItem('theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = storedTheme || (prefersDark ? 'dark' : 'light');
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          // Fallback: do nothing if accessing localStorage fails
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CfeDJJsQ.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BVIP5wi-.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

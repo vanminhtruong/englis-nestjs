@@ -1,6 +1,7 @@
 export default {
   validationToast: {
     required: "This field is required.",
+    requiredField: "{field} is required.",
     email: "Enter a valid email address.",
     url: "Enter a valid URL.",
     format: "Enter a value in the required format.",

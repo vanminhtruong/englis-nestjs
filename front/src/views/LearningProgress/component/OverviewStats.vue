@@ -118,11 +118,12 @@
           {{ masteryPercentage }}%
         </span>
       </div>
-      <div class="mastery-progress-bar">
+      <div data-christmas-snow-bar="track"><div class="mastery-progress-bar">
         <div
           class="mastery-progress-fill"
           :style="{ width: `${masteryPercentage}%` }"
         ></div>
+      </div>
       </div>
       <div
         class="flex justify-between mt-2 text-sm text-gray-500 dark:text-gray-400"

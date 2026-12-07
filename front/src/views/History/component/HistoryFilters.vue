@@ -2,16 +2,7 @@
   <div v-scroll-reveal class="flex flex-col md:flex-row gap-4 mb-6">
     <!-- Action Dropdown -->
     <div class="relative w-full md:w-64">
-      <button
-        type="button"
-        @click="showActionDropdown = !showActionDropdown"
-        class="w-full px-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-white/5 text-black dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent flex items-center justify-between"
-      >
-        <span class="truncate">{{ actionLabel }}</span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="transition-transform" :class="{ 'rotate-180': showActionDropdown }">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </button>
+      <HudFilterToggle compact :expanded="showActionDropdown" :label="actionLabel" @toggle="showActionDropdown = !showActionDropdown" />
 
       <div
         v-if="showActionDropdown"
@@ -96,16 +87,7 @@
 
     <!-- Date Range Dropdown -->
     <div class="relative w-full md:w-56">
-      <button
-        type="button"
-        @click="showDateDropdown = !showDateDropdown"
-        class="w-full px-4 py-3 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-white/5 text-black dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent flex items-center justify-between"
-      >
-        <span class="truncate">{{ dateLabel }}</span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="transition-transform" :class="{ 'rotate-180': showDateDropdown }">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </button>
+      <HudFilterToggle compact :expanded="showDateDropdown" :label="dateLabel" @toggle="showDateDropdown = !showDateDropdown" />
 
       <div
         v-if="showDateDropdown"
@@ -149,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+import HudFilterToggle from '../../../components/common/HudFilterToggle.vue'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { HistoryFilter } from '../interface'

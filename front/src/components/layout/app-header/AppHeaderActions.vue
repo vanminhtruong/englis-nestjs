@@ -49,6 +49,7 @@
       <div class="hidden xl:block relative z-[70]">
         <button
           type="button"
+          data-christmas-snow-bar="account"
           aria-controls="header-desktop-account"
           :aria-expanded="isUserMenuOpen"
           @click="$emit('toggle-user-menu')"

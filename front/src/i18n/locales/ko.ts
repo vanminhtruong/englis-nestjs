@@ -1,6 +1,7 @@
 export default {
   validationToast: {
     required: "필수 항목을 입력하세요.",
+    requiredField: "{field} 항목을 입력하세요.",
     email: "올바른 이메일 주소를 입력하세요.",
     url: "올바른 URL을 입력하세요.",
     format: "올바른 형식으로 입력하세요.",

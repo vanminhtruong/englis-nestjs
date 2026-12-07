@@ -5,6 +5,7 @@
     </label>
     <button
       :id="triggerId" ref="trigger" type="button"
+      :data-christmas-snow-bar="iconTrigger || pillTrigger ? undefined : 'control'"
       :aria-labelledby="labelId + ' ' + valueId"
       aria-haspopup="listbox" :disabled="disabled" :aria-expanded="open" :aria-controls="open ? listId : undefined"
       class="flex w-full min-w-0 items-center rounded-xl border text-left text-black outline-none transition-colors focus-visible:ring-2 dark:text-white"
@@ -44,10 +45,9 @@
           :data-select-panel="quickFeedback ? triggerId : undefined" :aria-hidden="quickFeedback && !open ? true : undefined"
           :inert="quickFeedback && !open" :style="position" class="fixed z-[100000] flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 shadow-2xl shadow-black/10 dark:border-white/15 dark:shadow-black/50" :class="[accent === 'emerald' ? 'dark:bg-neutral-800' : 'dark:bg-black', { 'select-quick-panel': quickFeedback }]">
           <div v-if="searchable" class="shrink-0 space-y-1.5 px-1 pb-1.5 pt-1">
-            <div class="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-black/10 px-2.5 focus-within:border-primary-500 dark:border-white/10">
-              <svg class="h-4 w-4 shrink-0 text-black/40 dark:text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-              <input ref="searchInput" v-model="search" type="search" :aria-label="searchPlaceholder || label" :placeholder="searchPlaceholder || label" class="min-w-0 flex-1 bg-transparent py-2 text-sm text-black outline-none placeholder:text-black/40 dark:text-white dark:placeholder:text-white/40" @keydown.down.prevent="focusFirst" />
-            </div>
+            <HudSearchShell compact>
+              <input ref="searchInput" v-model="search" type="search" :aria-label="searchPlaceholder || label" :placeholder="searchPlaceholder || label" class="hud-search-input" @keydown.down.prevent="focusFirst" />
+            </HudSearchShell>
             <div v-if="multiple" class="flex min-w-0 items-center justify-between gap-2">
               <button v-if="selectedOnlyLabel" type="button" data-select-chosen-only :aria-pressed="selectedOnly" class="min-w-0 rounded-md px-2 py-1.5 text-left text-xs font-semibold transition-colors" :class="selectedOnly ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300' : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10'" @click="selectedOnly = !selectedOnly">{{ selectedOnlyLabel }} ({{ selectedValues.length }})</button>
               <span class="shrink-0 text-[11px] tabular-nums text-black/40 dark:text-white/40">{{ visibleOptions.length }}/{{ options.length }}</span>
@@ -87,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import HudSearchShell from './HudSearchShell.vue'
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { useVisibleRows } from '../../composables/useVisibleRows';
 import { getIconComponent } from "../../utils/iconRenderer";

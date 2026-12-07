@@ -10,10 +10,9 @@
       </button>
     </div>
     <div v-if="tab === 'preset'" class="space-y-2.5">
-      <div class="relative">
-        <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40 dark:text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-        <input v-model="searchQuery" type="search" :placeholder="t('categories.searchIcons')" :aria-label="t('categories.searchIcons')" class="w-full rounded-xl border border-black/10 bg-white py-2.5 pl-9 pr-3 text-sm text-black outline-none focus:ring-2 focus:ring-primary-500/30 dark:border-white/10 dark:bg-white/5 dark:text-white" />
-      </div>
+      <HudSearchShell compact>
+        <input v-model="searchQuery" type="search" :placeholder="t('categories.searchIcons')" :aria-label="t('categories.searchIcons')" class="hud-search-input" />
+      </HudSearchShell>
       <div class="grid max-h-48 grid-cols-5 gap-1.5 overflow-y-auto overscroll-contain p-0.5 scrollbar-custom xs:grid-cols-6 sm:grid-cols-8">
         <button v-for="icon in filteredIcons" :key="icon" type="button" :aria-label="icon" :title="icon" :aria-pressed="modelValue === icon" :disabled="busy"
           class="relative flex aspect-square min-h-10 min-w-0 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
@@ -85,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import HudSearchShell from '../../../components/common/HudSearchShell.vue'
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getIconComponent, isCustomCategoryIcon } from '../../../utils/iconRenderer'

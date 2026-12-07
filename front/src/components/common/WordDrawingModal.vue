@@ -149,7 +149,7 @@
                 </button>
                 <span v-if="state.touchpadMode" class="text-xs text-gray-500 dark:text-gray-400">{{ t('wordDrawing.touchpadHint') }}</span>
               </div>
-<div data-drawer-toolbar class="flex shrink-0 flex-wrap items-center gap-1.5 rounded-xl border border-black/10 p-1.5 dark:border-white/10 dark:bg-white/[0.035]"><div class="flex flex-wrap gap-1.5">
+<div data-drawer-toolbar data-christmas-snow-bar="surface" class="flex shrink-0 flex-wrap items-center gap-1.5 rounded-xl border border-black/10 p-1.5 dark:border-white/10 dark:bg-white/[0.035]"><div class="flex flex-wrap gap-1.5">
                     <button
                       type="button" data-drawer-tool="brush" :aria-pressed="state.currentTool === 'brush'" @click="state.currentTool = 'brush'"
                       :class="[

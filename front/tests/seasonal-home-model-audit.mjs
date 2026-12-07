@@ -20,15 +20,20 @@ function probeBrowser(fallback) {
     return
   }
   const proto=WebGLRenderingContext.prototype
-  const cueUniforms=new WeakSet(), flightUniforms=new WeakSet()
+  const cueUniforms=new WeakSet(), flightUniforms=new WeakSet(), turnUniforms=new WeakSet()
   let batPass=false
-  const getUniform=proto.getUniformLocation, sendCue=proto.uniform2f, sendFloat=proto.uniform1f
+  const getUniform=proto.getUniformLocation, sendCue=proto.uniform2f, sendFloat=proto.uniform1f, sendTurn=proto.uniform4f
+  proto.uniform4f=function(location,sy,cy,sp,cp){
+    if(turnUniforms.has(location))probe.pitch=Math.atan2(sp,cp)
+    return sendTurn.apply(this,arguments)
+  }
   proto.uniform1f=function(location,value){
     if(flightUniforms.has(location)){batPass=true;probe.batTime=value}
     return sendFloat.apply(this,arguments)
   }
   proto.getUniformLocation=function(program,name){
     const location=getUniform.apply(this,arguments)
+    if(location && name==='uTurns') turnUniforms.add(location)
     if(location && name==='uGlowCue') cueUniforms.add(location)
     if(location && name==='uFlightTime') flightUniforms.add(location)
     return location
@@ -276,6 +281,135 @@ export async function auditSeasonalModels({ evaluate, send, pause, width, theme,
     else localStorage.removeItem(key)
     window.dispatchEvent(new StorageEvent('storage',{key}))
   },id)
+  if(process.argv.includes('--home-model-drag-direction')){
+    await setPreview('christmas')
+    const sel='[data-seasonal-model="christmas"][data-model-renderer="webgl"]'
+    await run(()=>document.querySelector('[data-home-model-expand]')?.scrollIntoView({block:'center',behavior:'instant'}))
+    if(!await wait(sel,200))throw new Error('Christmas WebGL did not render')
+    const cases=[]
+    for(const modal of [false,true]){
+      if(modal)await run(()=>document.querySelector('[data-home-model-expand]').click())
+      await pause(400)
+      const point=await run(sel=>{
+        const stage=document.querySelector(sel),r=stage.getBoundingClientRect()
+        return [.25,.35,.65,.75].flatMap(f=>[.35,.45,.55].map(y=>({x:Math.round(r.x+r.width*f),y:Math.round(r.y+r.height*y)}))).find(p=>[p.y,p.y+24].every(y=>{
+          const hit=document.elementFromPoint(p.x,y)
+          return hit?.closest('[data-seasonal-model]')===stage&&!hit.closest('button')
+        }))
+      },sel)
+      if(!point)throw new Error('No unobstructed drag point')
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point})
+      await pause(150)
+      const pitch=()=>evaluate('window.__seasonalSceneProbe.pitch')
+      const before=await pitch()
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...point})
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',buttons:1,x:point.x,y:point.y+24})
+      await pause(120)
+      const down=await pitch()
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',buttons:1,...point})
+      await pause(120)
+      const up=await pitch()
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,...point})
+      cases.push({modal,downFollowsMouse:down<before-.05,upFollowsMouse:up>down+.05,returnsToStart:Math.abs(up-before)<.02})
+      if(modal)await run(()=>document.querySelector('[data-home-model-close]').click())
+    }
+    const pass=cases.every(c=>c.downFollowsMouse&&c.upFollowsMouse&&c.returnsToStart)
+    console.log('CHRISTMAS_DRAG_DIRECTION '+theme+' '+JSON.stringify({pass,cases}))
+    return {pass,cases}
+  }
+  if(process.argv.includes('--home-model-preview-fps')){
+    await setPreview('christmas')
+    const sel='[data-seasonal-model="christmas"][data-model-renderer="webgl"]'
+    await run(()=>document.querySelector('[data-home-model-expand]')?.scrollIntoView({block:'center',behavior:'instant'}))
+    if(!await wait(sel,200))throw new Error('Christmas WebGL did not render')
+    await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1})
+    const perf=await run(async sel=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+      const m=document.querySelector(sel),d=document.querySelector('#home-model-preview')
+      const expand=document.querySelector('[data-home-model-expand]'),close=document.querySelector('[data-home-model-close]')
+      const probe=window.__seasonalSceneProbe
+      const original=m.querySelector('canvas')
+      const measure=async()=>{
+        await sleep(850)
+        const n=probe.draws, t=performance.now(), intervals=[]
+        let last=t
+        await new Promise(done=>{
+          const sample=now=>{
+            intervals.push(now-last);last=now
+            if(now-t<1500)requestAnimationFrame(sample);else done()
+          }
+          requestAnimationFrame(sample)
+        })
+        intervals.sort((a,b)=>a-b)
+        return {fps:+((probe.draws-n)*1000/(performance.now()-t)).toFixed(1),p95ms:+(intervals[Math.floor(intervals.length*.95)]||0).toFixed(1)}
+      }
+      const inline=await measure()
+      const buttonBox=expand.getBoundingClientRect()
+      const hit=document.elementFromPoint(buttonBox.left+buttonBox.width/2,buttonBox.top+buttonBox.height/2)
+      if(!hit || !expand.contains(hit))throw new Error('Expand button is obscured')
+      expand.click()
+      await sleep(350)
+      const modal=await measure()
+      const sameCanvas=d.matches(':modal')&&m.querySelector('canvas')===original
+      m.querySelector('.seasonal-power').click()
+      await sleep(150)
+      const chase=await measure()
+      close.click()
+      await sleep(350)
+      const restored=await measure()
+      return {inline,modal,chase,restored,sameCanvas,trianglesPreserved:probe.firstTreeVertices>0,closed:!d.matches(':modal'),renderer:m.dataset.modelRenderer}
+    },sel)
+    const pass=perf.sameCanvas&&perf.trianglesPreserved&&perf.closed&&perf.renderer==='webgl'
+    console.log('CHRISTMAS_PREVIEW_FPS '+theme+' '+JSON.stringify({pass,perf}))
+    return {pass,perf}
+  }
+  if(process.argv.includes('--home-model-preview')){
+    const cases=[]
+    for(const id of [null,'christmas','halloween']){
+      await setPreview(id)
+      const sel=id?'[data-seasonal-model="'+id+'"]':'.cube-container'
+      if(!await wait(sel))throw new Error('Preview model unavailable: '+id)
+      await run(s=>document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'}),sel)
+      if(id && !await wait(sel+'[data-model-renderer]:not([data-model-renderer="pending"])',250))throw new Error('Preview model not rendered: '+id)
+      const result=await run(async (sel,id,theme)=>{
+        const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+        const d=document.querySelector('#home-model-preview'),m=document.querySelector(sel)
+        const button=document.querySelector('[data-home-model-expand]')
+        const close=document.querySelector('[data-home-model-close]')
+        const originalWidth=m.clientWidth, originalCanvas=m.querySelector('canvas')
+        const originalOverflow=document.documentElement.style.overflow
+        if(id==='christmas'){m.querySelector('.seasonal-power').click();await sleep(100)}
+        const originalLight=m.querySelector('.seasonal-power')?.dataset.lightMode
+        const checks={initial:!d.matches(':modal') && d.open && originalWidth>0 && getComputedStyle(close.parentElement).display==='none'}
+        for(let i=0;i<3;i++){
+          button.click()
+          await sleep(250)
+          const r=d.getBoundingClientRect()
+          checks['open'+i]=d.matches(':modal') && document.querySelector(sel)===m && document.querySelectorAll(sel).length===1 &&
+            m.querySelector('canvas')===originalCanvas && m.clientWidth>originalWidth &&
+            r.left>=-1 && r.right<=innerWidth+1 && r.top>=-1 && r.bottom<=innerHeight+1 &&
+            Math.abs((r.left+r.right)/2-innerWidth/2)<3 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<3 &&
+            document.documentElement.style.overflow==='hidden' &&
+            getComputedStyle(d).backgroundColor===(theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)') &&
+            (!originalLight || m.querySelector('.seasonal-power')?.dataset.lightMode===originalLight) &&
+            (!originalCanvas || originalCanvas.width>0) && document.activeElement===close
+          d.dispatchEvent(new Event('cancel',{cancelable:true}))
+          checks['cancel'+i]=d.matches(':modal')
+          close.click()
+          await sleep(250)
+          checks['close'+i]=!d.matches(':modal') && d.open && document.querySelector(sel)===m &&
+            m.querySelector('canvas')===originalCanvas && Math.abs(m.clientWidth-originalWidth)<=1 &&
+            document.documentElement.style.overflow===originalOverflow && document.activeElement===button
+        }
+        return {checks,renderer:m.dataset.modelRenderer||'css'}
+      },sel,id,theme)
+      const pass=Object.values(result.checks).every(Boolean)
+      cases.push({id:id||'cube',pass,...result})
+    }
+    const pass=cases.every(c=>c.pass)
+    console.log('HOME_MODEL_PREVIEW '+theme+' '+JSON.stringify({pass,cases}))
+    return {pass,cases}
+  }
   if(process.argv.includes('--seasonal-model-halloween')){
     return auditHalloweenReload({run,evaluate,send,pause,width,theme,setPreview})
   }

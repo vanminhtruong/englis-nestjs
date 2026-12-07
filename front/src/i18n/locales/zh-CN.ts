@@ -1,6 +1,7 @@
 export default {
   validationToast: {
     required: "请填写此必填项。",
+    requiredField: "请填写{field}。",
     email: "请输入有效的电子邮箱地址。",
     url: "请输入有效的网址。",
     format: "请按要求的格式输入。",

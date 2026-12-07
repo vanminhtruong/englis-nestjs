@@ -13,7 +13,7 @@
       >
         <div class="bar-container">
           <div
-            class="bar"
+            class="bar" :data-christmas-snow-bar="day.practiceCount > 0 ? 'chart' : undefined"
             :style="{ height: `${getBarHeight(day.practiceCount)}%` }"
             :class="{ active: day.practiceCount > 0 }"
           >

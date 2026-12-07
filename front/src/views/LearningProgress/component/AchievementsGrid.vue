@@ -43,11 +43,12 @@
             achievement.description
           }}</span>
           <div class="achievement-progress">
-            <div class="progress-bar">
+            <div class="flex-1 min-w-0" data-christmas-snow-bar="track"><div class="progress-bar">
               <div
                 class="progress-fill"
                 :style="{ width: `${achievement.progress}%` }"
               ></div>
+            </div>
             </div>
             <span class="progress-text">
               {{ achievement.current }} / {{ achievement.requirement }}

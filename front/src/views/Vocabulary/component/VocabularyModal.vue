@@ -44,12 +44,14 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label
+              :for="formId + '-word'"
               class="block text-sm font-medium text-black/70 dark:text-white/70 mb-2"
             >
               {{ t("vocabulary.word") }} *
             </label>
             <div class="relative">
               <input
+                :id="formId + '-word'"
                 v-model="form.word"
                 type="text"
                 required
@@ -68,12 +70,14 @@
 
           <div>
             <label
+              :for="formId + '-pronunciation'"
               class="block text-sm font-medium text-black/70 dark:text-white/70 mb-2"
             >
               {{ t("vocabulary.pronunciation") }} *
             </label>
             <div class="relative">
               <input
+                :id="formId + '-pronunciation'"
                 v-model="form.pronunciation"
                 type="text"
                 required
@@ -107,11 +111,13 @@
 
         <div>
           <label
+            :for="formId + '-meaning'"
             class="block text-sm font-medium text-black/70 dark:text-white/70 mb-2"
           >
             {{ t("vocabulary.meaning") }} *
           </label>
           <input
+            :id="formId + '-meaning'"
             v-model="form.meaning"
             type="text"
             required

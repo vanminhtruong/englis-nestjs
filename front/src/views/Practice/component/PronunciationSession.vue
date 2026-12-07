@@ -45,7 +45,7 @@
     </div>
 
     <template v-else-if="question">
-      <div
+      <div data-christmas-snow-bar="track"><div
         class="h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"
         role="progressbar"
         :aria-label="t('practice.pronunciationTraining')"
@@ -56,6 +56,7 @@
         <div class="h-full rounded-full bg-gradient-to-r from-primary-500 to-secondary-500" :style="{ width: progress + '%' }" />
       </div>
 
+      </div>
       <div data-seasonal-card class="practice-panel flex flex-col items-center gap-4 px-4 py-7 text-center sm:px-8 sm:py-10">
         <h2 id="pronunciation-title" class="text-base font-semibold text-black/75 dark:text-white/75">
           {{ t("practice.pronunciationTraining") }}

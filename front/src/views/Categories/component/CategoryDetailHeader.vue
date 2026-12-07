@@ -1,6 +1,6 @@
 <template>
   <header class="mb-6 min-w-0 sm:mb-8">
-    <RouterLink to="/categories" class="mb-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-black/70 transition-colors hover:border-primary-300 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:text-primary-400">
+    <RouterLink to="/categories" class="mb-4 inline-flex min-h-[44px] max-w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-semibold text-black/70 transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:border-primary-500/30 dark:hover:bg-primary-500/10 dark:hover:text-primary-400">
       <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
       {{ t('categories.title') }}
     </RouterLink>

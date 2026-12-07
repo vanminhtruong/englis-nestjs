@@ -102,9 +102,9 @@ void main() {
   gl_FragColor=vec4(vLight.rgb*opacity,opacity);
 }`;
 
-export function startRenderer(canvas: HTMLCanvasElement, candleScene=false) {
+export function startRenderer(canvas: HTMLCanvasElement, candleScene=false, detailedTree=false) {
   const gl = canvas.getContext('webgl', {
-    alpha:true, antialias:!candleScene, depth:true, powerPreference:candleScene ? 'high-performance' : 'low-power', preserveDrawingBuffer:false
+    alpha:true, antialias:!candleScene, depth:true, powerPreference:candleScene || detailedTree ? 'high-performance' : 'low-power', preserveDrawingBuffer:false
   })
   if (!gl) return undefined
   const programFrom = (vertex: string, fragment: string) => {

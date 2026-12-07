@@ -1,5 +1,5 @@
 <template>
-  <section class="count-picker rounded-2xl border p-4" data-practice-count-picker>
+  <section data-christmas-snow-bar="surface" class="count-picker rounded-2xl border p-4" data-practice-count-picker>
     <div class="flex items-center justify-between gap-2 flex-wrap">
       <h3 class="font-bold text-gray-900 dark:text-white">{{ labels.title }}</h3>
       <span class="text-xs text-gray-600 dark:text-gray-300" aria-live="polite">{{ busy ? labels.loading : failed ? labels.error : total + ' ' + labels.available }}</span>

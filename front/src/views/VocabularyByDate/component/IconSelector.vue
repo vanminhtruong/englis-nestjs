@@ -49,13 +49,9 @@
           @click.stop
         >
           <!-- Search -->
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Search icons..."
-            class="w-full px-3 py-1.5 text-xs bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 mb-2 text-gray-900 dark:text-white"
-            autoFocus
-          />
+          <HudSearchShell compact class="mb-2">
+            <input v-model="searchQuery" type="text" placeholder="Search icons..." aria-label="Search icons..." class="hud-search-input" autofocus />
+          </HudSearchShell>
 
           <!-- Grid -->
           <div
@@ -84,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import HudSearchShell from '../../../components/common/HudSearchShell.vue'
 // Icon selector component for picking icons from a grid
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { getIconComponent } from "../../../utils/iconRenderer";

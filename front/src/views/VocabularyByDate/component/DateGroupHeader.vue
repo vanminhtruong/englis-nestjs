@@ -1,6 +1,7 @@
 <template>
   <div class="date-group-header" :class="{ 'relative z-50': isEditing }">
     <div
+      data-christmas-snow-bar="inset"
       class="date-group-header-surface relative grid w-full items-center"
       :class="{
         'date-group-header-expanded': isExpanded,

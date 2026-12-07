@@ -62,6 +62,9 @@ import {
 import { useAuthStore } from "../stores/auth.store";
 import "../styles/seasonal-theme.css";
 import "../styles/seasonal-details.css";
+import "../styles/seasonal-heading-art.css";
+import "../styles/christmas-bar-snow.css";
+import { mountSeasonalHeadingArt } from "../utils/seasonalHeadingArt";
 
 const authStore = useAuthStore();
 const calendar = useSeasonalCalendar();
@@ -79,6 +82,10 @@ const activeEvent = computed(() => {
 });
 
 provide(seasonalActiveEventKey, activeEvent);
+watchPostEffect(onCleanup => {
+  const event = activeEvent.value;
+  if (event) onCleanup(mountSeasonalHeadingArt(event.id));
+});
 provide(seasonalLoadingPendingKey, computed(() => {
   if (calendar.previewEvent.value || !authStore.isAuthenticated) return false;
   const enabled = authStore.user?.seasonalThemesEnabled;

@@ -1,0 +1,85 @@
+/* Static, pixel-rasterized material on the actual glyph contours.
+   Existing typography, layout, gradient text and reveal animations are preserved. */
+[data-seasonal-heading-anchor] { position: relative; }
+[data-seasonal-heading-art]::before {
+  content: '';
+  position: absolute;
+  left: var(--heading-art-x);
+  top: var(--heading-art-y);
+  width: var(--heading-art-w);
+  height: var(--heading-art-h);
+  background: var(--heading-art-image) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+[data-seasonal-event] {
+  --heading-material-light: theme('colors.amber.50');
+  --heading-material-body: theme('colors.amber.400');
+  --heading-material-edge: theme('colors.amber.800');
+  --heading-material-shadow: theme('colors.gray.900');
+}
+[data-seasonal-event='christmas'] {
+  --heading-material-light: theme('colors.white');
+  --heading-material-body: theme('colors.slate.100');
+  --heading-material-edge: theme('colors.slate.400');
+  --heading-material-shadow: theme('colors.slate.700');
+}
+.dark [data-seasonal-event='christmas'] {
+  /* Low-light snow: cool reflected ambient light, never a white emissive rim. */
+  --heading-material-light: theme('colors.slate.300');
+  --heading-material-body: theme('colors.slate.400');
+  --heading-material-edge: theme('colors.slate.600');
+  --heading-material-shadow: theme('colors.slate.950');
+}
+[data-seasonal-event='newYear'] {
+  --heading-material-body: theme('colors.amber.300');
+  --heading-material-edge: theme('colors.amber.700');
+}
+[data-seasonal-event='tet'] {
+  --heading-material-light: theme('colors.yellow.100');
+  --heading-material-body: theme('colors.yellow.400');
+  --heading-material-edge: theme('colors.red.700');
+}
+[data-seasonal-event='womensDay'] {
+  --heading-material-light: theme('colors.rose.50');
+  --heading-material-body: theme('colors.rose.300');
+  --heading-material-edge: theme('colors.rose.700');
+}
+[data-seasonal-event='vietnamWomensDay'] {
+  --heading-material-light: theme('colors.pink.50');
+  --heading-material-body: theme('colors.pink.300');
+  --heading-material-edge: theme('colors.emerald.700');
+}
+[data-seasonal-event='hungKings'] {
+  --heading-material-light: theme('colors.amber.100');
+  --heading-material-body: theme('colors.amber.600');
+  --heading-material-edge: theme('colors.amber.950');
+}
+[data-seasonal-event='aprilMay'] {
+  --heading-material-light: theme('colors.yellow.100');
+  --heading-material-body: theme('colors.red.400');
+  --heading-material-edge: theme('colors.red.900');
+}
+[data-seasonal-event='nationalDay'] {
+  --heading-material-light: theme('colors.yellow.50');
+  --heading-material-body: theme('colors.yellow.400');
+  --heading-material-edge: theme('colors.red.800');
+}
+[data-seasonal-event='midAutumn'] {
+  --heading-material-light: theme('colors.amber.50');
+  --heading-material-body: theme('colors.orange.300');
+  --heading-material-edge: theme('colors.orange.800');
+}
+[data-seasonal-event='halloween'] {
+  --heading-material-light: theme('colors.orange.100');
+  --heading-material-body: theme('colors.orange.500');
+  --heading-material-edge: theme('colors.orange.950');
+}
+[data-seasonal-event='teachersDay'] {
+  --heading-material-light: theme('colors.sky.50');
+  --heading-material-body: theme('colors.sky.300');
+  --heading-material-edge: theme('colors.sky.800');
+}
+.dark [data-seasonal-event]:not([data-seasonal-event='christmas']) {
+  --heading-material-shadow: theme('colors.black');
+}

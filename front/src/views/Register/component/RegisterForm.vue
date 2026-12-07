@@ -6,7 +6,7 @@
       >
         {{ t("register.fullName") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -27,6 +27,7 @@
         </div>
         <input
           :value="form.fullName"
+          :aria-label="t('register.fullName')"
           @input="updateField('fullName', $event)"
           type="text"
           :placeholder="t('register.fullNamePlaceholder')"
@@ -42,7 +43,7 @@
       >
         {{ t("register.email") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -63,6 +64,7 @@
         </div>
         <input
           :value="form.email"
+          :aria-label="t('register.email')"
           @input="updateField('email', $event)"
           type="email"
           :placeholder="t('register.emailPlaceholder')"
@@ -78,7 +80,7 @@
       >
         {{ t("register.password") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -99,6 +101,7 @@
         </div>
         <input
           :value="form.password"
+          :aria-label="t('register.password')"
           @input="updateField('password', $event)"
           :type="showPassword ? 'text' : 'password'"
           :placeholder="t('register.passwordPlaceholder')"
@@ -161,7 +164,7 @@
       >
         {{ t("register.confirmPassword") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -182,6 +185,7 @@
         </div>
         <input
           :value="form.confirmPassword"
+          :aria-label="t('register.confirmPassword')"
           @input="updateField('confirmPassword', $event)"
           :type="showConfirmPassword ? 'text' : 'password'"
           :placeholder="t('register.confirmPasswordPlaceholder')"

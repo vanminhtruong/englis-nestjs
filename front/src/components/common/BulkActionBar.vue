@@ -12,6 +12,7 @@
       class="fixed bottom-4 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 sm:bottom-6 sm:w-max"
     >
       <div
+        data-christmas-snow-bar="surface"
         class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-2xl dark:border-white/10 dark:bg-black sm:p-4 xl:flex-row xl:items-center xl:gap-4"
       >
         <!-- Summary is kept separate from action buttons so neither gets squeezed. -->

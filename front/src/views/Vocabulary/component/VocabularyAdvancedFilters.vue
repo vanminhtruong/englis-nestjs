@@ -1,43 +1,10 @@
 <template>
   <div
-    class="advanced-filters"
+    class="advanced-filters hud-filter-theme"
     :class="{ 'advanced-filters--expanded': isExpanded }"
   >
     <!-- Toggle Button -->
-    <button
-      type="button" :aria-expanded="isExpanded" :aria-controls="contentId" class="filters-toggle"
-      :class="{ 'filters-toggle--active': hasActiveFilters }"
-      @click="toggleExpanded"
-    >
-      <div class="filters-toggle__icon">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 6h18M7 12h10M10 18h4" />
-        </svg>
-      </div>
-      <span class="filters-toggle__label">{{ labels.advancedFilters }}</span>
-      <span v-if="hasActiveFilters" class="filters-toggle__badge">
-        {{ activeFilterCount }}
-      </span>
-      <svg
-        class="filters-toggle__arrow"
-        :class="{ 'filters-toggle__arrow--rotated': isExpanded }"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </button>
+    <HudFilterToggle :expanded="isExpanded" :controls="contentId" :label="labels.advancedFilters" :count="activeFilterCount" @toggle="toggleExpanded" />
 
     <!-- Expandable Content -->
     <Transition
@@ -52,7 +19,8 @@
       <div v-show="isExpanded || floatingDisclosure" ref="disclosure" :id="contentId" class="filters-disclosure"
         :class="{ 'filters-disclosure--floating': floatingDisclosure }" :inert="!isExpanded">
         <div class="filters-disclosure__clip">
-          <div v-if="hasExpanded" class="filters-content">
+          <div v-if="hasExpanded" class="filters-content hud-filter-panel">
+            <div class="filter-hud-panel-art" aria-hidden="true"><HudFilterArtwork /></div>
         <!-- Difficulty Filter - Full Width -->
         <div class="filter-group filter-group--difficulty">
           <div class="filter-group__header">
@@ -77,6 +45,7 @@
               :key="option.value"
               type="button"
               class="difficulty-chip"
+              :aria-pressed="currentDifficulty === option.value"
               :class="[
                 `difficulty-chip--${option.value}`,
                 {
@@ -134,6 +103,8 @@ import { partOfSpeechOptions, type PartOfSpeech } from '../utils/partOfSpeech';
 const { t } = useI18n();
 const posOptions = computed(() => [{ value: 'all', label: t('vocabulary.all') }, ...partOfSpeechOptions(t)]);
 import ModalSelect from "../../../components/common/ModalSelect.vue";
+import HudFilterToggle from "../../../components/common/HudFilterToggle.vue";
+import HudFilterArtwork from "../../../components/common/HudFilterArtwork.vue";
 import apiService from "../../../services/api.service";
 
 interface Category {
@@ -368,110 +339,18 @@ watch(hasActiveFilters, (hasFilters) => {
   pointer-events: none;
 }
 
-/* Toggle Button */
-.filters-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  width: 100%;
-  background: linear-gradient(
-    135deg,
-    rgba(99, 102, 241, 0.05),
-    rgba(168, 85, 247, 0.05)
-  );
-  border: 2px solid transparent;
-  border-radius: 14px;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  font-size: 14px;
-  font-weight: 600;
-  color: #4b5563;
+.filters-content :deep([data-vocabulary-pos-filter] > button),
+.filters-content :deep([data-vocabulary-category-filter] > button),
+.filters-content :deep([data-vocabulary-tag-filter] > button) {
+  border-radius: 10px 14px 10px 14px;
+  background-color: var(--filter-hud-base);
+  border-color: color-mix(in srgb, var(--filter-hud-metal) 52%, transparent);
 }
-
-.dark .filters-toggle {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #d1d5db;
+.filters-content :deep(button[aria-haspopup='listbox']:hover),
+.filters-content :deep(button[aria-haspopup='listbox'][aria-expanded='true']) {
+  border-color: var(--filter-hud-accent);
 }
-
-.filters-toggle:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(99, 102, 241, 0.1),
-    rgba(168, 85, 247, 0.1)
-  );
-  border-color: rgba(99, 102, 241, 0.2);
-  transform: translateY(-1px);
-}
-
-.dark .filters-toggle:hover {
-  background: rgba(255, 255, 255, 0.08); /* slightly lighter than base */
-}
-
-.filters-toggle--active {
-  background: #f3f4f6;
-  border-color: #d1d5db;
-}
-
-.dark .filters-toggle--active {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.filters-toggle__icon {
-  width: 20px;
-  height: 20px;
-  color: var(--seasonal-ink, #6366f1);
-}
-
-.filters-toggle__label {
-  flex: 1;
-  text-align: left;
-}
-
-.filters-toggle__badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  background: linear-gradient(135deg, #6366f1, #a855f7);
-  border-radius: 11px;
-  font-size: 12px;
-  font-weight: 700;
-  color: white;
-}
-
-.filters-toggle__arrow {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.3s ease;
-  color: #9ca3af;
-}
-
-.filters-toggle__arrow--rotated {
-  transform: rotate(180deg);
-}
-
-/* Filters Content */
-.filters-content {
-  margin-top: 12px;
-  padding: 12px;
-  min-width: 0;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(99, 102, 241, 0.1);
-  border-radius: 16px;
-  backdrop-filter: blur(10px);
-}
-
-.dark .filters-content {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-@media (min-width: 640px) { .filters-content { padding: 16px; } }
+@media (min-width: 640px) { .filters-content { padding: 20px 24px 24px; } }
 /* Animate only the disclosure track; the glass surface keeps its natural height,
    padding and margins, including in translations and on narrow screens. */
 .filters-disclosure {
@@ -677,4 +556,28 @@ watch(hasActiveFilters, (hasFilters) => {
 .difficulty-chip--active {
   transform: translateY(-2px);
 }
+/* Angular status plates retain the original semantic difficulty palette. */
+.filter-group__icon { border-radius: 10px 13px 10px 13px; }
+.filter-group--difficulty { border-bottom-color: color-mix(in srgb, var(--filter-hud-metal) 32%, transparent); }
+.difficulty-chips { margin-top: 2px; }
+.difficulty-chip {
+  border-radius: 10px 14px 10px 14px;
+  min-height: 42px;
+  box-shadow: none;
+  transition: transform .2s ease, color .2s ease;
+}
+.difficulty-chip--all { border-color: color-mix(in srgb, var(--filter-hud-accent) 35%, transparent); }
+.difficulty-chip--all:hover, .difficulty-chip--all.difficulty-chip--active {
+  background: var(--event-fill-gradient, linear-gradient(145deg, theme('colors.primary.700'), theme('colors.primary.500')));
+}
+.difficulty-chip:is(:hover,.difficulty-chip--active) { box-shadow: none; }
+.difficulty-chip:focus-visible { outline: 2px solid var(--filter-hud-accent); outline-offset: 2px; }
+@media (max-width: 479px) {
+  .difficulty-chips { gap: 7px; }
+  .difficulty-chip { flex: 1 0 calc(50% - 7px); justify-content: center; padding: 8px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .difficulty-chip,.chip-icon,.chip-glow { transition: none; }
+}
+
 </style>

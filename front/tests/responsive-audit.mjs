@@ -39,6 +39,7 @@ const treeGroupsAudit = process.argv.includes('--tree-groups')
 const treeAudit = treeLongAudit || treeGroupsAudit || process.argv.includes('--tree-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
 const profileHoverAudit = process.argv.includes('--profile-hover-only')
+const seasonalHeadingAudit = process.argv.includes('--seasonal-heading-only')
 const seasonalModelAudit = process.argv.includes('--seasonal-model-only')
 const seasonalModelFallback = process.argv.includes('--seasonal-model-fallback')
 // Usage: --seasonal-loading-only --seasonal-loading-case=preview|automatic|off|image-error
@@ -58,11 +59,11 @@ const learningThemeAudit = learningStatusAudit && process.argv.includes('--learn
 const learningBatches = []
 const longContent = process.argv.includes('--long-content')
 const themes = themeFlag === 'both' ? ['light', 'dark'] : [themeFlag]
-const base = 'http://127.0.0.1:' + (gameModalAudit ? '5217' : treePinAudit ? '5241' : treeFoldAudit ? '5243' : treeInnerPagerAudit ? '5251' : treeLongAudit ? '5226' : treeGroupsAudit ? (process.argv.includes('--tree-frame-screenshot') ? '5247' : '5228') : filtersOnly ? '5231' : vocabularySearchFocusAudit ? '5249' : '5199')
+const base = 'http://127.0.0.1:' + (seasonalHeadingAudit ? '5269' : gameModalAudit ? '5217' : treePinAudit ? '5241' : treeFoldAudit ? '5243' : treeInnerPagerAudit ? '5251' : treeLongAudit ? '5226' : treeGroupsAudit ? (process.argv.includes('--tree-frame-screenshot') ? '5247' : '5228') : filtersOnly ? '5231' : vocabularySearchFocusAudit ? '5249' : '5199')
 const api = 'http://127.0.0.1:3055'
 const treeFrameScreenshot = process.argv.includes('--tree-frame-screenshot')
-const debugPort = treeFrameScreenshot ? 9377 : vocabularySearchFocusAudit ? 9379 : treeInnerPagerAudit ? 9381 : 9348
-const output = treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
+const debugPort = seasonalHeadingAudit ? 9391 : treeFrameScreenshot ? 9377 : vocabularySearchFocusAudit ? 9379 : treeInnerPagerAudit ? 9381 : 9348
+const output = seasonalHeadingAudit ? resolve(tmpdir(), 'seasonal-heading-audit.json') : treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -464,8 +465,8 @@ try {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = vocabularySearchFocusAudit || filtersOnly || treeAudit || dateDisclosureAudit || backgroundPickerAudit || seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
-          localStorage.setItem('token', 'mobile-audit-only');
+        const auditStorage = seasonalHeadingAudit || vocabularySearchFocusAudit || filtersOnly || treeAudit || dateDisclosureAudit || backgroundPickerAudit || seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+          if (${JSON.stringify(seasonalHeadingAudit && guestRoutes.has(route))}) localStorage.removeItem('token'); else localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
           localStorage.removeItem('vocabmaster.seasonal-preview');
@@ -1374,6 +1375,311 @@ try {
           console.log('BACKGROUND_PICKER ' + route + ' ' + width + ' ' + theme + ' ' + JSON.stringify(check));
           scenarioResults.push({theme,width,route,scenario:'background-picker',activated:pass,visiblePanel:pass});
           continue;
+        }
+        if (seasonalHeadingAudit) {
+          await pause(2500)
+          if(!await evaluate("!!document.querySelector('.app-shell')")){await send('Page.reload',{ignoreCache:true});await pause(4500)}
+          if (process.argv.includes('--christmas-bar-snow-visual')) {
+            const key='vocabmaster.seasonal-preview'
+            await evaluate(`(()=>{localStorage.setItem('${key}','christmas');window.dispatchEvent(new StorageEvent('storage',{key:'${key}'}))})()`)
+            await evaluate(`(async()=>{for(let i=0;i<100;i++){if(document.body.dataset.seasonalEvent==='christmas'&&document.querySelector('.seasonal-header-inner'))return;localStorage.setItem('vocabmaster.seasonal-preview','christmas');window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview'}));await new Promise(r=>setTimeout(r,120))}})()`,15000)
+            await pause(900)
+            const targets=await evaluate(`(()=>{
+              const selector="[data-christmas-snow-bar],[data-vocabulary-search],.filters-toggle,.dropdown-trigger,.app-choice-tab[aria-pressed='true'],.app-choice-tab[aria-selected='true'],[data-seasonal-tab][aria-pressed='true'],[data-seasonal-tab][aria-selected='true']"
+              const list=[...document.querySelectorAll(selector)].filter(el=>el.offsetWidth>0&&el.offsetHeight>0&&(getComputedStyle(el,'::before').backgroundImage.includes('snow-bar/')||getComputedStyle(el).backgroundImage.includes('snow-bar/')))
+              const header=document.querySelector('.seasonal-header-inner');if(header&&header.offsetHeight>0)list.unshift(header)
+              window.__snowVisualTargets=list
+              return list.map((el,i)=>({i,label:el.getAttribute('data-christmas-snow-bar')||el.id||String(el.className).split(' ').slice(0,2).join(' ')||el.tagName}))
+            })()`)
+            const prefix='christmas-snow-'+(process.argv.includes('--snow-before')?'before':'after')+'-'+theme+'-'+width+'-'+route.replace(/[^a-z0-9]/gi,'_')
+            const names=[]
+            for(const target of targets){
+              await evaluate(`window.__snowVisualTargets[${target.i}].scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`)
+              await pause(1000)
+              const clip=await evaluate(`(()=>{
+                const el=window.__snowVisualTargets[${target.i}], r=el.getBoundingClientRect()
+                const l=Math.max(0,r.left-12),t=Math.max(0,r.top-16),right=Math.min(innerWidth,r.right+12),bottom=Math.min(innerHeight,r.bottom+12)
+                if(right<=l||bottom<=t)return null
+                return {x:l,y:t,width:right-l,height:bottom-t}
+              })()`)
+              if(!clip)continue
+              const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true})
+              const name=prefix+'-'+target.i+'.png'
+              writeFileSync(resolve(tmpdir(),name),Buffer.from(shot.data,'base64'))
+              names.push({name,label:target.label,clip})
+            }
+            writeFileSync(resolve(tmpdir(),prefix+'.json'),JSON.stringify(names))
+            console.log('SNOW_VISUAL '+route+' '+theme+' '+JSON.stringify({captured:names.length}))
+            scenarioResults.push({theme,width,route,scenario:'christmas-bar-snow-visual',activated:true,visiblePanel:true})
+            continue
+          }
+          if (process.argv.includes('--christmas-bar-snow')) {
+            const audit = await evaluate(`(async()=>{
+              const wait=ms=>new Promise(r=>setTimeout(r,ms)),key='vocabmaster.seasonal-preview'
+              const selector="[data-christmas-snow-bar]:not([data-christmas-snow-bar='inset'],[data-christmas-snow-bar='progress']),[data-vocabulary-search],.filters-toggle,.dropdown-trigger,.app-choice-tab[aria-pressed='true'],.app-choice-tab[aria-selected='true'],[data-seasonal-tab][aria-pressed='true'],[data-seasonal-tab][aria-selected='true']"
+              const visible=el=>el.getClientRects().length>0&&el.offsetWidth>0&&el.offsetHeight>0&&getComputedStyle(el).visibility!=='hidden'
+              const isSnow=s=>s.includes('snow-bar/')
+              const setEvent=async id=>{
+                if(id)localStorage.setItem(key,id);else localStorage.removeItem(key)
+                window.dispatchEvent(new StorageEvent('storage',{key}))
+                for(let i=0;i<80;i++){if((document.body.dataset.seasonalEvent||null)===id)return true;await wait(80)}
+                return false
+              }
+              if(!await setEvent('christmas'))return {pass:false,reason:'Christmas not enabled'}
+              await wait(300)
+              const theme=document.documentElement.classList.contains('dark')?'dark':'light'
+              const hosts=[...document.querySelectorAll(selector)].filter(visible)
+              const fields=[...document.querySelectorAll('input,textarea,select')].filter(el=>visible(el)&&isSnow(getComputedStyle(el).backgroundImage))
+              const styles=hosts.map(el=>getComputedStyle(el,'::before'))
+              const decorated=styles.filter(s=>isSnow(s.backgroundImage))
+              const allSafe=decorated.every(s=>s.pointerEvents==='none'&&s.position==='absolute'&&s.backgroundRepeat.split(',').every(v=>v.trim()==='no-repeat'))
+              const themeOK=decorated.every(s=>s.backgroundImage.includes('snow-bar/'+theme+'-'))&&fields.every(el=>getComputedStyle(el).backgroundImage.includes('snow-bar/'+theme+'-'))
+              const assetUrls=[...new Set([...decorated.map(s=>s.backgroundImage),...fields.map(el=>getComputedStyle(el).backgroundImage)].flatMap(s=>s.split('"').filter(v=>v.includes('snow-bar/')&&v.startsWith('http'))))]
+              const loaded=await Promise.all(assetUrls.map(async url=>{try{const image=new Image();image.src=url;await image.decode();return image.naturalWidth>0&&image.naturalHeight>0}catch{return false}}))
+              const sheet=[...document.styleSheets].find(s=>s.ownerNode?.getAttribute('data-vite-dev-id')?.includes('christmas-bar-snow.css'))
+              const boxes=hosts.map(el=>[el.offsetWidth,el.offsetHeight,el.offsetLeft,el.offsetTop])
+              const pageWidth=document.documentElement.scrollWidth
+              let noLayoutShift=false
+              if(sheet){sheet.disabled=true;noLayoutShift=hosts.every((el,i)=>[el.offsetWidth,el.offsetHeight,el.offsetLeft,el.offsetTop].every((n,j)=>n===boxes[i][j]))&&document.documentElement.scrollWidth===pageWidth;sheet.disabled=false}
+              const otherEvent=await setEvent('halloween')
+              const noOtherSnow=[...document.querySelectorAll(selector)].every(el=>!isSnow(getComputedStyle(el,'::before').backgroundImage))&&[...document.querySelectorAll('input,textarea,select')].every(el=>!isSnow(getComputedStyle(el).backgroundImage))
+              await setEvent(null)
+              const offClean=[...document.querySelectorAll(selector)].every(el=>!isSnow(getComputedStyle(el,'::before').backgroundImage))&&[...document.querySelectorAll('input,textarea,select')].every(el=>!isSnow(getComputedStyle(el).backgroundImage))
+              return {pass:hosts.length>0&&decorated.length===hosts.length&&allSafe&&themeOK&&loaded.length>0&&loaded.every(Boolean)&&noLayoutShift&&otherEvent&&noOtherSnow&&offClean,hosts:hosts.length,decorated:decorated.length,fields:fields.length,allSafe,themeOK,assetsLoaded:loaded.length>0&&loaded.every(Boolean),assetCount:loaded.length,noLayoutShift,otherEvent,noOtherSnow,offClean,path:location.pathname}
+            })()`,25000)
+            console.log('CHRISTMAS_BAR_SNOW '+route+' '+theme+' '+JSON.stringify(audit))
+            scenarioResults.push({theme,width,route,scenario:'christmas-bar-snow',activated:audit?.pass===true,visiblePanel:audit?.pass===true,...audit})
+            continue
+          }
+          if (process.argv.includes('--heading-contour')) {
+            const audit = await evaluate(`(async()=>{
+              const wait=ms=>new Promise(r=>setTimeout(r,ms)), key='vocabmaster.seasonal-preview'
+              localStorage.setItem(key,'christmas');window.dispatchEvent(new StorageEvent('storage',{key}))
+              for(let i=0;i<100&&document.body.dataset.seasonalEvent!=='christmas';i++)await wait(100)
+              const dark=document.documentElement.classList.contains('dark')
+              const fixture=document.createElement('section')
+              fixture.id='snow-contour-fixture'
+              fixture.style.cssText='position:fixed;left:14px;top:14px;z-index:999999;padding:22px;display:grid;grid-template-columns:repeat(8,75px);gap:9px;background:'+(dark?'#101010':'#f5f5f5')+';color:'+(dark?'white':'#182331')
+              const glyphs=Array.from('WVwvAMNYXCGOSUacdeghmnrstyzíệ')
+              const rows=glyphs.map(g=>{
+                const h=document.createElement('h2')
+                h.style.cssText='font:700 52px/1.15 Arial,sans-serif;text-align:center;margin:0;white-space:pre;overflow:visible'
+                h.textContent=g;fixture.append(h);return h
+              })
+              const spaced=document.createElement('h2')
+              spaced.style.cssText='grid-column:1/-1;font:700 48px/1.2 Arial,sans-serif;white-space:pre;margin:10px 0 0;text-align:left'
+              spaced.textContent='W    V    O    A';fixture.append(spaced);document.body.append(fixture)
+              for(let i=0;i<100&&[...rows,spaced].some(h=>h.dataset.seasonalHeadingArt!=='snow');i++)await wait(100)
+              const results=[]
+              for(const h of [...rows,spaced]){
+                const css=getComputedStyle(h),art=css.getPropertyValue('--heading-art-image')
+                const url=art.match(/data:image\\/png;base64,[^"')]+/)?.[0]
+                if(!url){results.push({glyph:h.textContent,pass:false,reason:'missing'});continue}
+                const img=new Image();img.src=url;await img.decode()
+                const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height
+                const ctx=cv.getContext('2d');ctx.drawImage(img,0,0)
+                const snow=ctx.getImageData(0,0,cv.width,cv.height).data
+                const w=cv.width,ht=cv.height,s=w/parseFloat(css.getPropertyValue('--heading-art-w'))
+                const artX=parseFloat(css.getPropertyValue('--heading-art-x')),artY=parseFloat(css.getPropertyValue('--heading-art-y'))
+                const r=document.createRange();r.selectNodeContents(h)
+                const rect=r.getBoundingClientRect(),parent=h.getBoundingClientRect()
+                ctx.clearRect(0,0,w,ht)
+                ctx.save();ctx.scale(s,s)
+                ctx.font=[css.fontStyle,css.fontWeight,css.fontSize,css.fontFamily].join(' ')
+                ctx.textAlign='left';ctx.textBaseline='alphabetic'
+                const metrics=ctx.measureText(h.textContent)
+                const ascent=metrics.fontBoundingBoxAscent,descent=metrics.fontBoundingBoxDescent
+                const baseline=rect.top-parent.top-artY+(rect.height-ascent-descent)*.5+ascent
+                ctx.translate(rect.left-parent.left-artX,baseline)
+                ctx.scale(rect.width/metrics.width,1);ctx.fillText(h.textContent,0,0);ctx.restore()
+                const glyph=ctx.getImageData(0,0,w,ht).data
+                let supported=0,covered=0,clipped=0,ink=0,emptyCols=0
+                for(let x=0;x<w;x++){
+                  let top=-1,hasSnow=false
+                  for(let y=0;y<ht;y++){
+                    const a=snow[(y*w+x)*4+3]
+                    if(a>100){ink++;hasSnow=true;if(x===0||x===w-1||y===0||y===ht-1)clipped++}
+                    if(top<0&&glyph[(y*w+x)*4+3]>140)top=y
+                  }
+                  if(!hasSnow)emptyCols++
+                  if(top<0)continue
+                  supported++
+                  for(let y=Math.max(0,top-Math.ceil(s*5));y<=Math.min(ht-1,top+Math.ceil(s*2));y++){
+                    if(snow[(y*w+x)*4+3]>65){covered++;break}
+                  }
+                }
+                const ratio=supported?covered/supported:0
+                results.push({glyph:h.textContent,pass:ink>0&&clipped===0&&ratio>=.95,coverage:+ratio.toFixed(3),clipped,emptyCols})
+              }
+              return {pass:results.every(r=>r.pass),glyphs:results.length,failed:results.filter(r=>!r.pass),lowestCoverage:Math.min(...results.map(r=>r.coverage||0))}
+            })()`,30000)
+            const clip=await evaluate(`(()=>{const r=document.querySelector('#snow-contour-fixture').getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height,scale:1}})()`)
+            const shot=await send('Page.captureScreenshot',{format:'png',clip,captureBeyondViewport:true})
+            writeFileSync(resolve(tmpdir(),'snow-contour-'+theme+'.png'),Buffer.from(shot.data,'base64'))
+            await evaluate("document.querySelector('#snow-contour-fixture')?.remove()")
+            console.log('HEADING_CONTOUR '+theme+' '+JSON.stringify(audit))
+            scenarioResults.push({theme,width,route,scenario:'heading-contour',activated:audit?.pass===true,visiblePanel:audit?.pass===true,...audit})
+            continue
+          }
+          if (process.argv.includes('--heading-typewriter')) {
+            const audit = await evaluate(`(async()=>{
+              const wait=ms=>new Promise(r=>setTimeout(r,ms))
+              const key='vocabmaster.seasonal-preview'
+              const lines=()=>[...document.querySelectorAll('[data-seasonal-heading-live]')]
+              for(let i=0;i<120 && lines().length!==2;i++)await wait(100)
+              if(lines().length!==2)return {pass:false,reason:'Missing live lines'}
+              document.querySelector('[data-seasonal-heading-live-container]').scrollIntoView({block:'center',behavior:'instant'})
+              localStorage.setItem(key,'christmas');window.dispatchEvent(new StorageEvent('storage',{key}))
+              for(let i=0;i<100 && document.body.dataset.seasonalEvent!=='christmas';i++)await wait(100)
+              await wait(650)
+              const history=new Map(),previous=new Map(),gaps=[],intervals=[]
+              let typed=0,deleted=0,cleared=0,reused=0,changed=0,stale=0
+              function sample(){
+                for(const el of lines()){
+                  const text=el.textContent.trim(),prior=previous.get(el)
+                  if(prior?.text===text)continue
+                  const image=el.style.getPropertyValue('--heading-art-image'),art=el.dataset.seasonalHeadingArt==='snow'
+                  if(prior){
+                    changed++
+                    if(text.length>prior.text.length)typed++
+                    if(text.length<prior.text.length)deleted++
+                    if(text&&!art)gaps.push(text)
+                    if(text&&art&&prior.text&&text.length!==prior.text.length&&image===prior.image)stale++
+                    if(!text){if(!art&&!image)cleared++;else stale++}
+                  }
+                  const cacheKey=JSON.stringify([el.dataset.seasonalHeadingLive,text,!!el.querySelector('[data-seasonal-typing-caret]')])
+                  if(text&&image&&history.get(cacheKey)===image)reused++
+                  if(text&&image)history.set(cacheKey,image)
+                  previous.set(el,{text,image})
+                }
+              }
+              const observer=new MutationObserver(sample)
+              for(const el of lines())observer.observe(el,{characterData:true,childList:true,subtree:true})
+              sample()
+              const begin=performance.now();let last=begin
+              await new Promise(done=>{const tick=t=>{intervals.push(t-last);last=t;if(t-begin<10000)requestAnimationFrame(tick);else done()};requestAnimationFrame(tick)})
+              observer.disconnect()
+              intervals.sort((a,b)=>a-b)
+              return {pass:typed>10&&deleted>10&&cleared>0&&reused>5&&gaps.length===0&&stale===0,typed,deleted,cleared,reused,changed,missingSnow:gaps.length,stale,frameMedian:+intervals[Math.floor(intervals.length*.5)].toFixed(1),frameP95:+intervals[Math.floor(intervals.length*.95)].toFixed(1)}
+            })()`,25000)
+            console.log('HEADING_TYPEWRITER '+theme+' '+JSON.stringify(audit))
+            scenarioResults.push({theme,width,route,scenario:'heading-typewriter',activated:audit?.pass===true,visiblePanel:audit?.pass===true,...audit})
+            continue
+          }
+          const audit = await evaluate(`(async () => {
+            const wait = ms => new Promise(r => setTimeout(r,ms))
+            const selector = 'main h1,main h2,main h3,main h4,main h5,main h6,main [role="heading"]'
+            const target = () => [...document.querySelectorAll(selector)].find(el=>el.id!=='seasonal-event-title' && el.offsetWidth>0 && el.textContent.trim() && !el.closest('[aria-hidden="true"]'))
+            const preview = id => {const key='vocabmaster.seasonal-preview';if(id)localStorage.setItem(key,id);else localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key}))}
+            for(let i=0;i<140 && !target();i++)await wait(100)
+            const h=target()
+            if(!h)return {pass:false,reason:'No page heading',path:location.pathname,headingCount:document.querySelectorAll('h1,h2,h3').length,mainCount:document.querySelectorAll('main').length,appMounted:!!document.querySelector('.app-shell'),title:document.title}
+            h.scrollIntoView({block:'center',behavior:'instant'})
+            await wait(1100)
+            const initialText=h.textContent,initialChildren=h.children.length
+            const originalWidth=h.offsetWidth,originalHeight=h.offsetHeight
+            const allEvents = ${route==='/about'&&!process.argv.includes('--heading-scale')?JSON.stringify(['christmas','halloween','newYear','tet','womensDay','hungKings','aprilMay','nationalDay','midAutumn','vietnamWomensDay','teachersDay']):JSON.stringify(['christmas'])}
+            const styles=[]
+            for(const id of allEvents){
+              preview(id)
+              for(let i=0;i<80;i++){
+                if(document.body.dataset.seasonalEvent===id && h.dataset.seasonalHeadingArt && getComputedStyle(h,'::before').backgroundImage.includes('data:image/png'))break
+                await wait(100)
+              }
+              const image=getComputedStyle(h,'::before').backgroundImage
+              const url=image.match(/data:image\\/png;base64,[^"')]+/)?.[0]
+              let ink=0,visible=false
+              if(url){
+                const img=new Image();img.src=url;await img.decode()
+                const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height
+                const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);const pixels=ctx.getImageData(0,0,img.width,img.height).data
+                for(let j=3;j<pixels.length;j+=4)if(pixels[j]>120)ink++
+                visible=ink>10
+              }
+              styles.push({id,active:document.body.dataset.seasonalEvent===id,material:h.dataset.seasonalHeadingArt,visible})
+            }
+            preview('christmas')
+            await wait(1200)
+            const image=getComputedStyle(h,'::before').backgroundImage
+            const observer=new MutationObserver(()=>{})
+            let updates=0
+            const counter=new MutationObserver(rs=>updates+=rs.length)
+            counter.observe(h,{attributes:true,attributeFilter:['style','data-seasonal-heading-art']})
+            const t0=performance.now(),intervals=[];let last=t0
+            await new Promise(done=>{const tick=t=>{intervals.push(t-last);last=t;if(t-t0<650)requestAnimationFrame(tick);else done()};requestAnimationFrame(tick)})
+            counter.disconnect();observer.disconnect()
+            const unchanged=image===getComputedStyle(h,'::before').backgroundImage
+            const sameText = location.pathname==='/' || h.textContent===initialText
+            const sameChildren = location.pathname==='/' || h.children.length===initialChildren
+            const sameLayout = location.pathname==='/' || (h.offsetWidth===originalWidth && h.offsetHeight===originalHeight)
+            const r=h.getBoundingClientRect()
+            window.__seasonalHeadingAuditTarget=h
+            return {pass:styles.every(v=>v.active&&v.visible)&&sameText&&sameChildren&&sameLayout&&unchanged&&updates===0,styles,sameText,sameChildren,sameLayout,unchanged,updates,frameMedian:intervals.sort((a,b)=>a-b)[Math.floor(intervals.length/2)],path:location.pathname}
+          })()`,45000)
+          console.log('SEASONAL_HEADING '+route+' '+theme+' '+JSON.stringify(audit))
+          if(route==='/about' && width===1280 && audit?.pass){
+            const clip=await evaluate(`(()=>{const r=window.__seasonalHeadingAuditTarget.getBoundingClientRect();return {x:Math.max(0,r.left+scrollX-4),y:Math.max(0,r.top+scrollY-9),width:r.width+8,height:r.height+16,scale:1}})()`)
+            const shot=await send('Page.captureScreenshot',{format:'png',clip,captureBeyondViewport:true})
+            writeFileSync(resolve(tmpdir(),'seasonal-heading-'+theme+'.png'),Buffer.from(shot.data,'base64'))
+          }
+          if(audit?.pass && process.argv.includes('--heading-scale')){
+            const scale=await evaluate(`(async()=>{
+              const fixture=document.createElement('section')
+              fixture.style.cssText='position:fixed;top:5px;left:5px;padding:8px;z-index:99999;pointer-events:none;background:'+(document.documentElement.classList.contains('dark')?'#101010':'#ffffff')
+              const sizes=[12,16,24,32,48,64]
+              const rows=sizes.map(size=>{
+                const row=document.createElement('h2')
+                row.style.cssText='width:max-content;margin:5px 0;font-family:Arial,sans-serif;font-weight:700;font-size:'+size+'px;line-height:1.2;color:'+(document.documentElement.classList.contains('dark')?'white':'black')
+                row.textContent='MMMM';fixture.append(row);return row
+              })
+              const mixed=document.createElement('h2')
+              mixed.style.cssText=rows[4].style.cssText
+              mixed.innerHTML='MM<span style="margin-left:12px;font-size:12px">MM</span>'
+              fixture.append(mixed);document.body.append(fixture)
+              try{
+                for(let i=0;i<80 && [...rows,mixed].some(r=>r.dataset.seasonalHeadingArt!=='snow');i++)await new Promise(r=>setTimeout(r,100))
+                const measure=async(row,span)=>{
+                  const css=getComputedStyle(row),image=css.getPropertyValue('--heading-art-image')
+                  const url=image.match(/data:image\\/png;base64,[^"')]+/)?.[0]
+                  if(!url)return 0
+                  const img=new Image();img.src=url;await img.decode()
+                  const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height
+                  const ctx=cv.getContext('2d');ctx.drawImage(img,0,0)
+                  const data=ctx.getImageData(0,0,cv.width,cv.height).data
+                  const scale=cv.width/parseFloat(css.getPropertyValue('--heading-art-w'))
+                  const start=span?Math.max(0,Math.floor((span.getBoundingClientRect().left-row.getBoundingClientRect().left-parseFloat(css.getPropertyValue('--heading-art-x')))*scale)):0
+                  const end=span?Math.min(cv.width,Math.ceil((span.getBoundingClientRect().right-row.getBoundingClientRect().left-parseFloat(css.getPropertyValue('--heading-art-x')))*scale)):cv.width
+                  const columns=[]
+                  for(let x=start;x<end;x++){let thickness=0;for(let y=0;y<cv.height;y++){const i=(y*cv.width+x)*4;if(data[i]+data[i+1]+data[i+2]>360)thickness+=data[i+3]/255}if(thickness>.04)columns.push(thickness/scale)}
+                  columns.sort((a,b)=>a-b)
+                  return +(columns[Math.floor(columns.length*.9)]||0).toFixed(2)
+                }
+                const thickness=await Promise.all(rows.map(r=>measure(r)))
+                const mixedSmall=await measure(mixed,mixed.querySelector('span'))
+                const art=getComputedStyle(rows[4]).getPropertyValue('--heading-art-image')
+                const url=art.match(/data:image\\/png;base64,[^"')]+/)?.[0]
+                if(!url)return {pass:false,reason:'Missing snow art'}
+                const img=new Image();img.src=url;await img.decode()
+                const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height
+                const ctx=cv.getContext('2d');ctx.drawImage(img,0,0)
+                const data=ctx.getImageData(0,0,cv.width,cv.height).data, samples=[]
+                for(let i=0;i<data.length;i+=4)if(data[i+3]>220)samples.push(data[i]*.2126+data[i+1]*.7152+data[i+2]*.0722)
+                samples.sort((a,b)=>a-b)
+                const luminance={median:+(samples[Math.floor(samples.length*.5)]||0).toFixed(1),p95:+(samples[Math.floor(samples.length*.95)]||0).toFixed(1),p05:+(samples[Math.floor(samples.length*.05)]||0).toFixed(1)}
+                const night=document.documentElement.classList.contains('dark')
+                const lightingOK=night?luminance.median>=100&&luminance.median<=195&&luminance.p95<218&&luminance.p95-luminance.p05>=25:luminance.median>220
+                return {pass:thickness.every((v,i)=>v>0&&(i===0||v>thickness[i-1]))&&thickness[0]<1.8&&thickness[1]<2.5&&mixedSmall>0&&mixedSmall<2&&lightingOK,sizes,thickness,mixedSmall,luminance,lightingOK}
+              }finally{fixture.remove()}
+            })()`,20000)
+            console.log('SEASONAL_HEADING_SCALE '+theme+' '+JSON.stringify(scale))
+            audit.scale=scale; audit.pass=scale?.pass===true
+          }
+          if(audit?.pass){
+            const cleared=await evaluate(`(async()=>{const k='vocabmaster.seasonal-preview';localStorage.removeItem(k);window.dispatchEvent(new StorageEvent('storage',{key:k}));for(let i=0;i<50;i++){if(!document.body.dataset.seasonalEvent&&!document.querySelector('[data-seasonal-heading-art]'))return true;await new Promise(r=>setTimeout(r,100))}return false})()`)
+            audit.pass=cleared; audit.cleared=cleared
+          }
+          scenarioResults.push({theme,width,route,scenario:'seasonal-heading',activated:audit?.pass===true,visiblePanel:audit?.pass===true,...audit})
+          continue
         }
         if (seasonalModelAudit) {
           const audit = await auditSeasonalModels({evaluate,send,pause,width,theme,fallback:seasonalModelFallback})

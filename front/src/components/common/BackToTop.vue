@@ -37,11 +37,12 @@
         >
           <div class="relative bg-white/95 dark:bg-black/95 backdrop-blur-md border border-gray-200 dark:border-white/20 px-4 py-2 rounded-xl shadow-lg shadow-gray-200/50 dark:shadow-black/50">
             <!-- Progress Bar -->
-            <div class="w-full h-1 bg-gray-200 dark:bg-white/20 rounded-full mb-1.5 overflow-hidden">
+            <div class="mb-1.5" data-christmas-snow-bar="track"><div class="w-full h-1 bg-gray-200 dark:bg-white/20 rounded-full overflow-hidden">
               <div
                 class="h-full origin-left bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full transition-transform duration-300"
                 :style="{ transform: `scaleX(${scrollPercentage / 100})` }"
               ></div>
+            </div>
             </div>
             <!-- Percentage Text -->
             <div class="flex items-center justify-between gap-3">

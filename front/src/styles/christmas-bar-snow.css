@@ -1,0 +1,129 @@
+/* Christmas snow rests on a real upper edge, not on a layout bounding box.
+   Static shared raster textures; no canvas, filters, animations or observers. */
+body[data-seasonal-event='christmas'] {
+  --christmas-snow-a: url('../assets/seasonal/snow-bar/light-1.png');
+  --christmas-snow-b: url('../assets/seasonal/snow-bar/light-2.png');
+  --christmas-snow-c: url('../assets/seasonal/snow-bar/light-3.png');
+}
+.dark body[data-seasonal-event='christmas'],
+body.dark[data-seasonal-event='christmas'] {
+  --christmas-snow-a: url('../assets/seasonal/snow-bar/dark-1.png');
+  --christmas-snow-b: url('../assets/seasonal/snow-bar/dark-2.png');
+  --christmas-snow-c: url('../assets/seasonal/snow-bar/dark-3.png');
+}
+
+/* Only actual solid surfaces or explicitly fitted wrappers. Never select
+   the transparent header row, logo/wordmark, account container, pagination
+   number row or a generic input's background. */
+body[data-seasonal-event='christmas'] :where(
+  [data-christmas-snow-bar]:not([data-christmas-snow-bar='inset'],[data-christmas-snow-bar='progress']),
+  [data-vocabulary-search], .filters-toggle, .dropdown-trigger,
+  .app-choice-tab:is([aria-selected='true'],[aria-pressed='true']),
+  [data-seasonal-tab]:is([aria-selected='true'],[aria-pressed='true'])
+) {
+  position: relative;
+  --snow-height: 18px;
+  --snow-edge: 1px;
+  --snow-inset: 18px;
+  --snow-size: min(21%, 66px) var(--snow-height), min(14%, 39px) var(--snow-height), min(18%, 53px) var(--snow-height);
+  --snow-position: 4% 0, 47% 0, 94% 0;
+  --snow-image: var(--christmas-snow-a), var(--christmas-snow-b), var(--christmas-snow-c);
+}
+body[data-seasonal-event='christmas'] :where(
+  [data-christmas-snow-bar]:not([data-christmas-snow-bar='inset'],[data-christmas-snow-bar='progress']),
+  [data-vocabulary-search], .filters-toggle, .dropdown-trigger,
+  .app-choice-tab:is([aria-selected='true'],[aria-pressed='true']),
+  [data-seasonal-tab]:is([aria-selected='true'],[aria-pressed='true'])
+)::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--snow-inset);
+  /* All images have their contact line at 13/22 of their height. Account for
+     the containing block's actual border, so the snow crosses the top edge. */
+  top: calc(var(--snow-height) * -13 / 22 - var(--snow-edge));
+  height: var(--snow-height);
+  z-index: 2;
+  pointer-events: none;
+  background-image: var(--snow-image);
+  background-repeat: no-repeat;
+  background-size: var(--snow-size);
+  background-position: var(--snow-position);
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Controls and fitted input wrappers have narrower piles. A wrapper has no
+   border of its own: its top coincides with the child's actual border-box. */
+body[data-seasonal-event='christmas'] :where(
+  [data-christmas-snow-bar='control'], [data-christmas-snow-bar='field'],
+  [data-christmas-snow-bar='account'], [data-vocabulary-search],
+  .filters-toggle, .dropdown-trigger
+) {
+  --snow-height: 15px;
+  --snow-inset: 13px;
+  --snow-image: var(--christmas-snow-b), var(--christmas-snow-a);
+  --snow-size: min(24%, 52px) var(--snow-height), min(18%, 34px) var(--snow-height);
+  --snow-position: 7% 0, 83% 0;
+}
+/* Adjacent ledges must not receive identically positioned copies. */
+body[data-seasonal-event='christmas'] :where(form > :nth-child(even) [data-christmas-snow-bar='field'], [data-vocabulary-search]) {
+  --snow-image: var(--christmas-snow-c), var(--christmas-snow-b);
+  --snow-position: 25% 0, 92% 0;
+}
+body[data-seasonal-event='christmas'] [data-christmas-snow-bar='shell'] {
+  --snow-position: 12% 0, 58% 0, 95% 0;
+}
+
+body[data-seasonal-event='christmas'] :where(
+  [data-christmas-snow-bar='field'], [data-vocabulary-search],
+  [data-christmas-snow-bar='account'], [data-christmas-snow-bar='shell']
+) { --snow-edge: 0px; }
+
+body[data-seasonal-event='christmas'] :where([data-christmas-snow-bar='account']) {
+  --snow-height: 14px;
+  --snow-inset: 13px;
+  --snow-image: var(--christmas-snow-c);
+  --snow-size: min(48%, 43px) var(--snow-height);
+  --snow-position: 58% 0;
+}
+
+/* Only active tabs with a painted surface. Stay away from the existing hat
+   and the rounded corners; do not change the inactive tab's appearance. */
+body[data-seasonal-event='christmas'] :where(
+  .app-choice-tab:is([aria-selected='true'],[aria-pressed='true']),
+  [data-seasonal-tab]:is([aria-selected='true'],[aria-pressed='true'])
+) {
+  --snow-height: 12px;
+  --snow-edge: 0px;
+  --snow-inset: 11px 27px;
+  --snow-image: var(--christmas-snow-c);
+  --snow-size: min(72%, 43px) var(--snow-height);
+  --snow-position: 15% 0;
+}
+
+/* Progress fill remains clipped INSIDE its own rounded track. The fitted
+   outer wrapper supplies the edge for snow so the top is never cropped. */
+body[data-seasonal-event='christmas'] :where([data-christmas-snow-bar='track']) {
+  --snow-height: 9px;
+  --snow-edge: 0px;
+  --snow-inset: 4px;
+  --snow-size: min(20%, 35px) var(--snow-height), min(13%, 21px) var(--snow-height), min(16%, 28px) var(--snow-height);
+}
+
+body[data-seasonal-event='christmas'] :where([data-christmas-snow-bar='chart']) {
+  --snow-height: 10px;
+  --snow-edge: 0px;
+  --snow-inset: 5px;
+  --snow-image: var(--christmas-snow-b);
+  --snow-size: 90% var(--snow-height);
+  --snow-position: 50% 0;
+}
+
+/* Do not create a horizontal scrollbar when the content has its own clip. */
+@media (forced-colors: active) {
+  body[data-seasonal-event='christmas'] :where(
+    [data-christmas-snow-bar], [data-vocabulary-search], .filters-toggle,
+    .dropdown-trigger, .app-choice-tab, [data-seasonal-tab]
+  )::before { background-image: none; }
+}

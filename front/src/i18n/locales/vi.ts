@@ -1,6 +1,7 @@
 export default {
   validationToast: {
     required: "Vui lòng điền trường này.",
+    requiredField: "Vui lòng nhập {field}.",
     email: "Vui lòng nhập địa chỉ email hợp lệ.",
     url: "Vui lòng nhập đường dẫn hợp lệ.",
     format: "Vui lòng nhập đúng định dạng.",

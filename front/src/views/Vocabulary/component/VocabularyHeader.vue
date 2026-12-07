@@ -1,6 +1,7 @@
 <template>
   <div class="mb-6 flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
     <h1 class="text-2xl sm:text-4xl font-bold bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent">{{ title }}</h1>
+    <div data-christmas-snow-bar="field" class="inline-flex max-w-full min-w-0">
     <div data-vocabulary-layout-toggle role="group" :aria-label="t('vocabulary.tree.layout')" class="inline-flex max-w-full items-stretch overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
       <button v-for="option in layouts" :key="option.mode" type="button"
         class="flex min-h-10 min-w-0 items-center justify-center gap-1.5 px-2 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-3 sm:text-sm"
@@ -12,6 +13,7 @@
         <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="option.path"/></svg>
         <span>{{ t('vocabulary.' + option.mode + 'View') }}</span>
       </button>
+    </div>
     </div>
   </div>
 </template>

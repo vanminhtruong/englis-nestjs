@@ -10,6 +10,9 @@ interface ToastItem {
   onAction?: () => void | Promise<void>;
 }
 
+// Maximum number of toasts visible at the same time.
+const MAX_VISIBLE_TOASTS = 3;
+
 const toasts = ref<ToastItem[]>([]);
 let seed = 0;
 
@@ -35,8 +38,22 @@ function pushToast(
     return;
   }
 
+  // Validation can fire many times quickly (several inputs, repeated submits).
+  // Skip an identical toast that is still visible instead of stacking copies.
+  if (!onAction && toasts.value.some((toast) => !toast.onAction && toast.type === type && toast.message === message)) {
+    return;
+  }
+
   const id = ++seed;
   toasts.value.push({ id, type, message, actionLabel, onAction });
+
+  // Never show more than MAX_VISIBLE_TOASTS at once: drop the oldest plain
+  // toast first. Confirmation toasts are never evicted because they await input.
+  while (toasts.value.length > MAX_VISIBLE_TOASTS) {
+    const oldest = toasts.value.find((toast) => !toast.onAction && toast.id !== id);
+    if (!oldest) break;
+    removeToast(oldest.id);
+  }
 
   if (duration > 0) {
     setTimeout(() => removeToast(id), duration);

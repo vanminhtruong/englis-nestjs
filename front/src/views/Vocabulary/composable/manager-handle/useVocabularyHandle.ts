@@ -17,9 +17,10 @@ export function useVocabularyHandle(
   const saving = ref(false)
   async function handleSubmit() {
     if (saving.value) return
-    // ... (same as before)
-    if (!form.word.trim() || !form.pronunciation.trim() || !form.meaning.trim()) {
-      showError('Please fill in required fields')
+    const requiredFields = ['word', 'pronunciation', 'meaning'] as const
+    const missing = requiredFields.find(field => !form[field].trim())
+    if (missing) {
+      showError(t('validationToast.requiredField', { field: t('vocabulary.' + missing) }))
       return
     }
 

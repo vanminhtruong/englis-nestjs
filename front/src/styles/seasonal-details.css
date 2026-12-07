@@ -587,6 +587,7 @@
   background-image: var(--event-surface-gradient);
   border-color: var(--event-line);
 }
+/* Shared search/filter holiday art is defined in hud-seasonal.css. */
 [data-seasonal-event='christmas'] :is(.app-choice-tab:is([aria-selected='true'],[aria-pressed='true']),.seasonal-content .filters-toggle--active) {
   background-image: var(--event-surface-gradient);
   border-color: var(--event-line);

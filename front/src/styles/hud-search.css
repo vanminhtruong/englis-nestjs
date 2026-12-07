@@ -1,0 +1,198 @@
+/* Shared native-input HUD surface, used by every search entry point. */
+.hud-search-field {
+  --hud-accent: var(--seasonal-accent, theme('colors.primary.600'));
+  --hud-highlight: var(--seasonal-highlight, theme('colors.secondary.500'));
+  --hud-metal: color-mix(in srgb, var(--hud-accent) 53%, theme('colors.slate.400'));
+  --hud-metal-hi: color-mix(in srgb, var(--hud-highlight) 55%, white);
+  --hud-star-light: white;
+  --hud-base: theme('colors.white');
+  --hud-raised: theme('colors.slate.100');
+  --hud-recess: theme('colors.slate.50');
+  --hud-ink: theme('colors.slate.800');
+  --hud-muted: theme('colors.slate.500');
+  --hud-shadow: color-mix(in srgb, var(--hud-accent) 20%, theme('colors.slate.300'));
+  --hud-action: var(--event-fill-gradient, linear-gradient(155deg, theme('colors.primary.700'), theme('colors.primary.500') 56%, theme('colors.secondary.600')));
+  --field-shape: inset(0 round 20px 13px 20px 13px);
+  position: relative;
+  min-width: 0;
+}
+.dark .hud-search-field {
+  --hud-base: theme('colors.black');
+  --hud-raised: color-mix(in srgb, var(--hud-accent) 15%, theme('colors.gray.950'));
+  --hud-recess: theme('colors.gray.950');
+  --hud-metal: color-mix(in srgb, var(--hud-accent) 62%, theme('colors.slate.600'));
+  --hud-metal-hi: color-mix(in srgb, var(--hud-highlight) 62%, white);
+  --hud-ink: theme('colors.slate.100');
+  --hud-muted: theme('colors.slate.400');
+  --hud-shadow: color-mix(in srgb, var(--hud-accent) 32%, transparent);
+}
+[data-seasonal-event='christmas'] .hud-search-field {
+  --hud-metal: var(--seasonal-gold);
+  --hud-metal-hi: var(--seasonal-highlight);
+  --hud-raised: color-mix(in srgb, var(--seasonal-accent) 9%, theme('colors.amber.50'));
+  --hud-fir: theme('colors.emerald.800');
+  --hud-fir-bright: theme('colors.emerald.600');
+  --hud-fir-stem: theme('colors.amber.900');
+  --hud-berry: theme('colors.red.600');
+  --hud-berry-line: theme('colors.red.900');
+  --hud-action: linear-gradient(160deg, theme('colors.red.900'), theme('colors.red.700') 52%, theme('colors.red.800'));
+}
+.dark [data-seasonal-event='christmas'] .hud-search-field {
+  --hud-base: theme('colors.black');
+  --hud-raised: color-mix(in srgb, var(--seasonal-accent) 19%, theme('colors.black'));
+  --hud-recess: color-mix(in srgb, var(--seasonal-accent) 5%, theme('colors.gray.950'));
+  --hud-metal: color-mix(in srgb, var(--seasonal-highlight) 69%, theme('colors.amber.900'));
+  --hud-metal-hi: theme('colors.amber.200');
+  --hud-fir: theme('colors.emerald.700');
+  --hud-fir-bright: theme('colors.emerald.400');
+  --hud-action: linear-gradient(165deg, theme('colors.red.950') 0%, theme('colors.red.900') 37%, theme('colors.red.700') 72%, theme('colors.red.900') 100%);
+}
+
+.hud-search-field {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  isolation: isolate;
+}
+.hud-search-field .search-bezel, .hud-search-field .search-face, .hud-search-field .search-glint {
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--field-shape);
+}
+.hud-search-field .search-bezel {
+  inset: 0;
+  background: linear-gradient(160deg, var(--hud-metal-hi), var(--hud-metal) 25%, var(--hud-accent) 70%, var(--hud-metal-hi));
+}
+.hud-search-field .search-face {
+  inset: 1.5px;
+  background: linear-gradient(180deg, var(--hud-base), var(--hud-recess) 40%, var(--hud-raised));
+  box-shadow: inset 0 3px 8px var(--hud-shadow);
+}
+.hud-search-field .search-glint {
+  inset: 0;
+  background: linear-gradient(90deg, transparent 7%, var(--hud-accent) 35%, var(--hud-metal-hi) 52%, var(--hud-accent) 64%, transparent 90%) bottom 1px center / 90% 2px no-repeat, radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--hud-accent) 38%, transparent), transparent 64%) bottom center / 80% 10px no-repeat;
+  opacity: .9;
+}
+.hud-search-field .search-icon {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 30px;
+  width: 39px;
+  padding-inline-end: 13px;
+  display: grid;
+  align-items: center;
+  border-inline-end: 1px solid color-mix(in srgb, var(--hud-metal) 68%, transparent);
+  color: var(--hud-metal);
+  pointer-events: none;
+  transition: color .18s ease;
+}
+.hud-search-field .search-icon svg { width: 24px; height: 24px; }
+.hud-search-input {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  padding: 0 42px 0 65px;
+  color: var(--hud-ink);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  caret-color: var(--hud-accent);
+  box-shadow: none;
+}
+[data-seasonal-event] .hud-search-field .hud-search-input,
+[data-seasonal-event] .hud-search-field .hud-search-input:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+/* The app-wide seasonal focus outline is rectangular. The HUD instead
+   paints its accessible focus indicator using the exact decorative contour. */
+.hud-search-input:is(:focus, :focus-visible),
+body .seasonal-content .hud-search-field input.hud-search-input:is(:focus, :focus-visible),
+[data-seasonal-event] .seasonal-content .hud-search-field input.hud-search-input:is(:focus, :focus-visible) {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.hud-search-input::placeholder { color: var(--hud-muted); font-weight: 400; opacity: 1; }
+.hud-search-field:focus-within .search-bezel {
+  background: linear-gradient(135deg, var(--hud-metal-hi), var(--hud-accent) 48%, var(--hud-metal-hi));
+}
+.hud-search-field:focus-within .search-face {
+  /* Reveal a thicker part of the very same shaped bezel. No square ring. */
+  inset: 3px;
+  box-shadow: inset 0 3px 8px var(--hud-shadow);
+}
+@media (forced-colors: active) {
+  .hud-search-field:focus-within .search-bezel {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+.hud-search-field:focus-within .search-icon { color: var(--hud-accent); }
+.hud-search-field .search-clear {
+  position: absolute;
+  z-index: 3;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hud-metal);
+  background: var(--hud-raised);
+  color: var(--hud-ink);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.hud-search-field .search-clear:hover { color: var(--hud-accent); }
+.hud-search-field .search-clear svg { width: 15px; height: 15px; }
+
+.hud-search-field .hud-search-input {
+  padding-inline-end: 20px;
+}
+.hud-search-field--clearable .hud-search-input { padding-inline-end: 42px; }
+.hud-search-field input.hud-search-input:is(:focus,:focus-visible),
+body[data-seasonal-event] .hud-search-field input.hud-search-input:is(:focus,:focus-visible) {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .hud-search-field { height: 58px; min-height: 58px; --field-shape: inset(0 round 23px 15px 23px 15px); }
+  .hud-search-field .search-icon { inset-inline-start: 22px; width: 44px; padding-inline-end: 14px; }
+  .hud-search-field .hud-search-input { padding-inline-start: 80px; font-size: 16px; }
+  .hud-search-field--clearable .hud-search-input { padding-inline-end: 47px; }
+}
+@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+  @media (min-width: 768px) { .hud-search-field { --field-shape: shape(
+        from 24px 0, line to calc(100% - 17px) 0,
+        curve to 100% 17px with calc(100% - 6px) 0 / 100% 7px,
+        line to calc(100% - 9px) calc(100% - 17px),
+        curve to calc(100% - 30px) 100% with calc(100% - 13px) calc(100% - 5px) / calc(100% - 19px) 100%,
+        line to 16px 100%,
+        curve to 0 calc(100% - 17px) with 5px 100% / 0 calc(100% - 8px),
+        line to 8px 16px,
+        curve to 24px 0 with 11px 5px / 16px 0, close
+      ); } }
+}
+.hud-search-field--compact { height: 42px; min-height: 42px; --field-shape: inset(0 round 14px 10px 14px 10px); }
+.hud-search-field--compact .search-icon { inset-inline-start: 11px; width: 26px; height: 22px; padding-inline-end: 8px; }
+.hud-search-field--compact .search-icon svg { width: 17px; height: 17px; }
+.hud-search-field--compact .hud-search-input { padding-inline-start: 45px; padding-inline-end: 10px; font-size: 14px; }
+.hud-search-field--compact.hud-search-field--clearable .hud-search-input { padding-inline-end: 40px; }
+.hud-search-field--compact .search-clear { right: 8px; width: 26px; height: 26px; }
+@media (prefers-reduced-motion: reduce) { .hud-search-field .search-icon { transition: none; } }
+body[data-seasonal-event='christmas'] .hud-search-field { --snow-height: 12px; --snow-inset: 26px; --snow-position: 24% 0, 81% 0; }
+body[data-seasonal-event='christmas'] .hud-search-field--compact { --snow-height: 9px; --snow-inset: 16px; }

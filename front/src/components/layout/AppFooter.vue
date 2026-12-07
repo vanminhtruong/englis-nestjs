@@ -262,7 +262,7 @@
           @submit.prevent="handleSubscribe"
           class="max-w-md mx-auto flex flex-col gap-3 xs:flex-row"
         >
-          <div class="relative flex-1 min-w-0">
+          <div data-christmas-snow-bar="field" class="relative flex-1 min-w-0">
             <img v-if="newsletter" :src="newsletter.email" alt="" class="newsletter-email-art" />
             <svg v-else
               xmlns="http://www.w3.org/2000/svg"
@@ -383,6 +383,17 @@ export default {
 .newsletter-photo-submit::before { content:none !important; display:none !important; }
 .newsletter-arrow-art { width:36px; height:28px; object-fit:contain; flex:none; pointer-events:none; }
 .newsletter-badge-art { position:absolute; top:-14px; right:-6px; width:38px; height:32px; object-fit:contain; pointer-events:none; }
+/* Wrap the brim over the rounded top-right corner so the hat opening
+   rests on the button surface, with only the pom-pom hanging outside. */
+:global([data-seasonal-event='christmas'] .newsletter-badge-art) {
+  top: -13px;
+  right: -4px;
+  width: 40px;
+  height: 34px;
+  transform: rotate(20deg);
+  transform-origin: 50% 85%;
+  z-index: 2;
+}
 
 .footer-brand {
   display: flex;

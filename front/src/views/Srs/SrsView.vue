@@ -253,14 +253,16 @@
                 </div>
                 <div
                   v-if="dueNewTotal > 0"
-                  class="relative mt-5 flex h-2 overflow-hidden rounded-full bg-primary-100 dark:bg-white/10"
+                  data-christmas-snow-bar="track"
+              class="mt-5"
+                ><div class="relative flex h-2 overflow-hidden rounded-full bg-primary-100 dark:bg-white/10"
                   aria-hidden="true"
                 >
                   <div
                     class="h-full bg-primary-500 transition-all duration-500"
                     :style="{ width: duePercent + '%' }"
                   ></div>
-                  <div class="h-full flex-1 bg-secondary-500"></div>
+                  <div class="h-full flex-1 bg-secondary-500"></div></div>
                 </div>
               </div>
 
@@ -410,7 +412,7 @@
               >{{ progressPercent }}%</span
             >
           </div>
-          <div
+          <div data-christmas-snow-bar="track"><div
             class="h-2 overflow-hidden rounded-full bg-primary-100 dark:bg-white/10"
             role="progressbar"
             :aria-valuenow="index"
@@ -420,7 +422,7 @@
             <div
               class="h-full rounded-full bg-gradient-to-r from-primary-500 to-secondary-500 transition-all duration-300"
               :style="{ width: progressPercent + '%' }"
-            ></div>
+            ></div></div>
           </div>
         </div>
 

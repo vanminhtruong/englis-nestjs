@@ -38,7 +38,7 @@
           >
             {{ t("profile.fields.fullName") }}
           </label>
-          <div class="relative">
+          <div data-christmas-snow-bar="field" class="relative">
             <div
               class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-primary-500 text-gray-400"
             >
@@ -60,7 +60,7 @@
           >
             {{ t("profile.fields.email") }}
           </label>
-          <div class="relative">
+          <div data-christmas-snow-bar="field" class="relative">
             <div
               class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400"
             >

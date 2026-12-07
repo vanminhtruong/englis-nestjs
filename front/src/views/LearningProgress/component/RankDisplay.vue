@@ -29,7 +29,7 @@
     </div>
 
     <div class="rank-progress">
-      <div class="rank-progress-bar">
+      <div data-christmas-snow-bar="track"><div class="rank-progress-bar">
         <div 
           class="rank-progress-fill"
           :class="[`bg-gradient-to-r ${rankInfo.gradient}`]"
@@ -39,6 +39,7 @@
           class="rank-progress-glow"
           :style="{ left: `${rankProgress}%`, background: rankInfo.color }"
         ></div>
+      </div>
       </div>
       <div class="rank-progress-labels">
         <span>{{ currentRankThreshold.toLocaleString() }}</span>

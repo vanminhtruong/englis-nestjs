@@ -37,11 +37,12 @@
     <!-- Progress and Timer -->
     <div class="flex justify-between items-center gap-2 mb-4">
       <div class="flex-1">
-        <div class="bg-black/20 dark:bg-white/20 rounded-full h-3 overflow-hidden">
+        <div data-christmas-snow-bar="track"><div class="bg-black/20 dark:bg-white/20 rounded-full h-3 overflow-hidden">
           <div
             class="bg-gradient-to-r from-primary-500 to-secondary-500 h-full transition-all duration-300"
             :style="{ width: `${progress}%` }"
           ></div>
+        </div>
         </div>
         <div class="text-center text-black/60 dark:text-white/60 mt-2">
           Question {{ session.currentIndex + 1 }} /

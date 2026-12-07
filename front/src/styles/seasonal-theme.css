@@ -629,7 +629,7 @@
   background-image: linear-gradient(115deg, color-mix(in srgb, var(--seasonal-accent) 76%, theme('colors.gray.950')), var(--seasonal-accent));
 }
 /* Submit accessories use the shared outer-corner treatment in seasonal-details.css. */
-[data-seasonal-event] .seasonal-content h1::after { content: var(--seasonal-ornament-mark) " " var(--seasonal-detail-mark) / ''; }
+[data-seasonal-event] .seasonal-content h1::after { content: none; }
 
 /* More snowfall without full-screen blur, filters or extra canvases.
    Static distant snow + bounded composited foreground flakes. */

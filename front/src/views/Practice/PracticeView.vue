@@ -1,13 +1,6 @@
 <template>
   <div class="min-h-screen bg-white dark:bg-black px-3 py-4 sm:p-4 md:p-8">
     <div class="mx-auto max-w-4xl">
-      <h1
-        v-if="gameModalOpen || (!isBallShootingMode && !selectedMode)"
-        class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent mb-8"
-      >
-        {{ t("practice.title") }}
-      </h1>
-
       <!-- Answer Effects -->
       <AnswerEffect
         v-if="!isBallShootingMode"

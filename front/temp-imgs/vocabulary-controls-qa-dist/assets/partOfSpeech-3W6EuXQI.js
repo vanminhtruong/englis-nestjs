@@ -1,0 +1,1 @@
+const r=["unspecified","noun","verb","adjective","adverb","pronoun","preposition","conjunction","determiner","interjection","numeral","auxiliary","phrase","phrasal_verb","idiom"];function i(n){return r.map(e=>({value:e,label:n("vocabulary.pos_"+e)}))}export{r as P,i as p};

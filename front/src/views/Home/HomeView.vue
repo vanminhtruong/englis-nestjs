@@ -28,21 +28,32 @@
           <!-- Text Content -->
           <div v-scroll-reveal class="text-center lg:text-left">
             <h1
+              data-seasonal-heading-live-container
               class="text-3xl xs:text-4xl sm:text-5xl lg:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight"
             >
-              <span class="block min-h-[1.2em]">
+              <span
+                class="block min-h-[1.2em]"
+                :data-seasonal-heading-live="t('home.heroTitlePrefix')"
+              >
                 {{ displayedPrefix
                 }}<span
                   v-if="typingPhase === 'prefix'"
+                  data-seasonal-typing-caret
+                  aria-hidden="true"
                   class="animate-pulse inline-block align-middle h-[0.8em] w-[2px] bg-current ml-1"
                 ></span>
               </span>
-              <span class="block min-h-[1.2em]">
+              <span
+                class="block min-h-[1.2em]"
+                :data-seasonal-heading-live="t('home.heroTitleBrand')"
+              >
                 <span
                   class="bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent"
                   >{{ displayedBrand }}</span
                 ><span
                   v-if="typingPhase !== 'prefix'"
+                  data-seasonal-typing-caret
+                  aria-hidden="true"
                   class="animate-pulse inline-block align-middle h-[0.8em] w-[2px] bg-primary-500 ml-1"
                 ></span>
               </span>
@@ -106,15 +117,67 @@
               >
                 <div class="bg-white dark:bg-black rounded-3xl p-5 sm:p-8">
                   <div
-                    class="aspect-square bg-gradient-to-br from-primary-100 to-secondary-100 dark:from-primary-900/20 dark:to-secondary-900/20 rounded-2xl flex items-center justify-center"
+                    class="relative aspect-square bg-gradient-to-br from-primary-100 to-secondary-100 dark:from-primary-900/20 dark:to-secondary-900/20 rounded-2xl flex items-center justify-center"
                   >
-                    <SeasonalHeroModel
-                      v-if="activeSeasonalEvent"
-                      :key="activeSeasonalEvent.id === 'halloween' ? 'halloween' : 'seasonal'"
-                      :event-id="activeSeasonalEvent.id"
-                      :label="t(`seasonalThemes.events.${activeSeasonalEvent.id}.title`)"
-                    />
-                    <Rotating3DCube v-else :size="120" />
+                    <dialog
+                      id="home-model-preview"
+                      ref="modelDialog"
+                      open
+                      :data-seasonal-dialog="modelExpanded ? '' : undefined"
+                      :role="modelExpanded ? 'dialog' : 'group'"
+                      :aria-label="t('home.modelPreviewTitle')"
+                      class="home-model-preview bg-white dark:bg-black text-gray-900 dark:text-white border-gray-200 dark:border-white/10"
+                      @cancel.prevent
+                    >
+                      <header v-show="modelExpanded" class="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 border-b border-gray-200 dark:border-white/10">
+                        <h2 class="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
+                          {{ activeSeasonalEvent ? t(`seasonalThemes.events.${activeSeasonalEvent.id}.title`) : t('home.modelPreviewTitle') }}
+                        </h2>
+                        <button
+                          ref="modelCloseButton"
+                          type="button"
+                          data-home-model-close
+                          class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-white/20 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+                          :aria-label="t('home.modelPreviewClose')"
+                          :title="t('home.modelPreviewClose')"
+                          @click="closeModelPreview"
+                        >
+                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                        </button>
+                      </header>
+                      <div class="home-model-preview-body">
+                        <div
+                          id="home-model-preview-stage"
+                          class="home-model-preview-stage flex items-center justify-center"
+                          :class="modelExpanded ? 'bg-gradient-to-br from-primary-100 to-secondary-100 dark:from-primary-900/20 dark:to-secondary-900/20 rounded-2xl overflow-hidden' : ''"
+                        >
+                          <SeasonalHeroModel
+                            v-if="activeSeasonalEvent"
+                            :key="activeSeasonalEvent.id === 'halloween' ? 'halloween' : 'seasonal'"
+                            :event-id="activeSeasonalEvent.id"
+                            :label="t(`seasonalThemes.events.${activeSeasonalEvent.id}.title`)"
+                          />
+                          <Rotating3DCube v-else :size="120" />
+                        </div>
+                      </div>
+                    </dialog>
+                    <button
+                      ref="modelExpandButton"
+                      data-home-model-expand
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-controls="home-model-preview"
+                      :aria-expanded="modelExpanded"
+                      :aria-label="t('home.modelPreviewOpen')"
+                      :title="t('home.modelPreviewOpen')"
+                      class="absolute z-10 bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-primary-200 dark:border-primary-700/60 bg-white/90 dark:bg-black/80 text-primary-700 dark:text-primary-300 shadow-sm flex items-center justify-center hover:bg-primary-50 dark:hover:bg-primary-900/40 hover:text-primary-600 dark:hover:text-primary-200 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+                      @click.stop="openModelPreview"
+                    >
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
+                        <path d="m12 7 4.5 2.5v5L12 17l-4.5-2.5v-5L12 7Zm0 5 4.5-2.5M12 12 7.5 9.5M12 12v5"/>
+                      </svg>
+                    </button>
                   </div>
                   <h3
                     class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mt-4 sm:mt-6 mb-2"
@@ -394,6 +457,7 @@ import { loadSeasonalScene } from "./component/seasonal-model/loadSeasonalScene"
 import {
   inject,
   ref,
+  nextTick,
   onMounted,
   onBeforeUnmount,
   watch,
@@ -415,6 +479,61 @@ watch(() => activeSeasonalEvent?.value?.id, (id) => {
   if (id === 'christmas' || id === 'halloween') void loadSeasonalScene(id).catch(() => {});
 }, { immediate: true });
 const { t, locale } = useI18n();
+
+const modelDialog = ref<HTMLDialogElement | null>(null);
+const modelExpandButton = ref<HTMLButtonElement | null>(null);
+const modelCloseButton = ref<HTMLButtonElement | null>(null);
+const modelExpanded = ref(false);
+let previousModelOverflow: string | undefined;
+const backgroundAnimations = new Set<Animation>();
+
+function pauseBackgroundAnimations(dialog: HTMLDialogElement) {
+  for (const animation of document.getAnimations()) {
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    if (animation instanceof CSSAnimation && animation.playState === 'running' &&
+      target instanceof Element && !dialog.contains(target) && !target.contains(dialog)) {
+      animation.pause();
+      backgroundAnimations.add(animation);
+    }
+  }
+}
+
+async function openModelPreview() {
+  const dialog = modelDialog.value;
+  if (!dialog || modelExpanded.value) return;
+  modelExpanded.value = true;
+  await nextTick();
+  if (!dialog.isConnected || !modelExpanded.value) return;
+  // Promote the same canvas to the native top layer. No remount, second scene,
+  // GPU upload or full-screen backdrop blur.
+  dialog.close();
+  dialog.showModal();
+  previousModelOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = "hidden";
+  pauseBackgroundAnimations(dialog);
+  modelCloseButton.value?.focus({ preventScroll: true });
+}
+
+function restoreModelPreview() {
+  modelExpanded.value = false;
+  if (previousModelOverflow !== undefined) {
+    document.documentElement.style.overflow = previousModelOverflow;
+    previousModelOverflow = undefined;
+  }
+  for (const animation of backgroundAnimations) {
+    if (animation.playState === 'paused') animation.play();
+  }
+  backgroundAnimations.clear();
+}
+
+function closeModelPreview() {
+  const dialog = modelDialog.value;
+  if (!dialog || !modelExpanded.value) return;
+  dialog.close();
+  dialog.show();
+  restoreModelPreview();
+  modelExpandButton.value?.focus({ preventScroll: true });
+}
 
 const displayedPrefix = ref("");
 const displayedBrand = ref("");
@@ -490,6 +609,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   isComponentMounted = false;
+  if (modelExpanded.value) modelDialog.value?.close();
+  restoreModelPreview();
 });
 </script>
 
@@ -498,3 +619,71 @@ export default {
   name: "HomeView",
 };
 </script>
+
+<style scoped>
+/* The inline scene retains the original hero's single flex layout. */
+.home-model-preview:not(:modal),
+.home-model-preview:not(:modal) .home-model-preview-body,
+.home-model-preview:not(:modal) .home-model-preview-stage {
+  display: contents;
+}
+
+.home-model-preview:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(54rem, calc(100% - 12px));
+  max-width: none;
+  max-height: calc(100svh - 12px);
+  border-width: 1px;
+  border-radius: 1rem;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px rgb(0 0 0 / .30);
+}
+
+.home-model-preview:modal {
+  animation: home-model-preview-in 160ms ease-out;
+}
+
+.home-model-preview::backdrop {
+  background: rgb(0 0 0 / .72);
+}
+
+.home-model-preview:modal .home-model-preview-body {
+  display: flex;
+  justify-content: center;
+  padding: 6px;
+}
+
+.home-model-preview:modal .home-model-preview-stage {
+  width: min(100%, 52rem, calc(100svh - 5.5rem));
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.home-model-preview:modal .home-model-preview-stage :deep(.seasonal-model) {
+  max-width: none;
+  touch-action: none;
+}
+
+.home-model-preview:modal .home-model-preview-stage :deep(.cube-container) {
+  --cube-size: clamp(48px, 36cqw, 270px) !important;
+  perspective: calc(var(--cube-size) * 5);
+  touch-action: none;
+}
+
+@media (min-width: 640px) {
+  .home-model-preview:modal .home-model-preview-body { padding: 12px; }
+}
+
+@keyframes home-model-preview-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-model-preview:modal { animation: none; }
+}
+</style>

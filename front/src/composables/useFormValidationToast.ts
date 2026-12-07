@@ -12,8 +12,20 @@ export function useFormValidationToast() {
   let pending: ReturnType<typeof setTimeout> | undefined
 
   function fieldLabel(field: ValidatableField) {
-    const label = field.labels?.[0]
-    return (field.getAttribute('aria-label') || label?.querySelector('span')?.textContent || label?.textContent || '').trim().replace(/\s+/g, ' ').replace(/\s*\*$/, '')
+    const clean = (value: string | null | undefined) =>
+      (value || '').replace(/\s+/g, ' ').trim().replace(/\s*[*＊]+\s*$/, '').trim()
+    const labelText = (element: Element) => {
+      const copy = element.cloneNode(true) as Element
+      copy.querySelectorAll('input, select, textarea, button, svg, [aria-hidden="true"]').forEach(el => el.remove())
+      return clean(copy.textContent)
+    }
+    const referenced = (field.getAttribute('aria-labelledby') || '').split(/\s+/)
+      .map(id => id ? document.getElementById(id) : null)
+      .filter((el): el is HTMLElement => el !== null)
+      .map(labelText).filter(Boolean).join(' ')
+    const associated = Array.from(field.labels || []).map(labelText).filter(Boolean).join(' ')
+    return clean(referenced) || clean(field.getAttribute('aria-label')) ||
+      clean(associated) || clean(field.getAttribute('placeholder'))
   }
 
   function onInvalid(event: Event) {
@@ -37,7 +49,11 @@ export function useFormValidationToast() {
     else if (v.patternMismatch) key = 'format'
     const message = t('validationToast.' + key)
     const label = fieldLabel(field)
-    showError(label ? t('validationToast.field', { field: label, message }) : message)
+    showError(label
+      ? key === 'required'
+        ? t('validationToast.requiredField', { field: label })
+        : t('validationToast.field', { field: label, message })
+      : message)
     field.focus()
   }
 

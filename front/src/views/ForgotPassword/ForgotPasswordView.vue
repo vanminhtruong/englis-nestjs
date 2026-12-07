@@ -32,8 +32,10 @@
     <form v-scroll-reveal v-if="step === 'email'" class="space-y-5" @submit.prevent="requestCode">
       <label class="block min-w-0">
         <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('forgotPassword.email') }}</span>
+        <span data-christmas-snow-bar="field" class="relative block">
         <input
           v-model.trim="email"
+          :aria-label="t('forgotPassword.email')"
           type="email"
           name="email"
           autocomplete="email"
@@ -43,6 +45,7 @@
           :placeholder="t('forgotPassword.emailPlaceholder')"
           class="min-h-12 w-full min-w-0 rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500"
         />
+        </span>
       </label>
       <p v-if="error" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{{ error }}</p>
       <button
@@ -62,8 +65,10 @@
 
       <label class="block min-w-0">
         <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('forgotPassword.code') }}</span>
+        <span data-christmas-snow-bar="field" class="relative block">
         <input
           v-model="code"
+          :aria-label="t('forgotPassword.code')"
           name="one-time-code"
           type="text"
           inputmode="numeric"
@@ -75,12 +80,14 @@
           :placeholder="t('forgotPassword.codePlaceholder')"
           class="min-h-12 w-full min-w-0 rounded-xl border border-gray-300 bg-white px-4 py-3 text-center text-xl font-semibold tracking-[0.25em] text-gray-900 outline-none transition-all placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white"
         />
+        </span>
       </label>
       <label class="block min-w-0">
         <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('forgotPassword.newPassword') }}</span>
-        <span class="relative block">
+        <span data-christmas-snow-bar="field" class="relative block">
           <input
             v-model="password"
+            :aria-label="t('forgotPassword.newPassword')"
             name="new-password"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="new-password"
@@ -97,9 +104,10 @@
       </label>
       <label class="block min-w-0">
         <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('forgotPassword.confirmPassword') }}</span>
-        <span class="relative block">
+        <span data-christmas-snow-bar="field" class="relative block">
           <input
             v-model="confirmation"
+            :aria-label="t('forgotPassword.confirmPassword')"
             name="confirm-password"
             :type="showConfirmation ? 'text' : 'password'"
             autocomplete="new-password"
@@ -137,7 +145,7 @@
       class="flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-primary-500 to-secondary-500 px-4 py-3 font-semibold text-white transition-all hover:shadow-lg hover:shadow-primary-500/20"
     >{{ t('forgotPassword.backToLogin') }}</RouterLink>
 
-    <RouterLink v-else :to="authStore.isAuthenticated ? '/profile' : '/login'" class="mt-6 flex min-h-10 items-center justify-center gap-2 text-sm font-semibold text-gray-600 transition-colors hover:text-primary-600 dark:text-gray-300 dark:hover:text-primary-400">
+    <RouterLink v-else :to="authStore.isAuthenticated ? '/profile' : '/login'" class="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3 text-center text-sm font-semibold text-gray-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600 focus-visible:border-primary-200 focus-visible:bg-primary-50 focus-visible:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 dark:text-gray-300 dark:hover:border-primary-500/30 dark:hover:bg-primary-500/10 dark:hover:text-primary-400 dark:focus-visible:border-primary-500/30 dark:focus-visible:bg-primary-500/10 dark:focus-visible:text-primary-400">
       <span aria-hidden="true">←</span>{{ t('forgotPassword.backToLogin') }}
     </RouterLink>
   </AuthLayout>

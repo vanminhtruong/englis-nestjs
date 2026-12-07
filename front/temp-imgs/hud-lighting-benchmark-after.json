@@ -1,0 +1,154 @@
+[
+  {
+    "event": "christmas",
+    "mode": "dark",
+    "width": 1280,
+    "fps": 82.3,
+    "p95": 22.7,
+    "over25": 4,
+    "samples": 297,
+    "runs": [
+      73.1,
+      91.5
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "christmas",
+    "mode": "light",
+    "width": 1280,
+    "fps": 91.1,
+    "p95": 16.1,
+    "over25": 3,
+    "samples": 329,
+    "runs": [
+      94.1,
+      88.1
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "halloween",
+    "mode": "dark",
+    "width": 1280,
+    "fps": 19.9,
+    "p95": 173.2,
+    "over25": 58.3,
+    "samples": 72,
+    "runs": [
+      25.9,
+      13.8
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "halloween",
+    "mode": "light",
+    "width": 1280,
+    "fps": 14.6,
+    "p95": 249.8,
+    "over25": 67.9,
+    "samples": 56,
+    "runs": [
+      19.4,
+      10.4
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "christmas",
+    "mode": "dark",
+    "width": 390,
+    "fps": 50.9,
+    "p95": 76.3,
+    "over25": 15.1,
+    "samples": 185,
+    "runs": [
+      15.9,
+      86.4
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "christmas",
+    "mode": "light",
+    "width": 390,
+    "fps": 106.6,
+    "p95": 14,
+    "over25": 2.1,
+    "samples": 385,
+    "runs": [
+      104.1,
+      109.1
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "halloween",
+    "mode": "dark",
+    "width": 390,
+    "fps": 117.1,
+    "p95": 13.9,
+    "over25": 1.2,
+    "samples": 423,
+    "runs": [
+      116.9,
+      117.4
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  },
+  {
+    "event": "halloween",
+    "mode": "light",
+    "width": 390,
+    "fps": 120,
+    "p95": 13.9,
+    "over25": 1.4,
+    "samples": 434,
+    "runs": [
+      110.9,
+      129.1
+    ],
+    "distance": 800,
+    "shape": true,
+    "animated": 0,
+    "filters": 0,
+    "scenes": 4,
+    "nodes": 0
+  }
+]

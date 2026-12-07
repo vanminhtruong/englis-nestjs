@@ -6,7 +6,7 @@
       >
         {{ t("login.email") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -27,6 +27,7 @@
         </div>
         <input
           id="login-email"
+          :aria-label="t('login.email')"
           name="email"
           autocomplete="username"
           :value="form.email"
@@ -45,7 +46,7 @@
       >
         {{ t("login.password") }}
       </label>
-      <div class="relative">
+      <div data-christmas-snow-bar="field" class="relative">
         <div
           class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
@@ -66,6 +67,7 @@
         </div>
         <input
           id="login-password"
+          :aria-label="t('login.password')"
           name="password"
           autocomplete="current-password"
           :value="form.password"
@@ -123,7 +125,7 @@
       </div>
     </div>
 
-    <div class="flex flex-col items-start gap-2 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
+    <div v-scroll-reveal class="flex flex-col items-start gap-2 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
       <div class="group relative flex min-w-0 items-center">
         <input
           id="remember"
@@ -199,7 +201,7 @@
       {{ loading ? "Loading..." : t("login.loginButton") }}
     </button>
 
-    <div class="relative my-6">
+    <div v-scroll-reveal class="relative my-6">
       <div class="absolute inset-0 flex items-center">
         <div class="w-full border-t border-gray-300 dark:border-gray-700"></div>
       </div>
@@ -212,8 +214,8 @@
 
     <button
       type="button"
-      @click="handleGoogleLogin"
-      class="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 font-medium transition-all"
+      v-scroll-reveal @click="handleGoogleLogin"
+      class="google-login-btn w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 font-medium transition-all"
     >
       <svg class="w-5 h-5" viewBox="0 0 24 24">
         <path
