@@ -10,7 +10,9 @@ export interface SeasonalStateResponse {
   nextSyncAt: number;
   active: { event: SeasonalEvent; eventId: string; startsAt: number; endsAt: number; status: "active"; activatedAt: number; endedAt: null } | null;
 }
-import { BACKEND_URL_STORAGE_KEY, DEFAULT_BACKEND_URL } from "../utils/backendUrl";
+import { watch } from "vue";
+import { BACKEND_URL_STORAGE_KEY } from "../utils/backendUrl";
+import { backendOrigin, ensureBackendOrigin, usesRuntimeBackend } from "../utils/backendRuntime";
 
 // The server address is built in now. Drop any address saved by the old
 // "Tailscale connection" box so it can never override the built-in server.
@@ -21,10 +23,8 @@ try {
 }
 
 // LAN builds use the HTTPS gateway on the same origin; no backend address is exposed.
-export const API_URL = import.meta.env.MODE === "lan"
-  ? window.location.origin + "/api"
-  : import.meta.env.VITE_API_URL ||
-    (import.meta.env.DEV ? "http://localhost:3001" : DEFAULT_BACKEND_URL);
+export let API_URL = backendOrigin.value;
+watch(backendOrigin, (next) => { API_URL = next; }, { flush: "sync" });
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -35,7 +35,8 @@ export const apiClient = axios.create({
 
 // Request interceptor to add auth token
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
+    config.baseURL = await ensureBackendOrigin();
     const authStore = useAuthStore();
     if (authStore.token) {
       config.headers.Authorization = `Bearer ${authStore.token}`;
@@ -51,7 +52,11 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !error.config.url.includes("/auth/login")) {
+    // Refresh routing after a transport failure. Never replay a mutation.
+    if (usesRuntimeBackend && !error.response && !axios.isCancel(error)) {
+      void ensureBackendOrigin(true).catch(() => {});
+    }
+    if (error.response?.status === 401 && error.config?.baseURL === backendOrigin.value && !error.config?.url?.includes("/auth/login")) {
       const authStore = useAuthStore();
       authStore.clearAuth();
       // window.location.href = '/login'

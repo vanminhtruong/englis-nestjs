@@ -1,6 +1,6 @@
 import { normalizePresetUrl } from "../../../back/src/modules/background/preset-backgrounds";
 export { normalizePresetUrl };
-import { API_URL } from "../services/api.service";
+import { backendOrigin } from "./backendRuntime";
 
 /**
  * Turn any stored media reference into a URL the current environment can load.
@@ -15,7 +15,7 @@ export function resolveAssetUrl(value?: string | null): string {
   const raw = normalizePresetUrl(value.trim());
   if (/^(data|blob):/i.test(raw)) return raw;
 
-  const base = (API_URL || "").replace(/\/+$/, "");
+  const base = backendOrigin.value.replace(/\/+$/, "");
   const match = raw.match(/^(?:(https?:)\/\/([^/]+))?(\/uploads\/.*)$/i);
   if (match) {
     const host = (match[2] ?? "").split(":")[0]!.toLowerCase();

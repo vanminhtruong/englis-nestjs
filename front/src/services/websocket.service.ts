@@ -1,24 +1,50 @@
 import { io, Socket } from "socket.io-client";
 import { useAuthStore } from "../stores/auth.store";
-import { API_URL } from "./api.service";
+import { watch } from "vue";
+import { backendOrigin, ensureBackendOrigin, usesRuntimeBackend } from "../utils/backendRuntime";
 
 // Use the production API endpoint for realtime updates unless explicitly overridden.
 const isLan = import.meta.env.MODE === "lan";
-const WS_URL = isLan ? window.location.origin : import.meta.env.VITE_WS_URL || API_URL;
+const socketUrl = (api: string) => isLan ? window.location.origin
+  : usesRuntimeBackend ? api : import.meta.env.VITE_WS_URL || api;
 
 class WebSocketService {
   private socket: Socket | null = null;
   private listeners: Map<string, Set<Function>> = new Map();
 
-  connect() {
-    const authStore = useAuthStore();
+  private connectedOrigin = "";
+  private requested = false;
+  private generation = 0;
 
-    if (!authStore.token) {
-      console.warn("No auth token available for WebSocket connection");
+  constructor() {
+    watch(backendOrigin, () => {
+      if (this.requested) void this.connect();
+    });
+  }
+
+  async connect() {
+    this.requested = true;
+    const attempt = ++this.generation;
+    let endpoint: string;
+    try { endpoint = socketUrl(await ensureBackendOrigin()); }
+    catch {
+      if (attempt === this.generation) {
+        this.socket?.disconnect();
+        this.socket = null;
+        this.connectedOrigin = "";
+      }
       return;
     }
-
-    this.socket = io(WS_URL, {
+    if (attempt !== this.generation || !this.requested) return;
+    const authStore = useAuthStore();
+    if (!authStore.token || !endpoint) return;
+    if (this.socket && this.connectedOrigin === endpoint) {
+      if (!this.socket.connected) this.socket.connect();
+      return;
+    }
+    this.socket?.disconnect();
+    this.connectedOrigin = endpoint;
+    this.socket = io(endpoint, {
       path: isLan ? "/api/socket.io/" : "/socket.io/",
       auth: {
         token: authStore.token,
@@ -34,8 +60,8 @@ class WebSocketService {
       console.log("WebSocket disconnected");
     });
 
-    this.socket.on("connect_error", (error) => {
-      console.error("WebSocket connection error:", error);
+    this.socket.on("connect_error", () => {
+      if (usesRuntimeBackend) void ensureBackendOrigin(true).catch(() => {});
     });
 
     // Setup event listeners
@@ -43,6 +69,9 @@ class WebSocketService {
   }
 
   disconnect() {
+    this.requested = false;
+    this.generation++;
+    this.connectedOrigin = "";
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;

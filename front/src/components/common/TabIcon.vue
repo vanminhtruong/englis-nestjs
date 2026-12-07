@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { API_URL } from "../../services/api.service";
+import { backendOrigin } from "../../utils/backendRuntime";
 import { getIconComponent } from "../../utils/iconRenderer";
 
 const props = withDefaults(
@@ -44,7 +44,7 @@ const imageFailed = ref(false);
 const isUploaded = computed(() =>
   /^\/uploads\/tab-icons\/[a-f0-9-]{36}\.(?:png|jpg|webp)$/i.test(props.icon ?? ""),
 );
-const imageUrl = computed(() => (isUploaded.value ? API_URL.replace(/\/$/, "") + props.icon : ""));
+const imageUrl = computed(() => (isUploaded.value ? backendOrigin.value.replace(/\/$/, "") + props.icon : ""));
 const iconComponent = computed(() =>
   getIconComponent(!isUploaded.value && props.icon ? props.icon : "book"),
 );

@@ -246,7 +246,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { API_URL } from "@/services/api.service";
+import { ensureBackendOrigin } from "@/utils/backendRuntime";
 import type { LoginForm } from "../interface/login.interface";
 
 const showPassword = ref(false);
@@ -273,8 +273,10 @@ const updateField = (field: keyof LoginForm, event: Event) => {
   });
 };
 
-const handleGoogleLogin = () => {
+const handleGoogleLogin = async () => {
+  const endpoint = await ensureBackendOrigin().catch(() => null);
+  if (!endpoint) return;
   const returnTo = encodeURIComponent(window.location.origin + import.meta.env.BASE_URL);
-  window.location.href = `${API_URL}/auth/google?redirect_to=${returnTo}`;
+  window.location.href = `${endpoint}/auth/google?redirect_to=${returnTo}`;
 };
 </script>
