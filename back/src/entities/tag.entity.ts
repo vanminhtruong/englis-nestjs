@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -10,6 +10,7 @@ import type { Relation } from 'typeorm';
 import { User } from './user.entity'
 
 @Entity('tags')
+@Index('IDX_tag_owner_date', ['userId', 'createdAt'])
 export class Tag {
   @PrimaryGeneratedColumn('uuid')
   id: string

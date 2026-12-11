@@ -27,8 +27,14 @@ import { RepairPresetBackgrounds1796700000000 } from '../migrations/179670000000
 
 import { AddVocabularyTreeDiagram1796800000000 } from '../migrations/1796800000000-AddVocabularyTreeDiagram';
 
+import { AddApiPerformanceIndexes1796900000000 } from '../migrations/1796900000000-AddApiPerformanceIndexes';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
+  // WAL keeps readers from blocking the single SQLite writer. Retain durable commits.
+  enableWAL: true,
+  statementCacheSize: 300,
+  prepareDatabase: (db) => { db.pragma('synchronous = FULL'); },
   database: join(__dirname, '../../database/database.sqlite'),
   entities: [join(__dirname, '../**/*.entity{.ts,.js}')],
   // Existing schema must be migrated before a production release.
@@ -36,6 +42,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // Run only this safe, additive migration in production; older legacy migrations
   // were never registered in this project's startup configuration.
   migrations: [
+    AddApiPerformanceIndexes1796900000000,
     AddVocabularyTreeDiagram1796800000000,
     CreateVocabularyDateBackgrounds1796500000000,
     AddCategoryVocabularyActivity1796600000000,
@@ -55,5 +62,5 @@ export const databaseConfig: TypeOrmModuleOptions = {
     AddMultilingualVoices1796400000000,
   ],
   migrationsRun: process.env.NODE_ENV === 'production',
-  logging: process.env.NODE_ENV !== 'production',
+  logging: process.env.DB_LOG_QUERIES === 'true' ? ['query', 'error', 'warn'] : ['error', 'warn'],
 };

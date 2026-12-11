@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -12,6 +12,8 @@ import { User } from './user.entity';
 import { Vocabulary } from './vocabulary.entity';
 
 @Entity('categories')
+@Index('IDX_category_owner_pin_date', ['userId', 'isPinned', 'pinnedAt', 'createdAt'])
+@Index('IDX_category_owner_activity', ['userId', 'lastVocabularyActivityAt'])
 export class Category {
   @PrimaryGeneratedColumn('uuid')
   id: string;

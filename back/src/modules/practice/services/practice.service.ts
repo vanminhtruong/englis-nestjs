@@ -177,18 +177,11 @@ export class PracticeService {
         await this.assertImageGuessVocabulary(userId, vocabularyId);
       }
     }
-    console.log('=== Saving Incomplete Practice ===');
-    console.log('User ID:', userId);
-    console.log('Practice Type:', dto.practiceType);
-    console.log('Total Questions:', dto.totalQuestions);
-    console.log('Answered Count:', dto.answeredCount);
-    console.log('Questions:', dto.questions);
 
     const results: any[] = [];
 
     // Save each answered question as practice history
     for (const question of dto.questions) {
-      console.log('Processing question:', question.vocabularyId);
 
       const history = await this.practiceHistoryRepository.create({
         userId,
@@ -200,7 +193,6 @@ export class PracticeService {
         score: question.isCorrect ? 10 : 0,
       });
 
-      console.log('Practice history created:', history.id);
 
       // Update vocabulary mastery for each question
       await this.vocabularyRepository.updateMastery(
@@ -209,7 +201,6 @@ export class PracticeService {
         question.isCorrect,
       );
 
-      console.log('Vocabulary mastery updated');
 
       results.push(history);
       this.websocketGateway.emitPracticeSubmitted(history);
@@ -242,7 +233,6 @@ export class PracticeService {
           historyAction = HistoryAction.PRACTICE_FLASHCARD;
       }
 
-      console.log('History action:', historyAction);
 
       // Create appropriate description key and data for i18n
       let descriptionKey: string;
@@ -282,15 +272,11 @@ export class PracticeService {
         description: `Exited practice ${dto.practiceType}`, // Fallback for non-i18n contexts
       });
 
-      console.log('Unified history created:', unifiedHistory.id);
 
       // Emit WebSocket event for real-time update
       this.websocketGateway.emitHistoryCreated(unifiedHistory);
-      console.log('WebSocket event emitted for history:', unifiedHistory.id);
     }
 
-    console.log('=== Save Complete ===');
-    console.log('Total saved:', results.length);
 
     return {
       message: 'Incomplete practice saved successfully',

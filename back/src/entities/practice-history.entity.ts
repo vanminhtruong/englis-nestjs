@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -22,6 +22,9 @@ export enum PracticeType {
 }
 
 @Entity('practice_histories')
+@Index('IDX_practice_owner_word_type', ['userId', 'vocabularyId', 'practiceType'])
+@Index('IDX_practice_owner_date', ['userId', 'createdAt'])
+@Index('IDX_practice_word', ['vocabularyId'])
 export class PracticeHistory {
   @PrimaryGeneratedColumn('uuid')
   id: string;

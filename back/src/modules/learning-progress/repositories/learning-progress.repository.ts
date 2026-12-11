@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between } from 'typeorm';
+import { Repository, Between, In } from 'typeorm';
 import { Vocabulary } from '../../../entities/vocabulary.entity';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { User } from '../../../entities/user.entity';
@@ -10,6 +10,13 @@ import {
     WeeklyProgress,
     StreakInfo
 } from '../dto/learning-progress.dto';
+
+const PRACTICE_ACTIONS = [
+    HistoryAction.PRACTICE_FLASHCARD, HistoryAction.PRACTICE_MULTIPLE_CHOICE,
+    HistoryAction.PRACTICE_TYPING, HistoryAction.PRACTICE_LISTENING,
+    HistoryAction.PRACTICE_PRONUNCIATION, HistoryAction.PRACTICE_BALL_SHOOTING,
+    HistoryAction.PRACTICE_SNAKE,
+];
 
 @Injectable()
 export class LearningProgressRepository {
@@ -23,58 +30,42 @@ export class LearningProgressRepository {
     ) { }
 
     async getVocabularyStats(userId: string) {
-        const totalWords = await this.vocabularyRepository.count({
-            where: { userId },
-        });
-
-        // Count words by mastery level (based on correct practice count)
-        const vocabularies = await this.vocabularyRepository.find({
-            where: { userId },
-        });
-
-        let masteredWords = 0;
-        let learningWords = 0;
-        let newWords = 0;
-
-        for (const vocab of vocabularies) {
-            const practiceCount = await this.historyRepository.count({
-                where: {
-                    userId,
-                    vocabularyId: vocab.id,
-                    action: HistoryAction.PRACTICE_FLASHCARD,
-                },
-            });
-
-            if (practiceCount >= 5) {
-                masteredWords++;
-            } else if (practiceCount >= 1) {
-                learningWords++;
-            } else {
-                newWords++;
-            }
-        }
-
-        return { totalWords, masteredWords, learningWords, newWords };
+        // Preserve the original flashcard-only mastery rule without an N+1 query.
+        const [row] = await this.vocabularyRepository.query(
+            `SELECT COUNT(*) AS totalWords,
+                COALESCE(SUM(CASE WHEN p.attempts >= 5 THEN 1 ELSE 0 END), 0) AS masteredWords,
+                COALESCE(SUM(CASE WHEN p.attempts BETWEEN 1 AND 4 THEN 1 ELSE 0 END), 0) AS learningWords
+            FROM vocabularies v
+            LEFT JOIN (
+                SELECT vocabularyId, COUNT(*) AS attempts
+                FROM histories WHERE userId = ? AND action = ? GROUP BY vocabularyId
+            ) p ON p.vocabularyId = v.id
+            WHERE v.userId = ?`,
+            [userId, HistoryAction.PRACTICE_FLASHCARD, userId],
+        );
+        const { totalWords, masteredWords, learningWords } = row;
+        return { totalWords, masteredWords, learningWords, newWords: totalWords - masteredWords - learningWords };
     }
 
-    async getPracticeStats(userId: string): Promise<PracticeStats> {
-        const histories = await this.historyRepository.find({
-            where: { userId },
+    private getPracticeHistories(userId: string) {
+        return this.historyRepository.find({
+            where: { userId, action: In(PRACTICE_ACTIONS) },
+            select: { action: true, metadata: true, createdAt: true },
         });
+    }
 
-        const practiceTypes = [
-            HistoryAction.PRACTICE_FLASHCARD,
-            HistoryAction.PRACTICE_MULTIPLE_CHOICE,
-            HistoryAction.PRACTICE_TYPING,
-            HistoryAction.PRACTICE_LISTENING,
-            HistoryAction.PRACTICE_PRONUNCIATION,
-            HistoryAction.PRACTICE_BALL_SHOOTING,
-            HistoryAction.PRACTICE_SNAKE,
-        ];
+    async getPracticeSummary(userId: string) {
+        const histories = await this.getPracticeHistories(userId);
+        const [practiceStats, streak, averageScore] = await Promise.all([
+            this.getPracticeStats(userId, histories),
+            this.getStreakInfo(userId, histories),
+            this.getAverageScore(userId, histories),
+        ]);
+        return { practiceStats, streak, averageScore };
+    }
 
-        const practiceHistories = histories.filter(h =>
-            practiceTypes.includes(h.action as HistoryAction)
-        );
+    async getPracticeStats(userId: string, histories?: History[]): Promise<PracticeStats> {
+        const practiceHistories = histories ?? await this.getPracticeHistories(userId);
 
         const flashcardCount = practiceHistories.filter(
             h => h.action === HistoryAction.PRACTICE_FLASHCARD
@@ -135,35 +126,8 @@ export class LearningProgressRepository {
         };
     }
 
-    async getStreakInfo(userId: string): Promise<StreakInfo> {
-        const histories = await this.historyRepository.find({
-            where: { userId },
-            order: { createdAt: 'DESC' },
-        });
-
-        if (histories.length === 0) {
-            return {
-                currentStreak: 0,
-                longestStreak: 0,
-                lastPracticeDate: null,
-                isActiveToday: false,
-            };
-        }
-
-        const practiceTypes = [
-            HistoryAction.PRACTICE_FLASHCARD,
-            HistoryAction.PRACTICE_MULTIPLE_CHOICE,
-            HistoryAction.PRACTICE_TYPING,
-            HistoryAction.PRACTICE_LISTENING,
-            HistoryAction.PRACTICE_PRONUNCIATION,
-            HistoryAction.PRACTICE_BALL_SHOOTING,
-            HistoryAction.PRACTICE_SNAKE,
-        ];
-
-        const practiceHistories = histories.filter(h =>
-            practiceTypes.includes(h.action as HistoryAction)
-        );
-
+    async getStreakInfo(userId: string, histories?: History[]): Promise<StreakInfo> {
+        const practiceHistories = histories ?? await this.getPracticeHistories(userId);
         if (practiceHistories.length === 0) {
             return {
                 currentStreak: 0,
@@ -231,57 +195,34 @@ export class LearningProgressRepository {
     }
 
     async getWeeklyProgress(userId: string): Promise<WeeklyProgress[]> {
-        const weeklyProgress: WeeklyProgress[] = [];
         const today = new Date();
         const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-
-        for (let i = 6; i >= 0; i--) {
+        const dates = Array.from({ length: 7 }, (_, index) => {
             const date = new Date(today);
-            date.setDate(date.getDate() - i);
-            const dateStr = date.toISOString().split('T')[0];
-
-            const startOfDay = new Date(dateStr + 'T00:00:00.000Z');
-            const endOfDay = new Date(dateStr + 'T23:59:59.999Z');
-
-            const practiceHistories = await this.historyRepository.find({
-                where: {
-                    userId,
-                    createdAt: Between(startOfDay, endOfDay),
-                },
-            });
-
-            const practiceTypes = [
-                HistoryAction.PRACTICE_FLASHCARD,
-                HistoryAction.PRACTICE_MULTIPLE_CHOICE,
-                HistoryAction.PRACTICE_TYPING,
-                HistoryAction.PRACTICE_LISTENING,
-                HistoryAction.PRACTICE_PRONUNCIATION,
-                HistoryAction.PRACTICE_BALL_SHOOTING,
-                HistoryAction.PRACTICE_SNAKE,
-            ];
-
-            const practiceCount = practiceHistories.filter(h =>
-                practiceTypes.includes(h.action as HistoryAction)
-            ).length;
-
-            const vocabHistories = practiceHistories.filter(
-                h => h.action === HistoryAction.VOCABULARY_CREATED
-            );
-
-            const score = practiceHistories
-                .filter(h => practiceTypes.includes(h.action as HistoryAction))
-                .reduce((acc, h) => acc + (h.metadata?.score || 0), 0);
-
-            weeklyProgress.push({
-                date: dateStr,
-                dayName: dayNames[date.getDay()],
-                practiceCount,
-                wordsLearned: vocabHistories.length,
-                score,
-            });
+            date.setDate(date.getDate() - (6 - index));
+            return { date: date.toISOString().split('T')[0], dayName: dayNames[date.getDay()] };
+        });
+        const first = new Date(dates[0].date + 'T00:00:00.000Z');
+        const last = new Date(dates[6].date + 'T23:59:59.999Z');
+        const rows = await this.historyRepository.find({
+            where: { userId, createdAt: Between(first, last), action: In([...PRACTICE_ACTIONS, HistoryAction.VOCABULARY_CREATED]) },
+            select: { action: true, metadata: true, createdAt: true },
+        });
+        const daily = new Map<string, { practiceCount: number; wordsLearned: number; score: number }>();
+        for (const row of rows) {
+            const key = row.createdAt.toISOString().split('T')[0];
+            let day = daily.get(key);
+            if (!day) daily.set(key, day = { practiceCount: 0, wordsLearned: 0, score: 0 });
+            if (row.action === HistoryAction.VOCABULARY_CREATED) day.wordsLearned++;
+            else {
+                day.practiceCount++;
+                day.score += row.metadata?.score || 0;
+            }
         }
-
-        return weeklyProgress;
+        return dates.map(day => ({
+            ...day,
+            ...(daily.get(day.date) ?? { practiceCount: 0, wordsLearned: 0, score: 0 }),
+        }));
     }
 
     async getTotalScore(userId: string): Promise<number> {
@@ -289,23 +230,9 @@ export class LearningProgressRepository {
         return (await this.userRepository.manager.getRepository(PracticeHistory).sum('score', { userId })) ?? 0;
     }
 
-    async getAverageScore(userId: string): Promise<number> {
-        const histories = await this.historyRepository.find({
-            where: { userId },
-        });
-
-        const practiceTypes = [
-            HistoryAction.PRACTICE_FLASHCARD,
-            HistoryAction.PRACTICE_MULTIPLE_CHOICE,
-            HistoryAction.PRACTICE_TYPING,
-            HistoryAction.PRACTICE_LISTENING,
-            HistoryAction.PRACTICE_PRONUNCIATION,
-            HistoryAction.PRACTICE_BALL_SHOOTING,
-            HistoryAction.PRACTICE_SNAKE,
-        ];
-
-        const practiceHistories = histories.filter(h =>
-            practiceTypes.includes(h.action as HistoryAction) && typeof h.metadata?.score === 'number'
+    async getAverageScore(userId: string, histories?: History[]): Promise<number> {
+        const practiceHistories = (histories ?? await this.getPracticeHistories(userId)).filter(
+            h => typeof h.metadata?.score === 'number'
         );
 
         if (practiceHistories.length === 0) return 0;

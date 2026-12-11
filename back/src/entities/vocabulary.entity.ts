@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -47,6 +47,10 @@ export enum MasteryLevel {
 }
 
 @Entity('vocabularies')
+@Index('IDX_vocabulary_owner_pin_date', ['userId', 'isPinned', 'pinnedAt', 'createdAt'])
+@Index('IDX_vocabulary_owner_date', ['userId', 'createdAt'])
+@Index('IDX_vocabulary_owner_favorite_date', ['userId', 'isFavorite', 'createdAt'])
+@Index('IDX_vocabulary_owner_review', ['userId', 'nextReviewAt', 'createdAt', 'id'])
 export class Vocabulary {
   @PrimaryGeneratedColumn('uuid')
   id: string;

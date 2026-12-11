@@ -22,9 +22,6 @@ export class PracticeController {
 
   @Post('save-incomplete')
   async saveIncomplete(@Body() dto: SaveIncompletePracticeDto, @Request() req) {
-    console.log('=== Controller: Received save-incomplete request ===');
-    console.log('User:', req.user);
-    console.log('Body:', dto);
     return this.practiceService.saveIncompletePractice(req.user.id, dto);
   }
 }

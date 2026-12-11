@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -9,6 +9,7 @@ import {
 export type VoiceGender = 'male' | 'female' | 'neutral';
 
 @Entity('voices')
+@Index('IDX_voice_active_order', ['isActive', 'sortOrder', 'name'])
 export class Voice {
   @PrimaryGeneratedColumn('uuid')
   id: string;

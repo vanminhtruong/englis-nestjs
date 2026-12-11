@@ -49,6 +49,7 @@ export class HistoryRepository {
   async getStatistics(userId: string) {
     const histories = await this.repository.find({
       where: { userId },
+      select: { action: true, metadata: true },
     });
 
     // Count actions

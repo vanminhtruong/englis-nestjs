@@ -1,5 +1,5 @@
 import {
-    Entity,
+    Entity, Index,
     PrimaryGeneratedColumn,
     Column,
     CreateDateColumn,
@@ -7,6 +7,7 @@ import {
 } from 'typeorm';
 
 @Entity('background_categories')
+@Index('IDX_background_category_active_order', ['isActive', 'sortOrder'])
 export class BackgroundCategory {
     @PrimaryGeneratedColumn('uuid')
     id: string;

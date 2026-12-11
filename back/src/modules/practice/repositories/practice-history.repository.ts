@@ -24,12 +24,14 @@ export class PracticeHistoryRepository {
   }
 
   async getStatistics(userId: string) {
-    const histories = await this.repository.find({ where: { userId } });
-    
-    const totalPractices = histories.length;
-    const correctAnswers = histories.filter(h => h.isCorrect).length;
-    const totalScore = histories.reduce((sum, h) => sum + h.score, 0);
-    const totalTimeSpent = histories.reduce((sum, h) => sum + h.timeSpent, 0);
+    const row = await this.repository.createQueryBuilder('p')
+      .select('COUNT(*)', 'totalPractices')
+      .addSelect('COALESCE(SUM(CASE WHEN p.isCorrect = 1 THEN 1 ELSE 0 END), 0)', 'correctAnswers')
+      .addSelect('COALESCE(SUM(p.score), 0)', 'totalScore')
+      .addSelect('COALESCE(SUM(p.timeSpent), 0)', 'totalTimeSpent')
+      .where('p.userId = :userId', { userId })
+      .getRawOne<{ totalPractices: number; correctAnswers: number; totalScore: number; totalTimeSpent: number }>();
+    const { totalPractices, correctAnswers, totalScore, totalTimeSpent } = row!;
 
     return {
       totalPractices,

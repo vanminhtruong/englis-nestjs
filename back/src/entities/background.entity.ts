@@ -1,6 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Index, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('backgrounds')
+@Index('IDX_background_active_order', ['isActive', 'sortOrder', 'createdAt', 'id'])
+@Index('IDX_background_active_category_order', ['isActive', 'category', 'sortOrder', 'createdAt', 'id'])
 export class Background {
     @PrimaryGeneratedColumn('uuid')
     id: string;

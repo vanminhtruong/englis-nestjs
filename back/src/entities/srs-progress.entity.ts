@@ -14,6 +14,7 @@ import { Vocabulary } from './vocabulary.entity';
 import type { SrsRating } from './srs-review.entity';
 
 @Entity('srs_progress')
+@Index('IDX_srs_progress_word', ['vocabularyId'])
 @Index('UQ_srs_user_word', ['userId', 'vocabularyId'], { unique: true })
 @Index('IDX_srs_user_due', ['userId', 'nextReviewAt'])
 export class SrsProgress {

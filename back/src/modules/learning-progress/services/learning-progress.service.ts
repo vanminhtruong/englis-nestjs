@@ -14,15 +14,14 @@ export class LearningProgressService {
     ) { }
 
     async getProgress(userId: string): Promise<LearningProgressDto> {
-        const [vocabStats, practiceStats, streak, weeklyProgress, totalScore, averageScore] =
+        const [vocabStats, summary, weeklyProgress, totalScore] =
             await Promise.all([
                 this.progressRepository.getVocabularyStats(userId),
-                this.progressRepository.getPracticeStats(userId),
-                this.progressRepository.getStreakInfo(userId),
+                this.progressRepository.getPracticeSummary(userId),
                 this.progressRepository.getWeeklyProgress(userId),
                 this.progressRepository.getTotalScore(userId),
-                this.progressRepository.getAverageScore(userId),
             ]);
+        const { practiceStats, streak, averageScore } = summary;
 
         const masteryPercentage = vocabStats.totalWords > 0
             ? Math.round((vocabStats.masteredWords / vocabStats.totalWords) * 100)

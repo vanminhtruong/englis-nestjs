@@ -14,6 +14,8 @@ import { Vocabulary } from './vocabulary.entity';
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
 
 @Entity('srs_reviews')
+@Index('IDX_srs_reviews_owner_word_rating', ['userId', 'vocabularyId', 'rating', 'isPracticeOnly'])
+@Index('IDX_srs_reviews_word', ['vocabularyId'])
 @Index('IDX_srs_reviews_user_date', ['userId', 'createdAt'])
 export class SrsReview {
   @PrimaryGeneratedColumn('uuid')

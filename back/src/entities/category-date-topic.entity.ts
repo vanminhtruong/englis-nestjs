@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Index, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('category_date_topics')
+@Index('IDX_category_topic_owner_date', ['userId', 'date'])
 export class CategoryDateTopic {
     @PrimaryGeneratedColumn('uuid')
     id: string;

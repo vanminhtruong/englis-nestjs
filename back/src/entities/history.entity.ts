@@ -1,5 +1,5 @@
 import {
-  Entity,
+  Entity, Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -24,6 +24,10 @@ export enum HistoryAction {
 }
 
 @Entity('histories')
+@Index('IDX_history_owner_date', ['userId', 'createdAt', 'id'])
+@Index('IDX_history_owner_action_word', ['userId', 'action', 'vocabularyId'])
+@Index('IDX_history_owner_action_date', ['userId', 'action', 'createdAt', 'id'])
+@Index('IDX_history_word', ['vocabularyId'])
 export class History {
   @PrimaryGeneratedColumn('uuid')
   id: string;
