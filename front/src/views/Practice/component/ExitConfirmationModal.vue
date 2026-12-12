@@ -1,18 +1,11 @@
 <template>
-  <Transition
-    enter-active-class="transition-all duration-200 ease-out"
-    enter-from-class="opacity-0 scale-95"
-    enter-to-class="opacity-100 scale-100"
-    leave-active-class="transition-all duration-150 ease-in"
-    leave-from-class="opacity-100 scale-100"
-    leave-to-class="opacity-0 scale-95"
-  >
+  <Transition name="app-modal" :css="!embedded" appear>
     <div
       v-if="show"
       :class="embedded ? 'game-exit-confirmation' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4'"
     >
       <div
-        data-seasonal-dialog class="bg-gradient-to-br from-white to-white/50 dark:from-white/5 dark:to-black border border-black/10 dark:border-white/10 rounded-3xl p-5 sm:p-8 text-center max-w-md w-full shadow-2xl"
+        :data-app-modal-panel="embedded ? undefined : ''" data-seasonal-dialog class="bg-gradient-to-br from-white to-white/50 dark:from-white/5 dark:to-black border border-black/10 dark:border-white/10 rounded-3xl p-5 sm:p-8 text-center max-w-md w-full shadow-2xl"
       >
         <div class="text-5xl sm:text-6xl mb-4">⚠️</div>
         <h2 class="text-2xl font-bold text-black dark:text-white mb-3">

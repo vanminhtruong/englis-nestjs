@@ -1,4 +1,13 @@
 export default {
+  normalPattern: {
+    "title": "普通背景图案",
+    "description": "显示或隐藏普通浅色和深色模式中的流光背景图案。不影响主题颜色或节日装饰。",
+    "deferred": "返回普通主题后生效。",
+    "enabled": "已开启",
+    "disabled": "已关闭",
+    "saved": "已保存背景图案设置。",
+    "saveError": "无法保存背景图案设置，请重试。"
+  },
   tabs: { personal: "个人信息", security: "安全" },
   security: {
     title: "账户安全",

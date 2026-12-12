@@ -65,6 +65,7 @@
           </div>
           <div
             aria-hidden="true"
+            data-normal-role="icon"
             class="hidden h-28 w-28 shrink-0 place-items-center rounded-3xl border border-primary-200/70 bg-gradient-to-br from-primary-50 to-secondary-50 shadow-inner dark:border-white/10 dark:from-gray-950 dark:to-gray-900 lg:grid"
           >
             <svg width="76" height="76" viewBox="0 0 96 96" fill="none">
@@ -75,18 +76,18 @@
                 height="64"
                 rx="12"
                 class="fill-white dark:fill-gray-900"
-                stroke="#667eea"
+                data-normal-stroke stroke="#667eea"
                 stroke-width="3"
               />
               <path
                 d="M33 36h30M33 48h21M33 60h16"
-                stroke="#a855f7"
+                data-normal-stroke stroke="#a855f7"
                 stroke-width="4"
                 stroke-linecap="round"
               />
               <path
                 d="m61 60 7 7 13-15"
-                stroke="#667eea"
+                data-normal-stroke stroke="#667eea"
                 stroke-width="5"
                 stroke-linecap="round"
                 stroke-linejoin="round"

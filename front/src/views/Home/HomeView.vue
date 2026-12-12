@@ -26,7 +26,7 @@
       <div class="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-8 py-10 sm:py-16">
         <div class="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           <!-- Text Content -->
-          <div v-scroll-reveal class="text-center lg:text-left">
+          <div v-scroll-reveal data-home-hero-copy class="text-center lg:text-left">
             <h1
               data-seasonal-heading-live-container
               class="text-3xl xs:text-4xl sm:text-5xl lg:text-7xl font-bold text-gray-900 dark:text-white mb-6 leading-tight"
@@ -48,7 +48,7 @@
                 :data-seasonal-heading-live="t('home.heroTitleBrand')"
               >
                 <span
-                  class="bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent"
+                  data-home-hero-brand class="bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent"
                   >{{ displayedBrand }}</span
                 ><span
                   v-if="typingPhase !== 'prefix'"
@@ -59,7 +59,7 @@
               </span>
             </h1>
             <p
-              class="text-base sm:text-xl text-gray-600 dark:text-gray-400 mb-6 sm:mb-8 leading-relaxed max-w-lg mx-auto lg:mx-0"
+              data-home-hero-subtitle class="text-base sm:text-xl text-gray-600 dark:text-gray-400 mb-6 sm:mb-8 leading-relaxed max-w-lg mx-auto lg:mx-0"
             >
               {{ t("home.heroSubtitle") }}
             </p>
@@ -121,6 +121,7 @@
                   >
                     <dialog
                       id="home-model-preview"
+                      data-app-modal-panel
                       ref="modelDialog"
                       open
                       :data-seasonal-dialog="modelExpanded ? '' : undefined"
@@ -192,10 +193,10 @@
 
               <!-- Floating Cards -->
               <div
-                class="absolute -top-4 -right-2 sm:-top-8 sm:-right-8 w-14 h-14 sm:w-24 sm:h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl shadow-xl transform rotate-12 hover:rotate-6 transition-transform duration-300"
+                data-normal-role="decoration" class="absolute -top-4 -right-2 sm:-top-8 sm:-right-8 w-14 h-14 sm:w-24 sm:h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl shadow-xl transform rotate-12 hover:rotate-6 transition-transform duration-300"
               ></div>
               <div
-                class="absolute -bottom-3 -left-2 sm:-bottom-6 sm:-left-6 w-12 h-12 sm:w-20 sm:h-20 bg-gradient-to-br from-green-400 to-blue-500 rounded-xl shadow-xl transform -rotate-12 hover:-rotate-6 transition-transform duration-300"
+                data-normal-role="decoration" class="absolute -bottom-3 -left-2 sm:-bottom-6 sm:-left-6 w-12 h-12 sm:w-20 sm:h-20 bg-gradient-to-br from-green-400 to-blue-500 rounded-xl shadow-xl transform -rotate-12 hover:-rotate-6 transition-transform duration-300"
               ></div>
             </div>
           </div>
@@ -223,7 +224,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -252,7 +253,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -282,7 +283,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -311,7 +312,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -340,7 +341,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -368,7 +369,7 @@
             class="group p-5 sm:p-8 bg-gray-50 dark:bg-white/5 rounded-2xl hover:bg-primary-50 dark:hover:bg-white/10 transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10"
           >
             <div
-              class="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
+              data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -404,7 +405,7 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8 text-center">
           <div class="group">
             <div
-              class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-primary-400 to-primary-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
+              data-normal-role="title" class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-primary-400 to-primary-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
             >
               10k+
             </div>
@@ -414,7 +415,7 @@
           </div>
           <div class="group">
             <div
-              class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-secondary-400 to-secondary-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
+              data-normal-role="title" class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-secondary-400 to-secondary-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
             >
               500+
             </div>
@@ -424,7 +425,7 @@
           </div>
           <div class="group">
             <div
-              class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-green-400 to-green-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
+              data-normal-role="title" class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-green-400 to-green-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
             >
               3+
             </div>
@@ -434,7 +435,7 @@
           </div>
           <div class="group">
             <div
-              class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-purple-400 to-purple-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
+              data-normal-role="title" class="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-purple-400 to-purple-300 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform"
             >
               30 min
             </div>
@@ -454,6 +455,8 @@ import ScrollReveal from "../../components/common/ScrollReveal.vue";
 import { useI18n } from "vue-i18n";
 import { seasonalActiveEventKey } from "../../composables/useSeasonalCalendar";
 import { loadSeasonalScene } from "./component/seasonal-model/loadSeasonalScene";
+import { useModalScrollLock } from "../../composables/useModalScrollLock";
+import { animateNativeModalExit } from "../../utils/nativeModalMotion";
 import {
   inject,
   ref,
@@ -484,7 +487,7 @@ const modelDialog = ref<HTMLDialogElement | null>(null);
 const modelExpandButton = ref<HTMLButtonElement | null>(null);
 const modelCloseButton = ref<HTMLButtonElement | null>(null);
 const modelExpanded = ref(false);
-let previousModelOverflow: string | undefined;
+const { lockScroll: lockModelScroll, unlockScroll: unlockModelScroll } = useModalScrollLock();
 const backgroundAnimations = new Set<Animation>();
 
 function pauseBackgroundAnimations(dialog: HTMLDialogElement) {
@@ -508,27 +511,25 @@ async function openModelPreview() {
   // GPU upload or full-screen backdrop blur.
   dialog.close();
   dialog.showModal();
-  previousModelOverflow = document.documentElement.style.overflow;
-  document.documentElement.style.overflow = "hidden";
+  lockModelScroll();
   pauseBackgroundAnimations(dialog);
   modelCloseButton.value?.focus({ preventScroll: true });
 }
 
 function restoreModelPreview() {
   modelExpanded.value = false;
-  if (previousModelOverflow !== undefined) {
-    document.documentElement.style.overflow = previousModelOverflow;
-    previousModelOverflow = undefined;
-  }
+  unlockModelScroll();
   for (const animation of backgroundAnimations) {
     if (animation.playState === 'paused') animation.play();
   }
   backgroundAnimations.clear();
 }
 
-function closeModelPreview() {
+async function closeModelPreview() {
   const dialog = modelDialog.value;
-  if (!dialog || !modelExpanded.value) return;
+  if (!dialog || !modelExpanded.value || dialog.hasAttribute('data-app-modal-closing')) return;
+  await animateNativeModalExit(dialog);
+  if (!dialog.isConnected || !modelExpanded.value) return;
   dialog.close();
   dialog.show();
   restoreModelPreview();
@@ -643,9 +644,6 @@ export default {
   box-shadow: 0 24px 80px rgb(0 0 0 / .30);
 }
 
-.home-model-preview:modal {
-  animation: home-model-preview-in 160ms ease-out;
-}
 
 .home-model-preview::backdrop {
   background: rgb(0 0 0 / .72);
@@ -678,12 +676,4 @@ export default {
   .home-model-preview:modal .home-model-preview-body { padding: 12px; }
 }
 
-@keyframes home-model-preview-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-model-preview:modal { animation: none; }
-}
 </style>

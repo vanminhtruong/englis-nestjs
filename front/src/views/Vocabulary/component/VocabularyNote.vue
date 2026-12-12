@@ -32,13 +32,14 @@
     </button>
 
     <Teleport to="body">
+      <Transition name="app-modal" appear>
       <div
         v-if="isOpen"
         data-vocabulary-note-modal
         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm"
       >
         <div
-          class="relative w-full max-w-md transform transition-all duration-300 scale-100 rotate-1 bg-[#fef3c7] dark:bg-black border dark:border-white/10 shadow-2xl rounded-sm p-6"
+          data-app-modal-panel class="relative w-full max-w-md transform transition-all duration-300 scale-100 rotate-1 bg-[#fef3c7] dark:bg-black border dark:border-white/10 shadow-2xl rounded-sm p-6"
           style="box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.2)"
         >
           <!-- Tape effect -->
@@ -47,7 +48,7 @@
           ></div>
 
           <h3
-            class="text-xl font-handwriting font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2"
+            class="text-xl font-sans font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2"
           >
             <span class="text-2xl">📝</span>
             {{ t("vocabulary.note.title", { word }) }}
@@ -57,7 +58,7 @@
             v-model="localNote"
             :disabled="isUpdating"
             :placeholder="t('vocabulary.note.placeholder')"
-            class="w-full h-48 bg-transparent border-none resize-none focus:ring-0 text-gray-800 dark:text-gray-200 text-lg font-handwriting leading-[2rem] bg-[length:100%_2rem] bg-[linear-gradient(transparent_95%,rgba(0,0,0,0.2)_95%)] dark:bg-[linear-gradient(transparent_95%,rgba(255,255,255,0.2)_95%)]"
+            class="w-full h-48 bg-transparent border-none resize-none focus:ring-0 text-gray-800 dark:text-gray-200 text-lg font-sans leading-[2rem] bg-[length:100%_2rem] bg-[linear-gradient(transparent_95%,rgba(0,0,0,0.2)_95%)] dark:bg-[linear-gradient(transparent_95%,rgba(255,255,255,0.2)_95%)]"
           ></textarea>
 
           <div class="flex justify-end gap-3 mt-4">
@@ -82,6 +83,7 @@
           </div>
         </div>
       </div>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -162,10 +164,4 @@ export default defineComponent({
 });
 </script>
 
-<style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&display=swap");
 
-.font-handwriting {
-  font-family: "Kalam", cursive;
-}
-</style>

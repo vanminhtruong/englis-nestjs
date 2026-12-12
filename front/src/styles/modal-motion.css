@@ -1,0 +1,73 @@
+/* Shared modal entrance and exit. Independent translate preserves existing
+   rotations/scales (e.g. paper notes). Only opacity/translate animate. */
+:root {
+  --app-modal-rise-duration: 280ms;
+  --app-modal-rise-distance: 36px;
+  --app-modal-rise-easing: cubic-bezier(.16, 1, .3, 1);
+  --app-modal-fall-duration: 220ms;
+  --app-modal-fall-easing: cubic-bezier(.4, 0, .72, 1);
+}
+:where([data-app-modal-panel]:not(dialog):not([data-app-modal-panel="transition"])),
+dialog[data-app-modal-panel]:modal,
+.app-modal-enter-active > [data-app-modal-panel="transition"] {
+  animation: app-modal-rise var(--app-modal-rise-duration) var(--app-modal-rise-easing);
+}
+@keyframes app-modal-rise {
+  from { translate: 0 var(--app-modal-rise-distance); opacity: .35; }
+  to { translate: none; opacity: 1; }
+}
+@keyframes app-modal-fall {
+  from { translate: none; opacity: 1; }
+  to { translate: 0 var(--app-modal-rise-distance); opacity: .15; }
+}
+@keyframes app-modal-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+/* Vue retains the overlay until its own transition ends. Match that duration
+   to the panel's exit, not the shorter old backdrop fade. */
+.app-modal-enter-active { transition: opacity 160ms ease-out; }
+.app-modal-leave-active {
+  transition: opacity var(--app-modal-fall-duration) ease-in;
+}
+.app-modal-enter-from, .app-modal-leave-to { opacity: 0; }
+.app-modal-leave-active > [data-app-modal-panel],
+dialog[data-app-modal-panel][data-app-modal-closing]:modal {
+  animation: app-modal-fall var(--app-modal-fall-duration) var(--app-modal-fall-easing) both;
+}
+dialog[data-app-modal-panel][data-app-modal-closing]:modal::backdrop {
+  animation: app-modal-backdrop-out var(--app-modal-fall-duration) ease-in both;
+}
+.app-modal-leave-active > [data-app-modal-panel],
+dialog[data-app-modal-closing] { pointer-events: none; }
+/* Keep the page locked throughout the visual exit even when a component's
+   business state has already been reset. The existing reference-counted lock
+   continues to protect other still-open modals. */
+html.scroll-lock, body.scroll-lock { overflow: hidden; }
+html:has(.fixed > [data-app-modal-panel]) {
+  overflow-y: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  html:has(.app-picker-leave-active) { overflow-y: hidden; }
+}
+
+/* Anchored picker panels keep their placement and use a shorter entrance. */
+.app-picker-enter-active { transition: opacity 180ms ease-out, translate 220ms var(--app-modal-rise-easing); }
+.app-picker-leave-active { transition: opacity 130ms ease-in, translate 130ms ease-in; }
+.app-picker-enter-from, .app-picker-leave-to { opacity: 0; translate: 0 12px; }
+
+@media (max-width: 639px) {
+  :root { --app-modal-rise-distance: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-app-modal-panel]:not(dialog):not([data-app-modal-panel="transition"]),
+  dialog[data-app-modal-panel]:modal,
+  .app-modal-enter-active > [data-app-modal-panel="transition"],
+  .app-modal-leave-active > [data-app-modal-panel],
+  dialog[data-app-modal-panel][data-app-modal-closing]:modal,
+  dialog[data-app-modal-panel][data-app-modal-closing]:modal::backdrop { animation: none; }
+  .app-modal-enter-active, .app-modal-leave-active,
+  .app-picker-enter-active, .app-picker-leave-active { transition: none; }
+  .app-modal-enter-from, .app-modal-leave-to,
+  .app-picker-enter-from, .app-picker-leave-to { opacity: 1; translate: none; }
+}

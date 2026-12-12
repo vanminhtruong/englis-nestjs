@@ -1,19 +1,19 @@
 <template>
   <Teleport to="body">
-    <Transition name="share-fade">
+    <Transition name="app-modal" appear>
       <div
         v-if="current"
         class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[10000] p-3 sm:p-4"
       >
         <div
-          data-seasonal-dialog class="bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-md w-full border border-black/5 dark:border-white/10 overflow-hidden"
+          data-app-modal-panel data-seasonal-dialog class="bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-md w-full border border-black/5 dark:border-white/10 overflow-hidden"
           role="alertdialog"
           aria-modal="true"
           :aria-label="t('dataShare.incoming.title')"
         >
           <div class="p-5 sm:p-6 flex items-start gap-4">
             <div
-              class="w-12 h-12 flex-shrink-0 rounded-2xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-primary-500/30"
+              data-normal-role="icon" class="w-12 h-12 flex-shrink-0 rounded-2xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-primary-500/30"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -73,7 +73,7 @@
             </button>
             <button
               type="button"
-              class="flex-1 py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 transition disabled:opacity-70 disabled:cursor-not-allowed"
+              data-normal-role="action" class="flex-1 py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 transition disabled:opacity-70 disabled:cursor-not-allowed"
               :disabled="busy"
               @click="answer('accept')"
             >
@@ -255,13 +255,4 @@ async function answer(action: "accept" | "reject") {
 }
 </script>
 
-<style scoped>
-.share-fade-enter-active,
-.share-fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-.share-fade-enter-from,
-.share-fade-leave-to {
-  opacity: 0;
-}
-</style>
+

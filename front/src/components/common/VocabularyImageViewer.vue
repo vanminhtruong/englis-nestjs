@@ -1,18 +1,11 @@
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition-opacity duration-200"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-200"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="app-modal" appear>
       <div
         v-if="visible"
         class="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-1.5 sm:p-4"
       >
-        <div class="w-full h-[96dvh] sm:h-[90dvh] max-w-6xl bg-white dark:bg-neutral-900 rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div data-app-modal-panel class="w-full h-[96dvh] sm:h-[90dvh] max-w-6xl bg-white dark:bg-neutral-900 rounded-xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col">
           <div class="flex items-center justify-between px-4 py-3 border-b border-black/5 dark:border-white/10">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 text-white flex items-center justify-center">
@@ -91,6 +84,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useModalScrollLock } from '../../composables/useModalScrollLock'
 
 const props = defineProps<{
   visible: boolean
@@ -106,7 +100,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const zoom = ref(1)
-const originalOverflow = ref<string | null>(null)
+const { lockScroll: lockBodyScroll, unlockScroll: unlockBodyScroll } = useModalScrollLock()
 const viewportRef = ref<HTMLElement | null>(null)
 const isDragging = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
@@ -152,21 +146,7 @@ const handleWheel = (event: WheelEvent) => {
   }
 }
 
-const lockBodyScroll = () => {
-  if (typeof document === 'undefined') return
-  if (originalOverflow.value === null) {
-    originalOverflow.value = document.documentElement.style.overflow || ''
-  }
-  document.documentElement.style.overflow = 'hidden'
-}
 
-const unlockBodyScroll = () => {
-  if (typeof document === 'undefined') return
-  if (originalOverflow.value !== null) {
-    document.documentElement.style.overflow = originalOverflow.value
-    originalOverflow.value = null
-  }
-}
 
 const startDrag = (event: MouseEvent) => {
   if (zoom.value <= 1) return
@@ -205,6 +185,7 @@ watch(
       stopDrag()
     }
   },
+  { immediate: true }
 )
 
 onBeforeUnmount(() => {

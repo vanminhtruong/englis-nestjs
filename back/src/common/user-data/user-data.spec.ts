@@ -274,18 +274,18 @@ describe('Export, import and sharing carry every page of the app', () => {
     await practice.save([practice.create(attempt), practice.create(attempt)]);
     const { snapshot } = await buildUserDataSnapshot(db.manager, source.id, {
       preferences: {
-        theme: 'dark', vocabularyLayout: 'list', preferredVoiceKey: 'test-voice', seasonalThemesEnabled: true,
+        theme: 'dark', vocabularyLayout: 'list', preferredVoiceKey: 'test-voice', seasonalThemesEnabled: true, normalPatternEnabled: false,
       },
     });
     const backup = await xlsxBufferToSnapshot(await snapshotToXlsxBuffer(snapshot));
     expect(backup.vocabularies[0]).toMatchObject({ backgroundUrl: '/uploads/snow.webp', animatedBackground: 'snow' });
 
     const imported = await db.transaction((m) => mergeUserDataSnapshot(m, importRecipient.id, backup, 'import'));
-    expect(imported).toMatchObject({ newHistories: 2, newActivities: 2, updatedPreferences: 4 });
+    expect(imported).toMatchObject({ newHistories: 2, newActivities: 2, updatedPreferences: 5 });
     const again = await db.transaction((m) => mergeUserDataSnapshot(m, importRecipient.id, backup, 'import'));
     expect(mergeChangeCount(again)).toBe(0);
     expect(await users.findOneByOrFail({ id: importRecipient.id })).toMatchObject({
-      theme: 'dark', vocabularyLayout: 'list', preferredVoiceKey: 'test-voice', seasonalThemesEnabled: true,
+      theme: 'dark', vocabularyLayout: 'list', preferredVoiceKey: 'test-voice', seasonalThemesEnabled: true, normalPatternEnabled: false,
     });
     expect((await practice.findOneByOrFail({ userId: importRecipient.id })).userAnswer).toBe('  hello  ');
 
@@ -298,7 +298,7 @@ describe('Export, import and sharing carry every page of the app', () => {
     expect(await history.findOneByOrFail({ userId: recipient.id, action: HistoryAction.VOCABULARY_DELETED }))
       .toMatchObject({ vocabularyId: null, metadata: { word: 'winter' } });
     expect(await users.findOneByOrFail({ id: recipient.id })).toMatchObject({
-      theme: 'light', seasonalThemesEnabled: false,
+      theme: 'light', seasonalThemesEnabled: false, normalPatternEnabled: true,
     });
   });
 

@@ -2,54 +2,92 @@
   <Teleport to="body">
     <dialog
       ref="dialog"
+      data-app-modal-panel
       class="practice-game-modal scrollbar-custom"
       :class="{ 'snake-fit': fitSnake }"
       :aria-label="title"
-      @cancel.prevent="emit('close')"
+      @cancel.prevent="requestClose"
     >
       <div class="practice-game-modal-header">
         <h2>{{ title }}</h2>
-        <button type="button" class="practice-game-close" :aria-label="closeLabel" @click="emit('close')">
+        <button type="button" class="practice-game-close" :aria-label="closeLabel" @click="requestClose">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
       <div v-if="ready" class="practice-game-content"><slot /></div>
-      <dialog ref="exitDialog" class="practice-game-exit-dialog" :aria-label="exitTitle" @cancel.prevent.stop="emit('cancel-exit')">
-        <ExitConfirmationModal :show="confirming" embedded @cancel="emit('cancel-exit')" @confirm="emit('confirm-exit')" />
+      <dialog data-app-modal-panel ref="exitDialog" class="practice-game-exit-dialog" :aria-label="exitTitle" @cancel.prevent.stop="requestCancelExit">
+        <ExitConfirmationModal :show="exitVisible" embedded @cancel="requestCancelExit" @confirm="confirmExit" />
       </dialog>
     </dialog>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useModalScrollLock } from '../../../composables/useModalScrollLock'
+import { animateNativeModalExit, cancelNativeModalExit } from '../../../utils/nativeModalMotion'
 import ExitConfirmationModal from './ExitConfirmationModal.vue'
 import './seasonal-game.css'
 const props = defineProps<{ title: string; closeLabel: string; exitTitle: string; confirming: boolean; fitSnake?: boolean }>()
 const emit = defineEmits<{ close: []; 'cancel-exit': []; 'confirm-exit': [] }>()
 const exitDialog = ref<HTMLDialogElement | null>(null)
-watch(() => props.confirming, (value) => {
-  const el = exitDialog.value
-  if (!el) return
-  if (value && !el.open) el.showModal()
-  else if (!value && el.open) el.close()
-}, { flush: 'post' })
 const dialog = ref<HTMLDialogElement | null>(null)
 const ready = ref(false)
-let oldOverflow: string | undefined
+const exitVisible = ref(false)
+const closingGame = ref(false)
+const { lockScroll, unlockScroll } = useModalScrollLock()
+
+function requestClose() {
+  if (!closingGame.value) emit('close')
+}
+function requestCancelExit() {
+  if (!closingGame.value) emit('cancel-exit')
+}
+async function syncExit(value: boolean) {
+  const el = exitDialog.value
+  if (!el || !el.isConnected || closingGame.value) return
+  if (value) {
+    cancelNativeModalExit(el)
+    exitVisible.value = true
+    await nextTick()
+    if (props.confirming && el.isConnected && !el.open) el.showModal()
+  } else {
+    if (el.open) await animateNativeModalExit(el)
+    if (props.confirming || closingGame.value || !el.isConnected) return
+    el.close()
+    exitVisible.value = false
+  }
+}
+watch(() => props.confirming, syncExit, { flush: 'post' })
+
+async function confirmExit() {
+  if (closingGame.value) return
+  closingGame.value = true
+  const parent = dialog.value
+  const child = exitDialog.value
+  // Preserve the current game and confirmation content through the exit.
+  await Promise.all([
+    parent && animateNativeModalExit(parent),
+    child && animateNativeModalExit(child),
+  ])
+  if (!parent?.isConnected) return
+  child?.close()
+  parent.close()
+  emit('confirm-exit')
+}
 onMounted(() => {
   if (!dialog.value) return
   // Native modal top layer makes the entire rest of the document inert.
   // Mount the game only after opening, so canvas measurements are nonzero.
+  lockScroll()
   dialog.value.showModal()
-  oldOverflow = document.documentElement.style.overflow
-  document.documentElement.style.overflow = 'hidden'
   ready.value = true
+  if (props.confirming) void syncExit(true)
 })
 onBeforeUnmount(() => {
   exitDialog.value?.close()
   dialog.value?.close()
-  if (oldOverflow !== undefined) document.documentElement.style.overflow = oldOverflow
+  unlockScroll()
 })
 </script>
 

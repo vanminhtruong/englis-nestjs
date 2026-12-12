@@ -377,7 +377,7 @@ export async function auditSeasonalModels({ evaluate, send, pause, width, theme,
         const button=document.querySelector('[data-home-model-expand]')
         const close=document.querySelector('[data-home-model-close]')
         const originalWidth=m.clientWidth, originalCanvas=m.querySelector('canvas')
-        const originalOverflow=document.documentElement.style.overflow
+        const originalOverflow=getComputedStyle(document.documentElement).overflowY
         if(id==='christmas'){m.querySelector('.seasonal-power').click();await sleep(100)}
         const originalLight=m.querySelector('.seasonal-power')?.dataset.lightMode
         const checks={initial:!d.matches(':modal') && d.open && originalWidth>0 && getComputedStyle(close.parentElement).display==='none'}
@@ -388,18 +388,18 @@ export async function auditSeasonalModels({ evaluate, send, pause, width, theme,
           checks['open'+i]=d.matches(':modal') && document.querySelector(sel)===m && document.querySelectorAll(sel).length===1 &&
             m.querySelector('canvas')===originalCanvas && m.clientWidth>originalWidth &&
             r.left>=-1 && r.right<=innerWidth+1 && r.top>=-1 && r.bottom<=innerHeight+1 &&
-            Math.abs((r.left+r.right)/2-innerWidth/2)<3 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<3 &&
-            document.documentElement.style.overflow==='hidden' &&
+            Math.abs((r.left+r.right)/2-document.documentElement.clientWidth/2)<3 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<3 &&
+            getComputedStyle(document.documentElement).overflowY==='hidden' &&
             getComputedStyle(d).backgroundColor===(theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)') &&
             (!originalLight || m.querySelector('.seasonal-power')?.dataset.lightMode===originalLight) &&
             (!originalCanvas || originalCanvas.width>0) && document.activeElement===close
           d.dispatchEvent(new Event('cancel',{cancelable:true}))
           checks['cancel'+i]=d.matches(':modal')
           close.click()
-          await sleep(250)
+          for(let frame=0;frame<40&&d.matches(':modal');frame++)await sleep(25)
           checks['close'+i]=!d.matches(':modal') && d.open && document.querySelector(sel)===m &&
             m.querySelector('canvas')===originalCanvas && Math.abs(m.clientWidth-originalWidth)<=1 &&
-            document.documentElement.style.overflow===originalOverflow && document.activeElement===button
+            getComputedStyle(document.documentElement).overflowY===originalOverflow && document.activeElement===button
         }
         return {checks,renderer:m.dataset.modelRenderer||'css'}
       },sel,id,theme)

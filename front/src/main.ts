@@ -1,6 +1,7 @@
 import './assets/main.css'
 import './styles/scrollbar.css'
 import './styles/scroll-reveal.css'
+import './styles/modal-motion.css'
 import './styles/hud-seasonal.css'
 import { vScrollReveal } from './directives/scrollReveal'
 import 'flag-icons/css/flag-icons.min.css'

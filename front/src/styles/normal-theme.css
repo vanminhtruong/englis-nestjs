@@ -1,0 +1,663 @@
+/* Normal Flow theme. Opt-in only when DefaultLayout has no active/preview event.
+   Existing .dark and Tailwind --app-primary/secondary ramps remain authoritative. */
+:root[data-normal-theme] {
+  /* Restore the original primary/secondary ramps from tailwind.config.js.
+     Soft stops use the original blue, emerald and rose surface palette;
+     opaque enough for text over the optional Flow backdrop. */
+  --normal-bg: #f5f7ff;
+  --normal-surface: rgba(255, 255, 255, .95);
+  --normal-raised: rgba(235, 240, 255, .97);
+  --normal-subtle: rgba(214, 224, 255, .80);
+  --normal-field: rgba(255, 255, 255, .97);
+  --normal-menu: #fff;
+  --normal-line: #cbd5e1;
+  --normal-line-strong: #94a3b8;
+  --normal-ink: #1f2937;
+  --normal-muted: #475569;
+  --normal-focus: #4451b8;
+  --normal-action: #4451b8;
+  --normal-action-ink: #fff;
+  --normal-title-start: #4451b8;
+  --normal-title-end: #7e22ce;
+  --normal-panel: linear-gradient(135deg, rgba(245, 247, 255, .96), rgba(240, 253, 244, .96) 52%, rgba(255, 241, 242, .96));
+  --normal-auth-glass: radial-gradient(ellipse at 95% 15%, rgba(214, 224, 255, .32), transparent 70%),
+    radial-gradient(ellipse at 0% 100%, rgba(240, 253, 244, .42), transparent 65%), rgba(255, 255, 255, .95);
+  --normal-shadow: 0 8px 28px -15px rgba(51, 65, 85, .34);
+  --app-primary-50: 245 247 255;
+  --app-primary-100: 235 240 255;
+  --app-primary-200: 214 224 255;
+  --app-primary-300: 179 199 255;
+  --app-primary-400: 141 168 255;
+  --app-primary-500: 102 126 234;
+  --app-primary-600: 85 104 211;
+  --app-primary-700: 68 81 184;
+  --app-primary-800: 52 61 148;
+  --app-primary-900: 42 49 119;
+  --app-secondary-50: 250 245 255;
+  --app-secondary-100: 243 232 255;
+  --app-secondary-200: 233 213 255;
+  --app-secondary-300: 216 180 254;
+  --app-secondary-400: 192 132 252;
+  --app-secondary-500: 168 85 247;
+  --app-secondary-600: 147 51 234;
+  --app-secondary-700: 126 34 206;
+  --app-secondary-800: 107 33 168;
+  --app-secondary-900: 88 28 135;
+}
+body[data-normal-theme] { background-color: var(--normal-bg); }
+:root.dark[data-normal-theme] {
+  /* Neutral smoked black: the only hue comes from the real artwork behind it.
+     Keep the top navigation and menus denser than the decorative glass cards. */
+  --normal-bg: #050505;
+  --normal-surface: rgba(10, 10, 10, .94);
+  --normal-raised: rgba(26, 26, 26, .97);
+  --normal-subtle: rgba(34, 34, 34, .92);
+  --normal-field: rgba(8, 8, 8, .96);
+  --normal-menu: #151515;
+  --normal-line: rgba(232, 232, 232, .28);
+  --normal-line-strong: rgba(244, 244, 244, .55);
+  --normal-ink: #f8f8f8;
+  --normal-muted: #cecece;
+  --normal-focus: #e0e0e0;
+  --normal-action: #fafafa;
+  --normal-action-ink: #171717;
+  --normal-title-start: #fafafa;
+  --normal-title-end: #cfcfcf;
+  --normal-panel: linear-gradient(145deg, rgba(17, 17, 17, .90), rgba(6, 6, 6, .94));
+  --normal-auth-glass: radial-gradient(ellipse at 16% 4%, rgba(255, 255, 255, .055), transparent 70%),
+    rgba(8, 8, 8, .88);
+  --normal-shadow: 0 10px 26px -14px rgba(0, 0, 0, .8);
+  --app-primary-50: 250 250 250;
+  --app-primary-100: 237 237 237;
+  --app-primary-200: 225 225 225;
+  --app-primary-300: 214 214 214;
+  --app-primary-400: 184 184 184;
+  --app-primary-500: 76 76 76;
+  --app-primary-600: 63 63 63;
+  --app-primary-700: 51 51 51;
+  --app-primary-800: 39 39 39;
+  --app-primary-900: 25 25 25;
+  --app-secondary-50: 245 245 245;
+  --app-secondary-100: 233 233 233;
+  --app-secondary-200: 220 220 220;
+  --app-secondary-300: 206 206 206;
+  --app-secondary-400: 170 170 170;
+  --app-secondary-500: 88 88 88;
+  --app-secondary-600: 72 72 72;
+  --app-secondary-700: 58 58 58;
+  --app-secondary-800: 44 44 44;
+  --app-secondary-900: 29 29 29;
+  color-scheme: dark;
+}
+
+/* One shared, non-interactive background layer. Route roots must expose it;
+   preserve custom word illustrations, images and semantic badge colors. */
+body[data-normal-theme] .app-shell { isolation: isolate; background: transparent; }
+body[data-normal-theme] .seasonal-content { background: transparent; }
+body[data-normal-theme] .seasonal-content > :is(div, main, section):not([style*="background"]) {
+  background-color: transparent;
+  background-image: none;
+}
+body[data-normal-theme] [data-seasonal-home] > section:first-child > .absolute.inset-0:not([data-seasonal-ambient]),
+body[data-normal-theme] [data-seasonal-home] > section[class~="bg-white"] { background: transparent; }
+/* Only the Home hero copy needs extra contrast over the optional Flow artwork.
+   Keep the backdrop, typing animation and seasonal heading artwork untouched. */
+body[data-normal-theme] .normal-theme-backdrop ~ .seasonal-content [data-home-hero-copy] :is(h1, [data-home-hero-subtitle]) {
+  color: var(--normal-ink);
+  text-shadow: 0 1px 2px var(--normal-bg), 0 -1px 2px var(--normal-bg),
+    0 0 6px var(--normal-bg), 0 0 12px color-mix(in srgb, var(--normal-bg) 85%, transparent);
+}
+body[data-normal-theme] .normal-theme-backdrop ~ .seasonal-content [data-home-hero-copy] [data-home-hero-brand].bg-clip-text {
+  background-image: none;
+  color: var(--normal-ink);
+  -webkit-text-fill-color: currentColor;
+}
+body[data-normal-theme] .normal-theme-backdrop ~ .seasonal-content [data-home-hero-subtitle] {
+  font-weight: 500;
+}
+body[data-normal-theme] .normal-theme-backdrop ~ .seasonal-content [data-home-hero-copy] [data-seasonal-typing-caret] {
+  background-color: var(--normal-ink);
+}
+body[data-normal-theme] :is([data-seasonal-home], [data-seasonal-profile]) [data-seasonal-ambient],
+body[data-normal-theme] .voice-settings-page .page-background { display: none; }
+body[data-normal-theme] .voice-settings-page { background: transparent; }
+body[data-normal-theme] .seasonal-header,
+body[data-normal-theme] .seasonal-footer {
+  background: var(--normal-surface);
+  border-color: var(--normal-line);
+  border-style: solid;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body[data-normal-theme] .seasonal-footer { border-top-width: 1px; }
+body[data-normal-theme] .seasonal-header { transition-property: color, background-color, border-color; }
+
+/* Neutral surfaces only, leaving green/red/amber status and user-supplied images alone. */
+body[data-normal-theme] :where(.seasonal-content, .seasonal-header, .seasonal-footer, [role="dialog"], [data-seasonal-dialog], [data-seasonal-dropdown])
+  :is(div, section, article, aside, form, fieldset, ul, nav):where([class~="bg-white"], [class~="bg-white/90"], [class~="bg-white/80"], [class~="bg-gray-50"], [class~="bg-gray-100"]):where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-md):not([style*="background"], [class*="bg-gradient"], .auth-card) {
+  background-color: var(--normal-surface);
+}
+.dark body[data-normal-theme] :where(.seasonal-content, .seasonal-header, .seasonal-footer, [role="dialog"], [data-seasonal-dialog], [data-seasonal-dropdown])
+  :is(div, section, article, aside, form, fieldset, ul, nav):where([class~="dark:bg-black"], [class~="dark:bg-black/80"], [class~="dark:bg-white/5"], [class~="dark:bg-white/10"]):where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-md):not([style*="background"], [class*="bg-gradient"], .auth-card) {
+  background-color: var(--normal-surface);
+}
+body[data-normal-theme] :is([data-seasonal-card], .vocabulary-scroll-card, .seasonal-content :is(article, section, div).rounded-2xl.border, .seasonal-content :is(article, section, div).rounded-3xl.border):not([style*="background"], [class*="bg-gradient"], [data-normal-surface="art"], .mode-card) { border-color: var(--normal-line); }
+/* Paint the glass tint with ordinary gradients, never one backdrop blur per row. */
+body[data-normal-theme] :is([data-seasonal-card], .vocabulary-scroll-card, .seasonal-content :is(article, section, div).rounded-2xl.border, .seasonal-content :is(article, section, div).rounded-3xl.border):not([style*="background"], [class*="bg-gradient"], .auth-card, [data-normal-surface="art"], .mode-card) {
+  background: var(--normal-panel);
+  border-color: var(--normal-line);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-normal-theme] :is([data-seasonal-dialog], [data-seasonal-dropdown], [role="dialog"]):not([style*="background"], [class*="bg-black/50"], [class*="bg-black/60"], [class*="bg-black/70"], [class*="bg-gradient"]) {
+  background-color: var(--normal-menu);
+  border-color: var(--normal-line-strong);
+}
+body[data-normal-theme] :where(.app-shell, [data-seasonal-dialog], [data-seasonal-dropdown], [role="dialog"])
+  :is(input:not([type="checkbox"],[type="radio"],[type="color"],[type="range"],[type="file"]), textarea, select):not(.hud-search-input,[class~="bg-transparent"],[class~="border-0"]) {
+  background-color: var(--normal-field);
+  border-color: var(--normal-line);
+  color: var(--normal-ink);
+}
+body[data-normal-theme] :is(input,textarea,select,button,a):focus-visible {
+  outline-color: var(--normal-focus);
+}
+body[data-normal-theme] .hud-search-field {
+  --hud-base: var(--normal-field);
+  --hud-raised: var(--normal-raised);
+  --hud-recess: var(--normal-surface);
+  --hud-ink: var(--normal-ink);
+  --hud-muted: var(--normal-muted);
+  --field-shape: inset(0 round 16px);
+}
+body[data-normal-theme] :is(.hud-filter-theme,.hud-filter-toggle,.hud-filter-panel) {
+  --filter-hud-base: var(--normal-field);
+  --filter-hud-face: var(--normal-raised);
+  --filter-hud-icon-face: var(--normal-field);
+  --filter-hud-ink: var(--normal-ink);
+  --filter-hud-subtle: var(--normal-muted);
+}
+/* AuthLayout is shared by sign-in, sign-up and recovery. The visual reference
+   is a slim glass panel, thin silver rim, white heading, underlined fields
+   and a pill CTA. Keep labels, validation, password visibility and Google. */
+body[data-normal-theme] .auth-layout:not([data-auth-season]) {
+  background: transparent;
+  min-height: max(32rem, calc(100dvh - 4.5rem));
+  padding: clamp(1.3rem, 4vw, 3rem) 1rem;
+  position: relative;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-shell {
+  width: 100%;
+  max-width: 26rem;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-shell:has(#login-email) { max-width: 24.25rem; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card {
+  width: 100%;
+  background: var(--normal-auth-glass);
+  color: var(--normal-ink);
+  border: 1.5px solid var(--normal-line-strong);
+  border-radius: 20px;
+  padding: clamp(1.25rem, 4vw, 2.55rem);
+  box-shadow: var(--normal-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card h1 {
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -.03em;
+  background: none;
+  color: var(--normal-ink);
+  -webkit-text-fill-color: currentColor;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card :is(label, p:not([role="alert"])):not([class*="text-red"]) {
+  color: var(--normal-ink);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card :is(a, [for="remember"] > span) {
+  color: var(--normal-ink);
+  -webkit-text-fill-color: currentColor;
+  background-image: none;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card a:hover { text-decoration: underline; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card input:not([type="checkbox"],[type="radio"],[type="file"]) {
+  border: 0;
+  border-bottom: 2px solid var(--normal-line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--normal-ink);
+  padding-top: .3rem;
+  padding-bottom: .45rem;
+  box-shadow: none;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card input:not([type="checkbox"],[type="radio"])::placeholder { color: var(--normal-muted); opacity: 1; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card input:not([type="checkbox"],[type="radio"]):focus {
+  border-bottom-color: var(--normal-focus);
+  outline: none;
+  box-shadow: 0 1px 0 var(--normal-focus);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] > div > div:first-child {
+  left: auto;
+  right: .5rem;
+  color: var(--normal-ink);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"]:has(button[type="button"]) > div > div:first-child { right: 2.65rem; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] input:not([type="checkbox"]) { padding-left: .25rem; padding-right: 2.25rem; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"]:has(button[type="button"]) input { padding-right: 4.5rem; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card :is(button[type="submit"], a[class~="from-primary-500"]) {
+  background: var(--normal-action);
+  color: var(--normal-action-ink);
+  -webkit-text-fill-color: currentColor;
+  border-radius: 999px;
+  min-height: 40px;
+  padding-block: .45rem;
+  font-weight: 650;
+  box-shadow: none;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card .google-login-btn {
+  background: var(--normal-field);
+  border-color: var(--normal-line);
+  color: var(--normal-ink);
+  border-radius: 999px;
+  padding-block: .48rem;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card .relative.my-6 { margin-block: .75rem; }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card .relative.my-6 span { background: var(--normal-surface); color: var(--normal-muted); }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [for="remember"] > div {
+  width: .9rem;
+  height: .9rem;
+  border-radius: 3px;
+  border: 1px solid var(--normal-line-strong);
+  background-color: var(--normal-surface);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card #remember:checked + label > div { background: var(--normal-focus); }
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card #remember:focus-visible + label > div { outline: 2px solid var(--normal-focus); outline-offset: 3px; }
+body[data-normal-theme] .auth-layout--recovery:not([data-auth-season]) .auth-card { padding: clamp(1.15rem, 4vw, 2.25rem); }
+body[data-normal-theme] .auth-layout--recovery:not([data-auth-season]) .auth-card::before { content: none; }
+
+/* Normal glass v2: a neutral, readable surface even when the route uses
+   legacy white-to-transparent Tailwind gradients. Keep intentional semantic
+   gradients, custom artwork and picture overlays untouched. */
+body[data-normal-theme] :is([data-normal-surface="panel"], .seasonal-content :is(div, section, article, header, li, button)[class~="from-white"]:is([class~="to-gray-50"],[class~="to-white/50"]):is(.rounded-2xl,.rounded-3xl), .achievements-card,.mastery-card,.practice-stats-card,.rank-card,.streak-card,.weekly-card,.stats-card,.practice-panel):not([data-normal-surface="art"],[style*="background"]) {
+  background: var(--normal-panel);
+  border-color: var(--normal-line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body[data-normal-theme] .seasonal-content :is(div,section,article,li):is(.rounded-xl,.rounded-2xl,.rounded-3xl):is([class~="dark:bg-white/[0.02]"],[class~="dark:bg-white/[0.03]"],[class~="dark:bg-black/20"],[class~="bg-gray-50/60"]):not([style*="background"],[class*="bg-gradient"],.absolute,.fixed) {
+  background-color: var(--normal-surface);
+}
+body[data-normal-theme] :is([data-seasonal-dialog], [data-seasonal-dropdown], .more-tabs-dropdown, #header-desktop-account):not([class*="bg-black/50"],[class*="bg-black/60"],[class*="bg-black/70"]) {
+  background: var(--normal-menu);
+  border-color: var(--normal-line-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body[data-normal-theme] :is(.seasonal-header,.seasonal-footer) { background: var(--normal-surface); }
+body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]) {
+  background-image: linear-gradient(105deg, var(--normal-title-start), var(--normal-title-end));
+}
+.dark body[data-normal-theme] :is(.seasonal-content,.seasonal-footer,.seasonal-header,[data-seasonal-dialog],[data-seasonal-dropdown]) :is([class~="dark:text-white/50"],[class~="dark:text-white/60"],[class~="dark:text-gray-500"],[class~="text-gray-500"]):not(:disabled,[aria-disabled="true"],[class~="opacity-40"],[class~="opacity-50"],[data-normal-surface="art"] *),
+html:not(.dark) body[data-normal-theme] :is(.seasonal-content,.seasonal-footer,.seasonal-header,[data-seasonal-dialog],[data-seasonal-dropdown]) [class~="text-gray-500"]:not(:disabled,[aria-disabled="true"],[class~="opacity-40"],[class~="opacity-50"],[data-normal-surface="art"] *) {
+  color: var(--normal-muted);
+}
+body[data-normal-theme] .seasonal-content :is(input,textarea):not(.hud-search-input)::placeholder {
+  color: var(--normal-muted);
+  opacity: 1;
+}
+body[data-normal-theme] .seasonal-content .vocabulary-card-background > [class~="from-black/40"],
+body[data-normal-theme] .seasonal-content .date-group-scroll-surface[data-normal-surface="art"] > [class~="from-black/40"] {
+  background-image: linear-gradient(145deg, rgba(0,0,0,.62), rgba(0,0,0,.52), rgba(0,0,0,.66));
+}
+body[data-normal-theme] .seasonal-content .vocabulary-card-background > [class~="from-black/20"] {
+  background-image: linear-gradient(145deg, rgba(0,0,0,.57), rgba(0,0,0,.46), rgba(0,0,0,.62));
+}
+/* The voice route uses its own scoped CSS; reuse normal tokens here too. */
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.settings-header,.settings-card,.browser-voices-section) {
+  background: var(--normal-panel);
+  border-color: var(--normal-line);
+  backdrop-filter: none;
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.dropdown-trigger,.voice-card) {
+  background-color: var(--normal-field);
+  border-color: var(--normal-line);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container .dropdown-menu {
+  background-color: var(--normal-menu);
+  border-color: var(--normal-line);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.header-text h2,.section-header h3,.form-label,.voice-name,.dropdown-trigger,.dropdown-selected-text,.dropdown-option) {
+  color: var(--normal-ink);
+}
+body[data-normal-theme] .voice-settings-page :is(.page-subtitle,.voice-lang,.header-text p,.section-header p,.empty-state) {
+  color: var(--normal-muted);
+}
+body[data-normal-theme] .voice-settings-page :is(.header-badge,.header-icon,.btn-save) {
+  background-image: linear-gradient(135deg, rgb(var(--app-primary-600)), rgb(var(--app-secondary-600)));
+}
+body[data-normal-theme] .voice-settings-page .header-badge { animation: none; }
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.dropdown-option.is-active,.voice-card.is-selected) {
+  background-color: var(--normal-raised);
+  color: var(--normal-ink);
+  border-color: var(--normal-focus);
+}
+
+/* Keep native scroll reveal animations intact. Avoid repainting expensive
+   glass effects on long lists or full-width sticky headers. */
+body[data-normal-theme] .vocabulary-scroll-card { backdrop-filter: none; }
+/* Form controls and icon labels share a clear black-glass surface; preserve
+   status colors, disabled states and user-created word backgrounds. */
+.dark body[data-normal-theme] :where(.seasonal-content,.seasonal-header,.seasonal-footer) :is(button[aria-haspopup="listbox"],button[aria-haspopup="menu"]):is([class~="dark:bg-white/5"],[class~="dark:bg-white/10"]):not([class~="!bg-transparent"],[class~="!bg-black/40"],[data-normal-surface="art"] *) {
+  background-color: var(--normal-field);
+  border-color: var(--normal-line);
+}
+.dark body[data-normal-theme] .seasonal-content .hud-search-field { --hud-metal: var(--normal-line-strong); --hud-metal-hi: var(--normal-focus); --hud-shadow: rgba(0,0,0,.2); }
+.dark body[data-normal-theme] :is(.hud-filter-theme,.hud-filter-toggle,.hud-filter-panel) { --filter-hud-metal: var(--normal-line-strong); --filter-hud-edge: var(--normal-focus); }
+.dark body[data-normal-theme] .seasonal-content .voice-settings-page :is(.section-icon,.form-label svg,.dropdown-chevron,.option-check) { color: var(--normal-muted); }
+body[data-normal-theme] .vocabulary-scroll-card :where([class*="backdrop-blur"]) { backdrop-filter: none; }
+
+/* Unified normal-mode decorative roles. Colorful artwork, custom category/tag
+   colors and semantic feedback remain separate. These roles also apply to
+   teleported dialogs and are independent of the background-pattern switch. */
+body[data-normal-theme] {
+  --normal-control-fill: linear-gradient(135deg, var(--normal-raised), var(--normal-surface));
+  --normal-title-fill: linear-gradient(105deg, var(--normal-title-start), var(--normal-title-end));
+  --normal-accent-fill: linear-gradient(135deg, rgb(var(--app-primary-600)), rgb(var(--app-secondary-600)));
+  --normal-decor-glow: color-mix(in srgb, var(--normal-focus) 16%, transparent);
+  --practice-one: var(--normal-focus);
+  --practice-two: rgb(var(--app-primary-400));
+  --practice-three: rgb(var(--app-secondary-400));
+  --practice-four: rgb(var(--app-primary-300));
+}
+.dark body[data-normal-theme] :is([data-normal-role="icon"],[data-normal-role="decoration"],
+  .stats-card .stats-icon,.practice-stats-card .practice-icon,.rank-card .rank-badge) {
+  background: var(--normal-control-fill);
+  color: var(--normal-ink);
+  box-shadow: inset 0 0 0 1px var(--normal-line);
+}
+.dark body[data-normal-theme] .group:hover [data-normal-role="icon"],
+.dark body[data-normal-theme] [data-normal-role="icon"]:hover {
+  color: var(--normal-ink);
+  box-shadow: inset 0 0 0 1px var(--normal-line-strong);
+}
+body[data-normal-theme] [data-normal-role="glow"],
+body[data-normal-theme] .stats-card .stats-glow {
+  background: var(--normal-decor-glow);
+  box-shadow: none;
+}
+body[data-normal-theme] [data-normal-role="title"] {
+  background-image: var(--normal-title-fill);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+body[data-normal-theme] [data-normal-role="ink"] { color: var(--normal-ink); }
+body[data-normal-theme] :is([data-normal-role="metric"],[data-seasonal-metrics] > div,
+  .streak-card .streak-display,.practice-stats-card .practice-type-card) {
+  background: var(--normal-panel);
+  border-color: var(--normal-line);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] [data-seasonal-metrics] > div :is([class*="text-blue-"],[class*="text-purple-"],[class*="text-green-"],[class*="text-orange-"]) {
+  color: var(--normal-ink);
+}
+body[data-normal-theme] [data-seasonal-metrics] > div:hover {
+  box-shadow: var(--normal-shadow);
+  border-color: var(--normal-line-strong);
+}
+body[data-normal-theme] [data-seasonal-home-stats] {
+  background: var(--normal-panel);
+  color: var(--normal-ink);
+}
+body[data-normal-theme] [data-seasonal-home-stats] p { color: var(--normal-muted); }
+body[data-normal-theme] :is([data-normal-role="chip"],[data-normal-role="control"]) {
+  background: var(--normal-menu);
+  color: var(--normal-ink);
+  border-color: var(--normal-line);
+  box-shadow: inset 0 0 0 1px var(--normal-line);
+}
+body[data-normal-theme] [data-normal-role="control"]:hover {
+  background: var(--normal-raised);
+  color: var(--normal-ink);
+  border-color: var(--normal-line-strong);
+  box-shadow: inset 0 0 0 1px var(--normal-line-strong);
+}
+body[data-normal-theme] :is([data-normal-role="action"],.practice-modes-container .retry-button) {
+  background: var(--normal-action);
+  color: var(--normal-action-ink);
+  border-color: var(--normal-line-strong);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] :is([data-normal-role="action"],.practice-modes-container .retry-button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--normal-action) 88%, var(--normal-action-ink));
+  color: var(--normal-action-ink);
+  box-shadow: var(--normal-shadow);
+}
+
+/* Progress/rank: keep the rank icon, name and progress, not rainbow panel fills.
+   Correct/wrong and active/warning indicators retain their semantic colors. */
+body[data-normal-theme] .rank-card .rank-progress-fill,
+body[data-normal-theme] .mastery-card .mastery-progress-fill {
+  background: var(--normal-title-fill);
+}
+body[data-normal-theme] .rank-card .rank-progress-glow {
+  background: var(--normal-focus) !important;
+  box-shadow: none;
+}
+body[data-normal-theme] .rank-card .rank-glow,
+body[data-normal-theme] .streak-card .fire-glow {
+  background: var(--normal-decor-glow);
+}
+body[data-normal-theme] .practice-stats-card #accuracyGradient stop:first-child {
+  stop-color: var(--normal-title-start);
+}
+body[data-normal-theme] .practice-stats-card #accuracyGradient stop:last-child {
+  stop-color: var(--normal-title-end);
+}
+
+/* Practice selection in both modes; all mode types share the same shell. */
+body[data-normal-theme] .practice-modes-container .modes-title {
+  background-image: var(--normal-title-fill);
+}
+body[data-normal-theme] .practice-modes-container .modes-subtitle { color: var(--normal-muted); }
+body[data-normal-theme] .practice-modes-container .mode-card {
+  --glow-color: var(--normal-decor-glow);
+  background: var(--normal-panel);
+  border: 1px solid var(--normal-line);
+  color: var(--normal-ink);
+  backdrop-filter: none;
+  transition-property: transform, border-color, box-shadow;
+}
+body[data-normal-theme] .practice-modes-container .mode-card:hover:not(:disabled) {
+  border-color: var(--normal-line-strong);
+  box-shadow: var(--normal-shadow);
+}
+.dark body[data-normal-theme] .practice-modes-container .mode-card .card-bg .bg-gradient {
+  background: transparent;
+}
+body[data-normal-theme] .practice-modes-container .mode-card :is(.icon-bg,.action-indicator) {
+  background: var(--normal-raised);
+  border: 1px solid var(--normal-line);
+  backdrop-filter: none;
+  color: var(--normal-ink);
+}
+body[data-normal-theme] .practice-modes-container .mode-card:hover :is(.icon-bg,.action-indicator) {
+  background: var(--normal-raised);
+  border-color: var(--normal-line-strong);
+}
+body[data-normal-theme] .practice-modes-container .mode-card .mode-name,
+body[data-normal-theme] .practice-modes-container .mode-card .arrow-icon {
+  color: var(--normal-ink);
+  text-shadow: none;
+}
+body[data-normal-theme] .practice-modes-container .mode-card .mode-description { color: var(--normal-muted); }
+body[data-normal-theme] .practice-modes-container .mode-card .icon-ring { border-color: var(--normal-line-strong); }
+body[data-normal-theme] .practice-modes-container .spinner-ring:nth-child(1) { border-top-color: var(--normal-focus); }
+body[data-normal-theme] .practice-modes-container .spinner-ring:nth-child(2) { border-right-color: rgb(var(--app-primary-400)); }
+body[data-normal-theme] .practice-modes-container .spinner-ring:nth-child(3) { border-bottom-color: rgb(var(--app-secondary-400)); }
+body[data-normal-theme] [data-seasonal-practice-options] button[data-practice-mode] {
+  background: var(--normal-control-fill);
+  color: var(--normal-ink);
+  border: 1px solid var(--normal-line);
+}
+body[data-normal-theme] [data-seasonal-practice-options] button[data-practice-mode]:hover:not(:disabled) {
+  border-color: var(--normal-line-strong);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] [data-seasonal-practice-options] button[data-practice-mode] .animate-spin {
+  border-color: var(--normal-ink);
+  border-top-color: transparent;
+}
+body[data-normal-theme] [data-practice-count-picker] {
+  background: var(--normal-surface);
+  border-color: var(--normal-line);
+}
+body[data-normal-theme] [data-practice-count-picker] .count-option {
+  background: var(--normal-field);
+  color: var(--normal-ink);
+  border-color: var(--normal-line);
+}
+body[data-normal-theme] [data-practice-count-picker] .count-option.selected {
+  background: var(--normal-raised);
+  border-color: var(--normal-focus);
+  box-shadow: inset 0 0 0 1px var(--normal-focus);
+}
+
+/* Voice settings scoped styles have independent hover/focus/selected colors. */
+body[data-normal-theme] .voice-settings-page {
+  --voice-badge-glow: var(--normal-decor-glow);
+  background: transparent;
+}
+body[data-normal-theme] .voice-settings-page .page-title {
+  background-image: var(--normal-title-fill);
+}
+body[data-normal-theme] .voice-settings-page :is(.header-badge,.header-icon,.btn-save) {
+  background: var(--normal-action);
+  color: var(--normal-action-ink);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container .btn-save:hover {
+  background: color-mix(in srgb, var(--normal-action) 88%, var(--normal-action-ink));
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.section-icon,.voice-type.remote,.voice-type.neural,.btn-preview,.voice-preview-btn) {
+  background: var(--normal-raised);
+  color: var(--normal-ink);
+  border-color: var(--normal-line);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.dropdown-trigger:hover,.voice-card:not(.is-selected):hover,.dropdown-option:not(.is-active):hover,.btn-preview:hover,.voice-preview-btn:hover) {
+  background: var(--normal-raised);
+  color: var(--normal-ink);
+  border-color: var(--normal-line-strong);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container .custom-dropdown.is-open .dropdown-trigger {
+  border-color: var(--normal-focus);
+  box-shadow: 0 0 0 3px var(--normal-decor-glow);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container .custom-dropdown .dropdown-menu {
+  background: var(--normal-menu);
+  border-color: var(--normal-line-strong);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container .dropdown-option.is-active {
+  box-shadow: inset 2px 0 var(--normal-focus);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.btn-preview.is-playing,.voice-preview-btn.is-playing) {
+  background: var(--normal-action);
+  color: var(--normal-action-ink);
+}
+body[data-normal-theme] .voice-settings-page .voice-settings-container :is(.form-label svg,.dropdown-chevron,.option-check,.empty-state svg) {
+  color: var(--normal-muted);
+}
+body[data-normal-theme] .filter-group--difficulty { border-color: var(--normal-line); }
+body[data-normal-theme] .filter-group__icon--difficulty { background: var(--normal-raised); color: var(--normal-ink); }
+body[data-normal-theme] .difficulty-chip--all { border-color: var(--normal-line); }
+body[data-normal-theme] .difficulty-chip--all:is(:hover,.difficulty-chip--active) {
+  background: var(--normal-action);
+  color: var(--normal-action-ink);
+  border-color: var(--normal-line-strong);
+  box-shadow: var(--normal-shadow);
+}
+body[data-normal-theme] [data-normal-stroke] { stroke: var(--normal-focus); }
+body[data-normal-theme] [data-normal-role="icon"] rect[data-normal-stroke] { fill: var(--normal-menu); }
+body[data-normal-theme] .more-tabs-btn:hover { box-shadow: 0 4px 15px var(--normal-decor-glow); }
+/* Calendar emblem retains its calendar shape; the red cap was decorative. */
+body[data-normal-theme] .calendar-card { box-shadow: var(--normal-shadow), inset 0 0 0 1px var(--normal-line); }
+body[data-normal-theme] .calendar-card .calendar-header { background: var(--normal-action); }
+body[data-normal-theme] .calendar-card .calendar-month { color: var(--normal-action-ink); text-shadow: none; }
+body[data-normal-theme] .calendar-card .calendar-body { background: var(--normal-raised); }
+body[data-normal-theme] .calendar-card .calendar-day { color: var(--normal-ink); text-shadow: none; }
+
+/* Game chrome reuses the existing shared game palette, while balls, snake,
+   collision effects and warning colors remain gameplay art. */
+body[data-normal-theme] .practice-game-modal {
+  --modal-surface: var(--normal-menu);
+  --modal-ink: var(--normal-ink);
+  --modal-line: var(--normal-line);
+  --game-base: var(--normal-bg);
+  --game-ink: var(--normal-ink);
+  --game-surface: var(--normal-menu);
+  --game-a: rgb(var(--app-primary-600));
+  --game-b: rgb(var(--app-secondary-600));
+  --game-c: var(--normal-focus);
+  --game-d: var(--normal-muted);
+  --game-border: var(--normal-line);
+  --game-muted: var(--normal-muted);
+}
+.dark body[data-normal-theme] .practice-game-modal {
+  --game-a: rgb(var(--app-primary-300));
+  --game-b: rgb(var(--app-secondary-300));
+}
+body[data-normal-theme] .practice-game-modal :is(.start-button,.action-button.restart,.snake-start-button) {
+  background: var(--normal-action) !important;
+  color: var(--normal-action-ink) !important;
+}
+
+/* Normal light mode restores the original individual accent gradients.
+   Keep text-rich panels pale and the dark/seasonal palettes isolated. */
+html:not(.dark) body[data-normal-theme] {
+  --normal-control-fill: linear-gradient(135deg, rgb(var(--app-primary-100)), #ecfdf5 52%, #fff1f2);
+  --normal-title-fill: linear-gradient(105deg, rgb(var(--app-primary-700)), #0e7490 48%, rgb(var(--app-secondary-700)));
+  --normal-light-action-fill: linear-gradient(115deg, rgb(var(--app-primary-700)), #0e7490 52%, rgb(var(--app-secondary-700)));
+  --normal-accent-fill: var(--normal-light-action-fill);
+  --practice-one: rgb(var(--app-primary-500));
+  --practice-two: #06b6d4;
+  --practice-three: #10b981;
+  --practice-four: #ec4899;
+}
+html:not(.dark) body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]) {
+  background-image: var(--normal-title-fill);
+}
+/* The hero copy intentionally remains solid for readability over Flow. */
+html:not(.dark) body[data-normal-theme] .normal-theme-backdrop ~ .seasonal-content [data-home-hero-copy] [data-home-hero-brand].bg-clip-text {
+  background-image: none;
+}
+html:not(.dark) body[data-normal-theme] :is([data-normal-role="action"],.practice-modes-container .retry-button,.auth-layout:not([data-auth-season]) .auth-card button[type="submit"],.voice-settings-page .header-badge,.voice-settings-page .header-icon,.voice-settings-page .btn-save,.calendar-card .calendar-header) {
+  background: var(--normal-light-action-fill);
+  color: var(--normal-action-ink);
+}
+html:not(.dark) body[data-normal-theme] :is([data-normal-role="action"],.practice-modes-container .retry-button,.voice-settings-page .voice-settings-container .btn-save):hover:not(:disabled) {
+  background: var(--normal-light-action-fill);
+  box-shadow: var(--normal-shadow), inset 0 0 0 1px var(--normal-line-strong);
+}
+html:not(.dark) body[data-normal-theme] .practice-modes-container .mode-card .card-bg .bg-gradient {
+  opacity: .18;
+}
+html:not(.dark) body[data-normal-theme] .practice-modes-container .mode-card:hover .card-bg .bg-gradient {
+  opacity: .25;
+}
+html:not(.dark) body[data-normal-theme] .practice-game-modal {
+  --game-a: rgb(var(--app-primary-700));
+  --game-b: rgb(var(--app-secondary-700));
+  --game-c: #0e7490;
+  --game-d: #10b981;
+}
+html:not(.dark) body[data-normal-theme] .practice-game-modal :is(.start-button,.action-button.restart,.snake-start-button) {
+  background: var(--normal-light-action-fill) !important;
+}
+/* Use the old colored scrollbar endpoints and intermediate accents. */
+
+@media (max-width: 639px) {
+  body[data-normal-theme] .auth-layout:not([data-auth-season]) { min-height: calc(100dvh - 4rem); }
+  body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card { padding: 1.25rem; border-radius: 18px; }
+}

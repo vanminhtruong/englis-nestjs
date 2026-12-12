@@ -1,6 +1,7 @@
 <template>
   <div ref="card" v-scroll-reveal.paint.list="immediateIfVisible ? 'immediate-if-visible' : undefined"
     data-seasonal-card
+    :data-normal-surface="hasBackground || hasAnimatedBg ? 'art' : 'panel'"
     class="rounded-2xl border p-6 transition-all duration-500 relative hover:shadow-xl group"
     :class="[
       hasBackground || hasAnimatedBg
@@ -68,14 +69,7 @@
     </div>
 
     <!-- Background Picker Popup -->
-    <Transition
-      enter-active-class="transition-all duration-300 ease-out"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-200 ease-in"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
-    >
+    <Transition name="app-picker">
       <div
         v-if="showPicker"
         class="absolute top-12 right-3 left-3 z-50 flex w-auto max-h-[min(78dvh,560px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:left-auto sm:w-80"

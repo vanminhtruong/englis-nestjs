@@ -5,8 +5,14 @@ export const synonymKey = (word: string) => word.normalize('NFKC').trim().replac
 export function synonymMeaning(item: VocabularySynonym | undefined, source?: SynonymSource | null): string {
   return item?.meaning?.trim() || source?.meaning || ''
 }
+function selectedSynonymEntry(source?: SynonymSource | null): VocabularySynonym | undefined {
+  return source?.selectedSynonym ? synonymEntries(source).find(item => item.word === source.selectedSynonym) : undefined
+}
+export function displayedWord(source?: SynonymSource | null): string {
+  return selectedSynonymEntry(source)?.word ?? source?.word ?? ''
+}
 export function displayedMeaning(source?: SynonymSource | null): string {
-  return synonymMeaning(source?.synonyms?.find(item=>item.word===source.selectedSynonym), source)
+  return synonymMeaning(selectedSynonymEntry(source), source)
 }
 export function synonymEntries(source: SynonymSource): VocabularySynonym[] {
   const seen = new Set([synonymKey(source.word || '')])

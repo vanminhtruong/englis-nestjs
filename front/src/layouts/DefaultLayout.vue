@@ -7,6 +7,7 @@
     :data-seasonal-preview="previewing ? 'true' : undefined"
   >
     <SeasonalFrame v-if="activeEvent" :event-id="activeEvent.id" />
+    <NormalThemeBackdrop v-else-if="normalPatternEnabled" />
     <AppHeader ref="header" class="seasonal-header" :seasonal-event-id="activeEvent?.id" :data-desktop-fixed="headerHeight > 0 || undefined" />
     <div v-if="headerHeight > 0" class="seasonal-header-spacer" aria-hidden="true" :style="{ height: headerHeight + 'px' }"></div>
     <div v-if="activeEvent" class="seasonal-garland" aria-hidden="true"><SeasonalMotifStrip :event-id="activeEvent.id" /></div>
@@ -40,6 +41,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, provide, ref, watchEffect, watchPostEffect, type ComponentPublicInstance } from "vue";
 import { RouterView, useRoute } from "vue-router";
 import SeasonalFrame from "../components/layout/SeasonalFrame.vue";
+import NormalThemeBackdrop from "../components/layout/NormalThemeBackdrop.vue";
 import SeasonalMotifStrip from "../components/layout/SeasonalMotifStrip.vue";
 import SeasonalEventBanner from "../components/layout/SeasonalEventBanner.vue";
 import SeasonalFooterAnimation from "../components/layout/SeasonalFooterAnimation.vue";
@@ -63,7 +65,9 @@ import { useAuthStore } from "../stores/auth.store";
 import "../styles/seasonal-theme.css";
 import "../styles/seasonal-details.css";
 import "../styles/seasonal-heading-art.css";
+import "../styles/seasonal-typography.css";
 import "../styles/christmas-bar-snow.css";
+import "../styles/normal-theme.css";
 import { mountSeasonalHeadingArt } from "../utils/seasonalHeadingArt";
 
 const authStore = useAuthStore();
@@ -75,6 +79,10 @@ provide(seasonalCalendarKey, calendar);
 const route = useRoute();
 const isAuthPage = computed(() => ['login', 'register', 'forgot-password', 'login-callback'].includes(String(route.name)));
 const previewing = computed(() => !!calendar.previewEvent.value);
+// A stored false is never replaced by a browser-global setting. Wait for the
+// authenticated profile to avoid flashing another account's background.
+const normalPatternEnabled = computed(() => !authStore.isAuthenticated ||
+  (!authStore.profileHydrationPending && authStore.user?.normalPatternEnabled !== false));
 
 const activeEvent = computed(() => {
   return calendar.previewEvent.value
@@ -171,6 +179,9 @@ watchEffect(() => {
   const event = activeEvent.value;
   const styles = eventStyles.value;
   clearSeasonalTheme();
+  // The viewport scrollbar belongs to html, while teleported menus live under body.
+  document.documentElement.toggleAttribute("data-normal-theme", !event);
+  document.body.toggleAttribute("data-normal-theme", !event);
   if (!event || !styles) return;
   document.documentElement.dataset.seasonalTone = event.tone;
   document.body.dataset.seasonalEvent = event.id;
@@ -179,7 +190,11 @@ watchEffect(() => {
     if (styles[key]) document.body.style.setProperty(key, styles[key]!);
   }
 });
-onBeforeUnmount(clearSeasonalTheme);
+onBeforeUnmount(() => {
+  clearSeasonalTheme();
+  document.documentElement.removeAttribute("data-normal-theme");
+  document.body.removeAttribute("data-normal-theme");
+});
 
 const SeasonalParticles = defineAsyncComponent(
   () => import("../components/layout/SeasonalParticles.vue")

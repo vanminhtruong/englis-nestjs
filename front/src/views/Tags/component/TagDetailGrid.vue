@@ -131,7 +131,7 @@
         <div class="flex items-center justify-between mb-4">
           <div class="flex gap-2">
             <span
-              class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs"
+              data-normal-role="chip" class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs"
             >
               ✓ {{ vocab.correctCount }}
             </span>
@@ -143,7 +143,7 @@
           </div>
           <button
             @click="$emit('open-detail-modal', vocab)"
-            class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
+            data-normal-role="control" class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
             title="View Details"
           >
             <svg

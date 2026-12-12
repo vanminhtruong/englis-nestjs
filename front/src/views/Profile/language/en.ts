@@ -1,4 +1,13 @@
 export default {
+  normalPattern: {
+    "title": "Normal background pattern",
+    "description": "Show or hide the light-flow artwork in normal light and dark mode. Theme colors and holiday decorations are unchanged.",
+    "deferred": "This setting takes effect when the normal theme returns.",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "saved": "Background pattern preference saved.",
+    "saveError": "Could not save the background pattern. Please try again."
+  },
   tabs: { personal: "Personal information", security: "Security" },
   security: {
     title: "Account security",

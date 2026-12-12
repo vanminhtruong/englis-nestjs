@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared loading regression fixture</title></head>
+<body><div id="app"></div>
+<script type="module">
+import { createApp, computed, ref, provide, h, watchEffect } from 'vue'
+import { createI18n } from 'vue-i18n'
+import AppLoading from '../../src/components/AppLoading.vue'
+import CommonAppLoading from '../../src/components/common/AppLoading.vue'
+import { seasonalActiveEventKey, seasonalLoadingPendingKey } from '../../src/composables/useSeasonalCalendar'
+import { seasonalUiArtwork, seasonalUiArtworkKey } from '../../src/utils/seasonalDecor'
+import en from '../../src/i18n/locales/en'
+import vi from '../../src/i18n/locales/vi'
+import ko from '../../src/i18n/locales/ko'
+import zh from '../../src/i18n/locales/zh-CN'
+import '../../src/assets/main.css'
+import '../../src/styles/normal-theme.css'
+import '../../src/styles/seasonal-theme.css'
+
+const event = ref()
+const pending = ref(false)
+const i18n = createI18n({ legacy: false, locale: 'vi', messages: { en, vi, ko, 'zh-CN': zh } })
+const app = createApp({
+  setup() {
+    provide(seasonalActiveEventKey, computed(() => event.value ? { id: event.value } : undefined))
+    provide(seasonalLoadingPendingKey, computed(() => pending.value))
+    provide(seasonalUiArtworkKey, computed(() => event.value ? seasonalUiArtwork(event.value) : undefined))
+    watchEffect(() => {
+      document.documentElement.toggleAttribute('data-normal-theme', !event.value)
+      document.body.toggleAttribute('data-normal-theme', !event.value)
+    })
+    window.setLoaderTest = ({ mode = 'light', season, wait = false, locale = 'vi' } = {}) => {
+      document.documentElement.classList.toggle('dark', mode === 'dark')
+      event.value = season
+      pending.value = wait
+      i18n.global.locale.value = locale
+    }
+    return () => h('main', [
+      h(AppLoading, { id: 'full' }),
+      h(CommonAppLoading, { id: 'compact', compact: true, text: 'Custom loading message' }),
+    ])
+  }
+})
+app.use(i18n).mount('#app')
+</script>
+</body></html>

@@ -166,7 +166,7 @@
                 data-vocab-chip="tag"
                 :key="tag"
                 :class="{ 'tree-tag': treeDetail }"
-                class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg text-xs"
+                data-normal-role="chip" class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg text-xs"
               >
                 #{{ tag }}
               </span>
@@ -219,7 +219,7 @@
             <div class="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 @click="emit('open-detail', vocab)"
-                class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
+                data-normal-role="control" class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
                 title="View Details"
               >
                 <svg

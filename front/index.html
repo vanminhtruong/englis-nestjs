@@ -2,26 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
+    <!-- Match the real normal-theme base colors before any application CSS,
+         async route, font or backend request can affect the first paint. -->
+    <style>
+      html { background-color: #f5f7ff; color-scheme: light; scrollbar-gutter: stable; }
+      html.dark { background-color: #050505; color-scheme: dark; }
+    </style>
+    <script>
+      (function() {
+        var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          var stored = localStorage.getItem('theme');
+          if (stored === 'dark' || stored === 'light') theme = stored;
+        } catch (e) {}
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#667eea">
     <title>Vite App</title>
-    <script>
-      (function() {
-        try {
-          var storedTheme = localStorage.getItem('theme');
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme = storedTheme || (prefersDark ? 'dark' : 'light');
-          if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        } catch (e) {
-          // Fallback: do nothing if accessing localStorage fails
-        }
-      })();
-    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -3,6 +3,7 @@
     v-scroll-reveal.list
     ref="cardRef"
     data-seasonal-card
+    :data-normal-surface="hasBackground ? 'art' : 'panel'"
     class="date-group-scroll-surface rounded-2xl border shadow-lg transition-all duration-500 overflow-hidden relative"
     :class="[
       hasBackground
@@ -35,14 +36,7 @@
 
     <!-- Background Picker Popup - Teleported to body -->
     <Teleport to="body">
-      <Transition
-        enter-active-class="transition-all duration-300 ease-out"
-        enter-from-class="opacity-0 scale-95 translate-y-2"
-        enter-to-class="opacity-100 scale-100 translate-y-0"
-        leave-active-class="transition-all duration-200 ease-in"
-        leave-from-class="opacity-100 scale-100 translate-y-0"
-        leave-to-class="opacity-0 scale-95 translate-y-2"
-      >
+      <Transition name="app-picker">
         <div
           v-if="showPicker"
           ref="pickerRef"

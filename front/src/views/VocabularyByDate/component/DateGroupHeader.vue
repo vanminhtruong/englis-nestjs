@@ -367,7 +367,7 @@ body[data-seasonal-tone] .date-group-header :is([data-date-group-chevron], [data
   font-weight: 800;
   color: #1f2937;
   line-height: 1;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--app-font-sans);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 

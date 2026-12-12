@@ -1,4 +1,13 @@
 export default {
+  normalPattern: {
+    "title": "일반 배경 패턴",
+    "description": "일반 밝은 모드와 어두운 모드에서 빛의 배경 패턴을 표시하거나 숨깁니다. 테마 색상과 특별 행사 장식에는 영향을 주지 않습니다.",
+    "deferred": "일반 테마로 돌아오면 적용됩니다.",
+    "enabled": "켜짐",
+    "disabled": "꺼짐",
+    "saved": "배경 패턴 설정을 저장했습니다.",
+    "saveError": "배경 패턴 설정을 저장하지 못했습니다. 다시 시도하세요."
+  },
   tabs: { personal: "개인 정보", security: "보안" },
   security: {
     title: "계정 보안",

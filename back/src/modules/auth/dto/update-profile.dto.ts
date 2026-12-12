@@ -20,5 +20,9 @@ export class UpdateProfileDto {
 
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
+  normalPatternEnabled?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
   vocabularyTreeDiagram?: boolean;
 }

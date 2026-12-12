@@ -431,6 +431,80 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* Normal dark mode: keep all six planes, perspective, drag and rotation.
+   Use the shared glass colors with directional shading, never a separate
+   rainbow palette. Light mode uses the original accent families separately. */
+:global(html.dark body[data-normal-theme] .cube-container) {
+  --cube-lit: var(--normal-menu);
+  --cube-base: var(--normal-raised);
+  --cube-depth: rgb(var(--app-primary-200));
+  --cube-reflection: var(--normal-field);
+  --cube-edge: var(--normal-line-strong);
+  --cube-ink: var(--normal-ink);
+}
+:global(html.dark body[data-normal-theme] .cube-container) {
+  --cube-lit: var(--normal-subtle);
+  --cube-depth: var(--normal-surface);
+  --cube-reflection: rgb(var(--app-primary-700));
+}
+:global(html.dark body[data-normal-theme] .cube-container .cube-face) {
+  color: var(--cube-ink);
+  border-color: var(--cube-edge);
+  box-shadow: inset 0 0 0 1px var(--normal-line);
+}
+:global(html.dark body[data-normal-theme] .cube-face.front),
+:global(html.dark body[data-normal-theme] .cube-face.back) {
+  background: linear-gradient(135deg, var(--cube-lit), var(--cube-base));
+}
+:global(html.dark body[data-normal-theme] .cube-face.right),
+:global(html.dark body[data-normal-theme] .cube-face.left) {
+  background: linear-gradient(135deg, var(--cube-base), var(--cube-depth));
+}
+:global(html.dark body[data-normal-theme] .cube-face.top) {
+  background: linear-gradient(135deg, var(--cube-reflection), var(--cube-lit));
+}
+:global(html.dark body[data-normal-theme] .cube-face.bottom) {
+  background: linear-gradient(135deg, var(--cube-depth), var(--cube-base));
+}
+:global(html.dark body[data-normal-theme] .cube-shadow) {
+  background: radial-gradient(ellipse at center, var(--normal-decor-glow), transparent 70%);
+}
+:global(html.dark body[data-normal-theme] .cube-glow) {
+  background: radial-gradient(ellipse at center, var(--normal-decor-glow), transparent 60%);
+}
+
+/* Light mode: reuse the original blue/cyan, pink, amber and emerald
+   accent families, with dense pale faces so glyphs remain readable. */
+:global(html:not(.dark) body[data-normal-theme] .cube-container .cube-face) {
+  color: var(--normal-ink);
+  border-color: var(--normal-line-strong);
+  box-shadow: inset 0 0 0 1px var(--normal-line);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.front) {
+  background: linear-gradient(135deg, rgb(var(--app-primary-100)), #cffafe);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.back) {
+  background: linear-gradient(135deg, #fce7f3, #ffe4e6);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.right) {
+  background: linear-gradient(135deg, #d1fae5, #dcfce7);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.left) {
+  background: linear-gradient(135deg, #ffedd5, #fef3c7);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.top) {
+  background: linear-gradient(135deg, #e0f2fe, rgb(var(--app-primary-200)));
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-face.bottom) {
+  background: linear-gradient(135deg, rgb(var(--app-secondary-100)), #fce7f3);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-shadow) {
+  background: radial-gradient(ellipse at center, var(--normal-decor-glow), transparent 70%);
+}
+:global(html:not(.dark) body[data-normal-theme] .cube-glow) {
+  background: radial-gradient(ellipse at center, var(--normal-decor-glow), transparent 60%);
+}
+
 /* Shadow */
 .cube-shadow {
   position: absolute;

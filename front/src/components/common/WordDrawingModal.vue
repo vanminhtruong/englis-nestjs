@@ -1,13 +1,6 @@
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition-opacity duration-200"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-200"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="app-modal" appear>
       <div
         v-if="visible"
         data-word-drawer
@@ -15,7 +8,7 @@
         class="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-1.5 sm:p-4"
       >
         <div
-          data-learning-modal-shell class="flex h-[96dvh] w-full min-w-0 max-w-6xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:h-[90dvh] sm:rounded-3xl"
+          data-app-modal-panel data-learning-modal-shell class="flex h-[96dvh] w-full min-w-0 max-w-6xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:h-[90dvh] sm:rounded-3xl"
         >
           <!-- Header -->
           <div

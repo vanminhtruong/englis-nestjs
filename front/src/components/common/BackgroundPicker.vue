@@ -27,14 +27,7 @@
     </button>
 
     <!-- Picker Popup -->
-    <Transition
-      enter-active-class="transition-all duration-300 ease-out"
-      enter-from-class="opacity-0 scale-95 translate-y-2"
-      enter-to-class="opacity-100 scale-100 translate-y-0"
-      leave-active-class="transition-all duration-200 ease-in"
-      leave-from-class="opacity-100 scale-100 translate-y-0"
-      leave-to-class="opacity-0 scale-95 translate-y-2"
-    >
+    <Transition name="app-picker">
       <div
         v-if="isOpen"
         v-click-outside="closePicker"

@@ -1,0 +1,81 @@
+/* Seasonal display typography: declarations are bundled locally, but WOFF2
+   files are fetched by the browser only for the active family's used glyphs.
+   Ordinary UI copy, inputs, language-learning text and IPA keep their fonts. */
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/dancing-script";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/noto-serif";
+@import "@fontsource-variable/saira";
+@import "@fontsource-variable/roboto-slab";
+@import "@fontsource-variable/lora";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/grenze-gotisch";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/fraunces";
+
+body[data-seasonal-event="newYear"] {
+  --seasonal-display-family: "Space Grotesk Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="tet"] {
+  --seasonal-display-family: "Dancing Script Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="womensDay"] {
+  --seasonal-display-family: "Playfair Display Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="hungKings"] {
+  --seasonal-display-family: "Noto Serif Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="aprilMay"] {
+  --seasonal-display-family: "Saira Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="nationalDay"] {
+  --seasonal-display-family: "Roboto Slab Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="midAutumn"] {
+  --seasonal-display-family: "Lora Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="vietnamWomensDay"] {
+  --seasonal-display-family: "Cormorant Garamond Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="halloween"] {
+  --seasonal-display-family: "Grenze Gotisch Variable";
+  --seasonal-display-weight: 650;
+}
+body[data-seasonal-event="teachersDay"] {
+  --seasonal-display-family: "Literata Variable";
+  --seasonal-display-weight: 700;
+}
+body[data-seasonal-event="christmas"] {
+  --seasonal-display-family: "Fraunces Variable";
+  --seasonal-display-weight: 700;
+}
+ 
+/* Includes all page/card/modal headings and the live Home heading runs,
+   plus branding, including portals under body. No per-component theme code. */
+body[data-seasonal-event] :is(h1,h2,h3,h4,h5,h6,[role="heading"],.page-title,.section-title,.card-title,.modal-title,.game-title,[data-seasonal-heading-live],.seasonal-brand-name):not(:where([data-displayed-word],[data-seasonal-heading-ignore],.font-ipa,.font-mono,.font-chinese,[aria-hidden="true"],.sr-only)) {
+  font-family: var(--seasonal-display-family, "Plus Jakarta Sans Variable"), var(--app-font-sans);
+  font-weight: var(--seasonal-display-weight, 700);
+  letter-spacing: normal;
+}
+
+/* The expressive display faces must not obscure the letters being learned. */
+body[data-seasonal-event] :is([data-displayed-word], [data-displayed-ipa]) {
+  font-family: var(--app-font-sans);
+}
+body[data-seasonal-event] [data-displayed-ipa] {
+  font-family: var(--app-font-ipa);
+}
+
+/* Script and high-contrast serif faces need sufficient vertical breathing
+   room for Vietnamese accents. Do not alter panel sizes or colors. */
+body:is([data-seasonal-event="tet"],[data-seasonal-event="vietnamWomensDay"],[data-seasonal-event="halloween"]) :is(h1,h2,.page-title,[data-seasonal-heading-live-container]):not([data-displayed-word]) {
+  line-height: 1.25;
+}

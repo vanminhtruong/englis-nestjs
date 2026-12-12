@@ -88,7 +88,7 @@ const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 const toast = useToast();
-const isDark = ref(false);
+const isDark = ref(document.documentElement.classList.contains("dark"));
 const isMobileMenuOpen = ref(false);
 const isMobileAccountMenuOpen = ref(false);
 const isMobileVocabMenuOpen = ref(false);
@@ -195,8 +195,9 @@ onMounted(async () => {
       }
 
       // Apply theme from user profile
-      const theme = authStore.user?.theme || "light";
-      console.log("Applying theme:", theme, "from user:", authStore.user);
+      const savedTheme = authStore.user?.theme;
+      const theme = savedTheme === "light" || savedTheme === "dark"
+        ? savedTheme : (document.documentElement.classList.contains("dark") ? "dark" : "light");
       isDark.value = theme === "dark";
       applyTheme(theme);
 
@@ -261,6 +262,7 @@ watch(
     isDark.value = theme === "dark";
     applyTheme(theme);
   },
+  { immediate: true, flush: "sync" },
 );
 
 const toggleTheme = async () => {

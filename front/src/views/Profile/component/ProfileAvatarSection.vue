@@ -11,7 +11,7 @@
       <ProfileAvatarFrame v-if="activeSeasonalEvent" :event-id="activeSeasonalEvent.id" />
       <div
         v-else
-        class="absolute -inset-1 bg-gradient-to-r from-primary-500 to-purple-600 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-500"
+        data-normal-role="glow" class="absolute -inset-1 bg-gradient-to-r from-primary-500 to-purple-600 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-500"
       ></div>
       <div
         class="relative w-32 h-32 rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 shadow-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center cursor-pointer transform transition-transform duration-300 group-hover:scale-105"

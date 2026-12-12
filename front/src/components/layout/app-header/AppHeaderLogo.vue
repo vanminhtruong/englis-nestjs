@@ -90,7 +90,9 @@ const loadedSource = ref<string>();
 const artworkReady = computed(() => !!brandArtwork.value && brandArtwork.value === loadedSource.value);
 const brandName = computed(() => t("common.appName"));
 const animateWordmark = computed(() => !props.footer || !brandArtwork.value);
-const wordmarkParts = computed(() => animateWordmark.value ? brandName.value.split("") : [brandName.value]);
+// Keep connected calligraphic lettering intact during Tet. The same
+// existing wordmark animation plays on the full word instead of each letter.
+const wordmarkParts = computed(() => animateWordmark.value && props.seasonalEventId !== "tet" ? brandName.value.split("") : [brandName.value]);
 
 function markArtworkReady(event: Event) {
   loadedSource.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? undefined;

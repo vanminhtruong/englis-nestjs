@@ -1,12 +1,12 @@
 <template>
   <Teleport to="body">
-    <Transition name="share-fade">
+    <Transition name="app-modal" appear>
       <div
         v-if="show"
         class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[9999] p-3 sm:p-4"
       >
         <div
-          data-seasonal-dialog class="bg-white dark:bg-black rounded-3xl shadow-2xl max-w-md w-full border border-gray-200 dark:border-white/10 overflow-hidden"
+          data-app-modal-panel data-seasonal-dialog class="bg-white dark:bg-black rounded-3xl shadow-2xl max-w-md w-full border border-gray-200 dark:border-white/10 overflow-hidden"
           role="dialog"
           aria-modal="true"
           :aria-label="t('dataShare.modal.title')"
@@ -15,7 +15,7 @@
             class="p-5 sm:p-6 border-b border-black/5 dark:border-white/10 flex items-start justify-between gap-4"
           >
             <h2
-              class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent dark:from-primary-400 dark:to-purple-400"
+              data-normal-role="title" class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent dark:from-primary-400 dark:to-purple-400"
             >
               {{ t("dataShare.modal.title") }}
             </h2>
@@ -86,7 +86,7 @@
             <div class="flex gap-3 pt-1">
               <button
                 type="submit"
-                class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 transition disabled:opacity-70 disabled:cursor-not-allowed"
+                data-normal-role="action" class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 transition disabled:opacity-70 disabled:cursor-not-allowed"
                 :disabled="sending || !email.trim()"
               >
                 <span v-if="!sending">{{ t("dataShare.modal.send") }}</span>
@@ -174,13 +174,4 @@ async function submit() {
 }
 </script>
 
-<style scoped>
-.share-fade-enter-active,
-.share-fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-.share-fade-enter-from,
-.share-fade-leave-to {
-  opacity: 0;
-}
-</style>
+

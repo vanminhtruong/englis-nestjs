@@ -1,10 +1,11 @@
 <template>
+  <Transition name="app-modal" appear>
   <div
     v-if="show"
     class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4"
   >
     <div
-      data-seasonal-dialog class="bg-white dark:bg-white/5 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col backdrop-blur-lg"
+      data-app-modal-panel data-seasonal-dialog class="bg-white dark:bg-white/5 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col backdrop-blur-lg"
     >
       <!-- Header -->
       <div
@@ -162,7 +163,7 @@
             </h4>
             <div class="flex gap-2">
               <span
-                class="px-3 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-sm font-semibold"
+                data-normal-role="chip" class="px-3 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-sm font-semibold"
               >
                 ✓ {{ vocabulary?.correctCount || 0 }}
               </span>
@@ -256,6 +257,7 @@
       </div>
     </div>
   </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">

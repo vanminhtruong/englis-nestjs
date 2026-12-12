@@ -42,6 +42,9 @@ export class User {
     @Column({ default: false })
     seasonalThemesEnabled: boolean;
 
+    @Column({ default: true })
+    normalPatternEnabled: boolean;
+
     @Column({ type: 'varchar', default: 'grid' })
     vocabularyLayout: VocabularyLayout;
 

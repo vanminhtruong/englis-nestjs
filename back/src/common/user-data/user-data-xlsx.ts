@@ -310,6 +310,7 @@ export async function snapshotToXlsxBuffer(snapshot: UserDataSnapshot): Promise<
         { header: 'Preferred Voice', key: 'preferredVoiceKey', width: 38 },
         { header: 'Vocabulary Tree Diagram', key: 'vocabularyTreeDiagram', width: 24 },
         { header: 'Seasonal Themes', key: 'seasonalThemesEnabled', width: 18 },
+        { header: 'Normal Pattern', key: 'normalPatternEnabled', width: 18 },
       ],
       [{ ...snapshot.preferences }],
     );
@@ -477,6 +478,7 @@ export async function xlsxBufferToSnapshot(buffer: Buffer): Promise<UserDataSnap
       preferredVoiceKey: preferences.has('Preferred Voice') ? orNull(preferences.text('Preferred Voice')) : undefined,
       vocabularyTreeDiagram: preferences.text('Vocabulary Tree Diagram') ? preferences.yes('Vocabulary Tree Diagram') : undefined,
       seasonalThemesEnabled: preferences.text('Seasonal Themes') ? preferences.yes('Seasonal Themes') : undefined,
+      normalPatternEnabled: preferences.text('Normal Pattern') ? preferences.yes('Normal Pattern') : undefined,
     };
   }
 

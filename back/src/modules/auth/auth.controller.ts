@@ -92,6 +92,7 @@ export class AuthController {
       totalWords: req.user.totalWords,
       theme: req.user.theme || 'light',
       seasonalThemesEnabled: req.user.seasonalThemesEnabled,
+      normalPatternEnabled: req.user.normalPatternEnabled,
       vocabularyLayout: req.user.vocabularyLayout || 'grid',
       vocabularyTreeDiagram: req.user.vocabularyTreeDiagram,
       preferredVoiceKey: req.user.preferredVoiceKey || null,

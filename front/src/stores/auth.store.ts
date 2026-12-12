@@ -12,6 +12,7 @@ export interface User {
   totalWords: number
   theme?: string
   seasonalThemesEnabled?: boolean
+  normalPatternEnabled?: boolean
   vocabularyLayout?: VocabularyLayout
   vocabularyTreeDiagram?: boolean
   categoriesLayout?: 'grid' | 'list'

@@ -83,6 +83,7 @@ export interface SnapshotPreferences {
   vocabularyLayout?: User['vocabularyLayout'];
   preferredVoiceKey?: string | null;
   seasonalThemesEnabled?: boolean;
+  normalPatternEnabled?: boolean;
   vocabularyTreeDiagram?: boolean;
 }
 
@@ -873,7 +874,7 @@ export async function mergeUserDataSnapshot(
   }
 
   if (mode === 'import' && snapshot.preferences) {
-    const { theme, vocabularyLayout, preferredVoiceKey, seasonalThemesEnabled, vocabularyTreeDiagram } = snapshot.preferences;
+    const { theme, vocabularyLayout, preferredVoiceKey, seasonalThemesEnabled, vocabularyTreeDiagram, normalPatternEnabled } = snapshot.preferences;
     const userRepo = manager.getRepository(User);
     const current = await userRepo.findOneByOrFail({ id: userId });
     const changes: SnapshotPreferences = {};
@@ -890,6 +891,9 @@ export async function mergeUserDataSnapshot(
     }
     if (typeof seasonalThemesEnabled === 'boolean' && seasonalThemesEnabled !== current.seasonalThemesEnabled) {
       changes.seasonalThemesEnabled = seasonalThemesEnabled;
+    }
+    if (typeof normalPatternEnabled === 'boolean' && normalPatternEnabled !== current.normalPatternEnabled) {
+      changes.normalPatternEnabled = normalPatternEnabled;
     }
     stats.updatedPreferences = Object.keys(changes).length;
     if (stats.updatedPreferences) await userRepo.update(userId, changes);

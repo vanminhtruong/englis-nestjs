@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-150" leave-from-class="opacity-100" leave-to-class="opacity-0">
+    <Transition name="app-modal" appear>
       <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-4">
-        <div role="dialog" aria-modal="true" :aria-labelledby="headingId" class="flex max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:max-h-[90dvh] sm:rounded-3xl">
+        <div data-app-modal-panel role="dialog" aria-modal="true" :aria-labelledby="headingId" class="flex max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:max-h-[90dvh] sm:rounded-3xl">
           <header class="flex shrink-0 items-center gap-3 border-b border-black/10 p-4 dark:border-white/10 sm:px-6 sm:py-5">
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
               <component :is="getIconComponent('folder')" class="h-5 w-5" />

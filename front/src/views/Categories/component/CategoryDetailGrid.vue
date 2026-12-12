@@ -134,7 +134,7 @@
         <div class="mb-3 flex items-center justify-between gap-2 border-t border-black/10 pt-3 dark:border-white/10">
           <div class="flex min-w-0 flex-wrap gap-2">
             <span
-              class="inline-flex items-center gap-1 rounded-lg bg-blue-100 px-2 py-1 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-400" :title="t('categories.detailCorrect')"
+              data-normal-role="chip" class="inline-flex items-center gap-1 rounded-lg bg-blue-100 px-2 py-1 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-400" :title="t('categories.detailCorrect')"
             >
               <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{{ vocab.correctCount ?? 0 }}
             </span>
@@ -146,7 +146,7 @@
           </div>
           <button
             @click="$emit('open-detail-modal', vocab)"
-            class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
+            data-normal-role="control" class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
             :title="t('categories.detailViewWord')" :aria-label="t('categories.detailViewWord')"
           >
             <svg

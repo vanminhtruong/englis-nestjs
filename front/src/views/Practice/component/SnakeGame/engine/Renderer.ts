@@ -17,12 +17,14 @@ interface Particle {
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
+  private readonly fontFamily: string;
   private config: GameConfig;
   private particles: Particle[] = [];
   private foodPulse: number = 0;
 
   constructor(ctx: CanvasRenderingContext2D, config: GameConfig) {
     this.ctx = ctx;
+    this.fontFamily = getComputedStyle(ctx.canvas).fontFamily;
     this.config = config;
   }
 
@@ -132,7 +134,7 @@ export class Renderer {
     const x = food.position.x * size + size / 2;
     const y = food.position.y * size - 12;
 
-    this.ctx.font = 'bold 12px "Inter", sans-serif';
+    this.ctx.font = `bold 12px ${this.fontFamily}`;
     this.ctx.textAlign = "center";
     this.ctx.textBaseline = "bottom";
 

@@ -48,10 +48,17 @@
         </div>
       </Transition>
 
+      <ProfileNormalPattern
+        v-if="profile && !loading"
+        :enabled="profile.normalPatternEnabled !== false"
+        :saving="savingNormalPattern || savingSeasonalThemes"
+        @change="handleNormalPattern"
+      />
+
       <ProfileSeasonalThemes
         v-if="profile && !loading"
         :enabled="profile.seasonalThemesEnabled === true"
-        :saving="savingSeasonalThemes"
+        :saving="savingSeasonalThemes || savingNormalPattern"
         @change="handleSeasonalThemes"
       />
 
@@ -75,6 +82,7 @@ import AppLoading from '../../components/AppLoading.vue';
 import { defineAsyncComponent, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ProfileSeasonalThemes from "./component/ProfileSeasonalThemes.vue";
+import ProfileNormalPattern from "./component/ProfileNormalPattern.vue";
 import { useProfileState } from "./composable/manager-state/useProfileState";
 import { useProfileHandle } from "./composable/manager-handle/useProfileHandle";
 import { useProfileMount } from "./composable/manager-mount/useProfileMount";
@@ -120,6 +128,8 @@ const {
   handleImport,
   savingSeasonalThemes,
   handleSeasonalThemes,
+  savingNormalPattern,
+  handleNormalPattern,
 } = useProfileHandle(profile, form, setProfile, setLoading, setSaving);
 
 useProfileMount(loadProfile, handleProfileUpdatedFromWS);

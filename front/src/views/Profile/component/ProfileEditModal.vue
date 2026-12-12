@@ -1,21 +1,19 @@
 <template>
   <Teleport to="body">
-    <Transition name="modal-fade">
+    <Transition name="app-modal" appear>
       <div
         v-if="show"
         class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[9999] p-2 sm:p-4"
       >
-        <Transition name="modal-scale" appear>
           <div
-            v-if="show"
-            data-seasonal-dialog data-seasonal-profile class="bg-white/90 dark:bg-zinc-900/95 rounded-3xl shadow-2xl max-w-xl w-full max-h-[92dvh] flex flex-col backdrop-blur-xl border border-white/20 dark:border-white/10 overflow-hidden transform"
+            data-app-modal-panel data-seasonal-dialog data-seasonal-profile class="bg-white/90 dark:bg-zinc-900/95 rounded-3xl shadow-2xl max-w-xl w-full max-h-[92dvh] flex flex-col backdrop-blur-xl border border-white/20 dark:border-white/10 overflow-hidden transform"
           >
             <!-- Header -->
             <div
               data-seasonal-dialog-header class="p-4 sm:p-6 border-b border-black/5 dark:border-white/10 flex items-center justify-between flex-shrink-0 bg-white/50 dark:bg-black/20"
             >
               <h2
-                class="text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent dark:from-primary-400 dark:to-purple-400"
+                data-normal-role="title" class="text-2xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent dark:from-primary-400 dark:to-purple-400"
               >
                 {{ t("profile.editProfile") || "Edit Profile" }}
               </h2>
@@ -71,7 +69,7 @@
               </button>
               <button
                 type="button"
-                class="flex-1 py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 hover:shadow-primary-500/40 transform hover:-translate-y-0.5 transition-all duration-200 active:scale-98 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                data-normal-role="action" class="flex-1 py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 hover:shadow-primary-500/40 transform hover:-translate-y-0.5 transition-all duration-200 active:scale-98 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 v-if="activeTab === 'profile'"
                 :disabled="saving"
                 @click="emit('submit')"
@@ -106,10 +104,9 @@
                   <span>{{ t("common.loading") }}</span>
                 </div>
               </button>
-              <button v-else-if="hasPassword !== false" type="submit" form="profile-password-form" :disabled="passwordSaving" class="flex-1 py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 disabled:opacity-70 disabled:cursor-not-allowed">{{ t(passwordSaving ? 'common.loading' : 'profile.security.change') }}</button>
+              <button v-else-if="hasPassword !== false" type="submit" form="profile-password-form" :disabled="passwordSaving" data-normal-role="action" class="flex-1 py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 shadow-lg shadow-primary-500/30 disabled:opacity-70 disabled:cursor-not-allowed">{{ t(passwordSaving ? 'common.loading' : 'profile.security.change') }}</button>
             </div>
           </div>
-        </Transition>
       </div>
     </Transition>
   </Teleport>
@@ -156,26 +153,7 @@ watch(
 </script>
 
 <style scoped>
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.3s ease;
-}
 
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
-
-.modal-scale-enter-active,
-.modal-scale-leave-active {
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.modal-scale-enter-from,
-.modal-scale-leave-to {
-  opacity: 0;
-  transform: scale(0.95);
-}
 
 
 

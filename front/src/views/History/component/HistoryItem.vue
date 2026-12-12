@@ -79,6 +79,7 @@
             <!-- Action Type Badge -->
             <div class="flex items-center gap-2 mb-2">
               <span
+                data-normal-role="chip"
                 :class="[
                   'px-3 py-1 rounded-full text-xs font-bold uppercase',
                   history.action.startsWith('vocabulary_')
@@ -119,7 +120,7 @@
               <!-- Word Info -->
               <span
                 v-if="history.metadata?.word"
-                class="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-full"
+                data-normal-role="chip" class="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-full"
               >
                 📝 {{ history.metadata.word }}
               </span>
@@ -127,7 +128,7 @@
               <!-- Score (for practice) -->
               <span
                 v-if="history.metadata?.score !== undefined"
-                class="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-full"
+                data-normal-role="chip" class="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-full"
               >
                 🎯 {{ history.metadata.score }} pts
               </span>
@@ -135,14 +136,14 @@
               <!-- Time (for practice) -->
               <span
                 v-if="history.metadata?.timeSpent"
-                class="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 rounded-full"
+                data-normal-role="chip" class="px-3 py-1 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 rounded-full"
               >
                 ⏱️ {{ formatTime(history.metadata.timeSpent) }}
               </span>
 
               <!-- Date -->
               <span
-                class="px-3 py-1 bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-400 rounded-full"
+                data-normal-role="chip" class="px-3 py-1 bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-400 rounded-full"
               >
                 📅 {{ formatDate(history.createdAt) }}
               </span>

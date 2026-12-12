@@ -5,7 +5,7 @@
   >
     <!-- Background Decor -->
     <div
-      class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-purple-500/5 to-transparent rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"
+      data-normal-role="glow" class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-purple-500/5 to-transparent rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"
     ></div>
 
     <div class="flex justify-between items-center gap-2 mb-5 sm:mb-8 relative z-10">
@@ -14,7 +14,7 @@
       >
         <span
           data-seasonal-profile-icon
-          class="p-2 bg-purple-50 dark:bg-purple-500/10 rounded-xl text-purple-600 dark:text-purple-400"
+          data-normal-role="icon" class="p-2 bg-purple-50 dark:bg-purple-500/10 rounded-xl text-purple-600 dark:text-purple-400"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -36,7 +36,7 @@
       <button
         data-seasonal-profile-action
         @click="emit('edit')"
-        class="group flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:border-purple-500 dark:hover:border-purple-500 hover:text-purple-600 dark:hover:text-purple-400 transition-all shadow-sm active:scale-95"
+        data-normal-role="control" class="group flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:border-purple-500 dark:hover:border-purple-500 hover:text-purple-600 dark:hover:text-purple-400 transition-all shadow-sm active:scale-95"
       >
         <span>{{ t("common.edit") }}</span>
         <svg
@@ -72,7 +72,7 @@
         <div class="flex items-center gap-4">
           <div
             data-seasonal-profile-row-icon
-            class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
+            data-normal-role="icon" class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
           >
             <component :is="FullNameIcon" class="w-5 h-5" />
           </div>
@@ -95,7 +95,7 @@
         <div class="flex items-center gap-4">
           <div
             data-seasonal-profile-row-icon
-            class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500/80 dark:group-hover:text-purple-400/80 transition-colors shadow-sm"
+            data-normal-role="icon" class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500/80 dark:group-hover:text-purple-400/80 transition-colors shadow-sm"
           >
             <component :is="EmailIcon" class="w-5 h-5" />
           </div>
@@ -139,7 +139,7 @@
         <div class="flex items-center gap-4">
           <div
             data-seasonal-profile-row-icon
-            class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
+            data-normal-role="icon" class="w-10 h-10 rounded-full bg-white dark:bg-white/10 flex items-center justify-center text-gray-400 dark:text-gray-400 group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shadow-sm"
           >
             <component :is="ThemeIcon" class="w-5 h-5" />
           </div>

@@ -113,14 +113,14 @@
                     :aria-controls="diagram && inspectorOpen && active?.id === word.id ? prefix + '-inspector' : undefined"
                     :aria-current="active?.id === word.id ? 'true' : undefined"  :id="wordElementId(word.id)" @click="pick(branch, word.id)">
                     <span class="leaf-copy">
-                      <span class="leaf-word">{{ word.word }}</span>
-                      <span v-if="word.meaning" class="leaf-meaning">{{ displayedMeaning(word) }}</span>
+                      <span class="leaf-word">{{ displayedWord(word) }}</span>
+                      <span v-if="displayedMeaning(word)" class="leaf-meaning">{{ displayedMeaning(word) }}</span>
                     </span>
                     <svg v-if="word.isPinned" aria-hidden="true" viewBox="0 0 24 24" class="leaf-pin"><path d="m14 3 7 7-3 1-3 3v3l-2 2-8-8 2-2h3l3-3zM9 15l-6 6"/></svg>
                     <svg v-if="!wide || diagram" class="leaf-more" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
                   </button>
                   <label class="tree-tick">
-                    <input type="checkbox" :checked="selected.has(word.id)" :aria-label="t('vocabulary.tree.selectWord', {word: word.word})" @change="emit('selectBranch', [word.id])" />
+                    <input type="checkbox" :checked="selected.has(word.id)" :aria-label="t('vocabulary.tree.selectWord', {word: displayedWord(word)})" @change="emit('selectBranch', [word.id])" />
                     <span class="tree-tick-box" aria-hidden="true">
                       <svg viewBox="0 0 16 16"><path class="tree-tick-mark" d="m3.5 8 3 3 6-6"/><path class="tree-tick-dash" d="M4.5 8h7"/></svg>
                     </span>
@@ -160,7 +160,7 @@
       <div :class="diagram ? 'diagram-inspector tree-palette' : 'tree-reader'" data-tree-detail
         :data-tree-inspector="diagram || undefined" :data-side="diagram ? inspectorSide : undefined"
         :id="diagram ? prefix + '-inspector' : undefined" :role="diagram ? 'region' : undefined"
-        :aria-label="diagram ? active.word : undefined" @keydown.esc="handleReaderEscape">
+        :aria-label="diagram ? displayedWord(active) : undefined" @keydown.esc="handleReaderEscape">
         <div class="reader-head">
           <div class="reader-location"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v7a2 2 0 0 0 2 2h9m-4-4 4 4-4 4"/></svg><span>{{ activeBranch?.label }}</span></div>
           <button v-if="diagram" type="button" ref="readerClose" class="reader-close" :aria-label="t('vocabulary.close')" @click="closeInspector">
@@ -185,7 +185,7 @@ import Pagination from '@/components/Pagination.vue'
 import VocabularyTreeBranches from './VocabularyTreeBranches.vue'
 import { settleDisclosureReveals } from '@/directives/scrollReveal'
 import type { Vocabulary } from '@/stores/vocabulary.store'
-import { displayedMeaning, synonymEntries } from '../utils/synonyms'
+import { displayedMeaning, displayedWord, synonymEntries } from '../utils/synonyms'
 import { groupVocabulary, treeModes, type TreeMode } from '../utils/vocabularyTree'
 
 const props = defineProps<{ vocabularies: Vocabulary[]; selectedIds: string[]; categoryIds: string[]; resultScope: string; diagram: boolean; diagramBusy: boolean }>()
@@ -249,7 +249,7 @@ const rootOptions = computed(() => branches.value.map(branch => ({
   value: branch.key,
   label: branch.label,
   hint: t('vocabulary.tree.groupWordCount', { count: branch.words.length }),
-  searchText: branch.words.map(word => word.word).join(' '),
+  searchText: branch.words.flatMap(word => [word.word, ...synonymEntries(word).map(entry => entry.word)]).join(' '),
 })))
 const groupElementId = (key: string) => prefix + '-group-' + key
 function showGroupPage(key: string) {
@@ -278,7 +278,7 @@ const jumpOptions = computed(() => new Map(branches.value.filter(branch => branc
   const resumeId = lastRead.value.get(branch.key)
   const options = branch.words.map((word, index) => ({
     value: word.id,
-    label: word.id === resumeId ? t('vocabulary.tree.resumeBranch', { word: word.word }) : word.word,
+    label: word.id === resumeId ? t('vocabulary.tree.resumeBranch', { word: displayedWord(word) }) : displayedWord(word),
     hint: displayedMeaning(word),
     searchText: [word.word, word.meaning, displayedMeaning(word), word.pronunciation, String(index + 1),
       ...synonymEntries(word).flatMap(entry => [entry.word, entry.meaning, entry.pronunciation])].filter(Boolean).join(' '),
@@ -516,7 +516,7 @@ const activeBranch = computed(() => branches.value.find(b => b.words.some(w => w
 const readerPagination = computed(() => ({
   page: ordered.value.findIndex(word => word.id === active.value?.id) + 1,
   pageCount: ordered.value.length,
-  label: t('vocabulary.tree.title') + ' · ' + (active.value?.word ?? ''),
+  label: t('vocabulary.tree.title') + ' · ' + displayedWord(active.value),
   previousLabel: t('vocabulary.tree.previous'),
   nextLabel: t('vocabulary.tree.next'),
 }))

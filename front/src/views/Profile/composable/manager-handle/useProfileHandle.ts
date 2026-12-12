@@ -17,6 +17,7 @@ export function useProfileHandle(
   const authStore = useAuthStore()
   const { t } = useI18n()
   const savingSeasonalThemes = ref(false)
+  const savingNormalPattern = ref(false)
 
   const loadProfile = async () => {
     setLoading(true)
@@ -55,7 +56,7 @@ export function useProfileHandle(
   }
 
   const handleSeasonalThemes = async (enabled: boolean) => {
-    if (!profile.value || savingSeasonalThemes.value) return
+    if (!profile.value || savingSeasonalThemes.value || savingNormalPattern.value) return
     savingSeasonalThemes.value = true
     try {
       const result = await profileService.updateProfile({ seasonalThemesEnabled: enabled })
@@ -69,6 +70,29 @@ export function useProfileHandle(
       showSuccess(t('seasonalThemes.saved'))
     } finally {
       savingSeasonalThemes.value = false
+    }
+  }
+
+  const handleNormalPattern = async (enabled: boolean) => {
+    if (!profile.value || savingNormalPattern.value || savingSeasonalThemes.value) return
+    const userId = profile.value.id
+    savingNormalPattern.value = true
+    try {
+      const result = await profileService.updateProfile({ normalPatternEnabled: enabled })
+      // A late response must not overwrite a different signed-in account.
+      if (authStore.user?.id !== userId || profile.value?.id !== userId) return
+      if (!result.success || result.data?.id !== userId || result.data.normalPatternEnabled !== enabled) {
+        showError(t('profile.normalPattern.saveError'))
+        return
+      }
+      // Merge only this preference so unrelated profile/form edits are retained.
+      profile.value = { ...profile.value, normalPatternEnabled: enabled }
+      authStore.updateUser({ normalPatternEnabled: enabled })
+      showSuccess(t('profile.normalPattern.saved'))
+    } catch {
+      if (authStore.user?.id === userId) showError(t('profile.normalPattern.saveError'))
+    } finally {
+      savingNormalPattern.value = false
     }
   }
 
@@ -122,5 +146,7 @@ export function useProfileHandle(
     handleImport,
     savingSeasonalThemes,
     handleSeasonalThemes,
+    savingNormalPattern,
+    handleNormalPattern,
   }
 }

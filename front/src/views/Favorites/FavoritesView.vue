@@ -180,7 +180,7 @@
 
             <div class="flex flex-wrap gap-2 mb-4">
               <span
-                class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-medium"
+                data-normal-role="chip" class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-medium"
                 >✓ {{ vocab.correctCount || 0 }}</span
               >
               <span
@@ -190,7 +190,7 @@
               <span
                 v-for="tag in vocab.tags"
                 :key="tag"
-                class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-medium"
+                data-normal-role="chip" class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 rounded-lg text-xs font-medium"
                 >#{{ tag }}</span
               >
             </div>
@@ -216,7 +216,7 @@
               </p>
               <button
                 @click="openDetailModal(vocab)"
-                class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
+                data-normal-role="control" class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all"
                 title="View Details"
               >
                 <svg

@@ -1,12 +1,5 @@
 <template>
-  <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition duration-150 ease-in"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
-  >
+  <Transition name="app-modal" appear>
     <div
       v-if="show"
       role="dialog"
@@ -15,7 +8,7 @@
       class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
     >
       <div
-        class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xl backdrop-blur-lg dark:border-white/10 dark:bg-white/5"
+        data-app-modal-panel class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xl backdrop-blur-lg dark:border-white/10 dark:bg-white/5"
       >
         <header
           class="flex shrink-0 items-start justify-between gap-4 border-b border-black/10 bg-white px-5 py-5 dark:border-white/10 dark:bg-transparent sm:px-7 sm:py-6"

@@ -82,9 +82,9 @@
     </div>
 
     <!-- Game Over Modal -->
-    <Transition name="modal">
+    <Transition name="app-modal" appear>
       <div v-if="showGameOver" class="game-over-overlay">
-        <div class="game-over-modal">
+        <div data-app-modal-panel class="game-over-modal">
           <div class="modal-header">
             <span class="trophy-icon">🏆</span>
             <h2 class="modal-title">{{ t("practice.congratulations") }}</h2>
@@ -122,9 +122,9 @@
     </Transition>
 
     <!-- Start Screen -->
-    <Transition name="modal">
+    <Transition name="app-modal">
       <div v-if="!isGameStarted" class="start-overlay">
-        <div class="start-modal">
+        <div data-app-modal-panel="transition" class="start-modal">
           <div class="game-logo">🎯</div>
           <h2 class="game-title">
             {{ t("practice.ballShooting") || "Ball Shooting" }}
@@ -1058,24 +1058,6 @@ function calculateAccuracy(): number {
   font-size: 1.2rem;
 }
 
-/* Modal Transitions */
-.modal-enter-active {
-  animation: modalIn 0.3s ease;
-}
-.modal-leave-active {
-  animation: modalIn 0.3s ease reverse;
-}
-
-@keyframes modalIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
 
 /* Responsive */
 @media (max-width: 768px) {

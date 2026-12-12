@@ -11,10 +11,4 @@ const DefaultLayout = defineAsyncComponent(() => import('./layouts/DefaultLayout
   <DefaultLayout />
 </template>
 
-<style lang="postcss">
-/* Global scroll lock for modals */
-.scroll-lock {
-  overflow: hidden;
-}
 
-</style>

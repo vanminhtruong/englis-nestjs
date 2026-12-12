@@ -1,10 +1,11 @@
 <template>
+  <Transition name="app-modal" appear>
   <div
     v-if="show"
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-4"
   >
     <div
-      data-seasonal-dialog class="flex max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl backdrop-blur-lg dark:bg-black sm:max-h-[90dvh] sm:rounded-3xl"
+      data-app-modal-panel data-seasonal-dialog class="flex max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl backdrop-blur-lg dark:bg-black sm:max-h-[90dvh] sm:rounded-3xl"
     >
       <!-- Header - Fixed -->
       <div
@@ -542,6 +543,7 @@
       </div>
     </div>
   </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">

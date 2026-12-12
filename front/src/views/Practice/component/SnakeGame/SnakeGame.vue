@@ -367,7 +367,7 @@ async function startGame() {
 .snake-canvas { display: block; width: 100%; height: auto; max-height: none; }
 .snake-current-word { min-width: 0; flex: 1; justify-content: center; border-radius: 0.85rem; text-align: center; }
 .snake-word-content { display: flex; flex-direction: column; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
-.snake-pronunciation { font-size: 0.75rem; font-family: monospace; opacity: 0.8; }
+.snake-pronunciation { font-size: 0.75rem; font-family: var(--app-font-ipa); opacity: 0.8; }
 .game-stats { flex: none; }
 .game-header .back-button { flex: none; }
 @media (min-width: 768px) {

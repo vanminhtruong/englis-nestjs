@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-150" leave-from-class="opacity-100" leave-to-class="opacity-0">
+    <Transition name="app-modal" appear>
       <div v-if="visible" data-ipa-modal class="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 p-2 backdrop-blur-sm sm:p-4">
-        <div role="dialog" aria-modal="true" :aria-label="t('vocabulary.ipaBuilder')" data-learning-modal-shell class="flex h-[94dvh] max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:h-[88dvh] sm:rounded-3xl">
+        <div role="dialog" aria-modal="true" :aria-label="t('vocabulary.ipaBuilder')" data-app-modal-panel data-learning-modal-shell class="flex h-[94dvh] max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-black sm:h-[88dvh] sm:rounded-3xl">
           <header class="flex shrink-0 items-center gap-3 border-b border-black/10 p-3 dark:border-white/10 sm:px-6 sm:py-4">
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
@@ -23,7 +23,7 @@
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 3a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></svg>
                 </button>
               </div>
-              <input id="ipa-builder-input" data-ipa-input v-model="currentPronunciation" type="text" autocomplete="off" spellcheck="false" placeholder="/.../" class="w-full min-w-0 rounded-xl border border-black/10 bg-white px-3 py-2.5 font-mono text-xl font-semibold text-black outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-white/10 dark:bg-black dark:text-white sm:text-3xl"/>
+              <input id="ipa-builder-input" data-ipa-input v-model="currentPronunciation" type="text" autocomplete="off" spellcheck="false" placeholder="/.../" class="w-full min-w-0 rounded-xl border border-black/10 bg-white px-3 py-2.5 font-ipa text-xl font-semibold text-black outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-white/10 dark:bg-black dark:text-white sm:text-3xl"/>
               <div class="mt-2 flex flex-wrap items-center gap-2">
                 <button type="button" data-ipa-backspace :disabled="!currentPronunciation" @click="removeLastSymbol" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-black/70 hover:border-primary-500 disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-white/80"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 5H9l-7 7 7 7h12zM12 9l6 6m0-6-6 6"/></svg>{{ t('vocabulary.backspace') }}</button>
                 <button type="button" data-ipa-clear :disabled="!currentPronunciation" @click="clearPronunciation" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-black/60 hover:bg-black/5 disabled:opacity-40 dark:text-white/60 dark:hover:bg-white/10">{{ t('vocabulary.clear') }}</button>
@@ -38,7 +38,7 @@
                   <span class="rounded-md bg-black/5 px-2 py-0.5 text-xs tabular-nums text-black/50 dark:bg-white/10 dark:text-white/50">{{ group.symbols.length }}</span>
                 </div>
                 <div class="grid grid-cols-4 gap-1.5 xs:grid-cols-5 sm:grid-cols-6 sm:gap-2">
-                  <button v-for="(symbol,index) in group.symbols" :key="index" type="button" data-ipa-symbol @click="addSymbol(symbol)" class="min-h-[44px] min-w-0 rounded-xl border border-black/10 bg-white px-1 py-2 text-center font-mono text-lg font-medium text-black transition hover:border-primary-400 hover:bg-primary-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-primary-400/60 dark:hover:bg-primary-500/10 sm:text-xl">{{ symbol }}</button>
+                  <button v-for="(symbol,index) in group.symbols" :key="index" type="button" data-ipa-symbol @click="addSymbol(symbol)" class="min-h-[44px] min-w-0 rounded-xl border border-black/10 bg-white px-1 py-2 text-center font-ipa text-lg font-medium text-black transition hover:border-primary-400 hover:bg-primary-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-primary-400/60 dark:hover:bg-primary-500/10 sm:text-xl">{{ symbol }}</button>
                 </div>
               </section>
             </div>

@@ -44,12 +44,12 @@
             {{ difficultyText }}
           </span>
           <div v-if="vocabulary.tags && vocabulary.tags.length > 0" class="flex flex-wrap items-center gap-2">
-            <span v-for="tag in vocabulary.tags" :key="tag" class="px-3 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 text-xs font-medium">
+            <span v-for="tag in vocabulary.tags" :key="tag" data-normal-role="chip" class="px-3 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 text-xs font-medium">
               #{{ tag }}
             </span>
           </div>
           <div class="flex gap-2">
-            <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs">
+            <span data-normal-role="chip" class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-lg text-xs">
               ✓ {{ vocabulary.correctCount || 0 }}
             </span>
             <span class="px-2 py-1 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-xs">
@@ -58,7 +58,7 @@
           </div>
           <button 
             @click="$emit('view-detail')" 
-            class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all ml-auto" 
+            data-normal-role="control" class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all ml-auto" 
             title="View Details"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

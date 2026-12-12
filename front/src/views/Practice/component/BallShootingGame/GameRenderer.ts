@@ -21,6 +21,7 @@ interface ShootEffect {
 
 export class GameRenderer {
   private ctx: CanvasRenderingContext2D;
+  private readonly fontFamily: string;
   private config: IGameConfig;
   private animationId: number | null = null;
   private backgroundGradient: CanvasGradient | null = null;
@@ -32,6 +33,7 @@ export class GameRenderer {
     if (!ctx) throw new Error("Could not get canvas context");
 
     this.ctx = ctx;
+    this.fontFamily = getComputedStyle(canvas).fontFamily;
     this.config = config;
     this.cannon = {
       x: config.canvasWidth / 2,
@@ -345,7 +347,7 @@ export class GameRenderer {
 
     // Draw word text
     this.ctx.fillStyle = "white";
-    this.ctx.font = `bold ${Math.max(12, radius * 0.35)}px 'Inter', sans-serif`;
+    this.ctx.font = `bold ${Math.max(12, radius * 0.35)}px ${this.fontFamily}`;
     this.ctx.textAlign = "center";
     this.ctx.textBaseline = "middle";
     this.ctx.shadowColor = "rgba(0, 0, 0, 0.5)";

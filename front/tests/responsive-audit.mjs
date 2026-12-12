@@ -36,7 +36,13 @@ const treeInnerPagerAudit = process.argv.includes('--tree-inner-pager')
 const diagramScrollAudit = process.argv.includes('--diagram-scroll')
 const treeLongAudit = diagramScrollAudit || treeInnerPagerAudit || treeFoldAudit || treePinAudit || treeRevealAudit || process.argv.includes('--tree-long')
 const treeGroupsAudit = process.argv.includes('--tree-groups')
-const treeAudit = treeLongAudit || treeGroupsAudit || process.argv.includes('--tree-only')
+const treeSynonymAudit = process.argv.includes('--tree-synonym-only')
+const heroContrastAudit = process.argv.includes('--home-hero-contrast')
+const seasonalFontAudit = process.argv.includes('--seasonal-font-only')
+const fontAudit = seasonalFontAudit || process.argv.includes('--typography-only')
+const modalMotionAudit = process.argv.includes('--modal-motion-only')
+let delayThemeBoot = false
+const treeAudit = treeSynonymAudit || treeLongAudit || treeGroupsAudit || process.argv.includes('--tree-only')
 const seasonalAudit = process.argv.includes('--seasonal-only')
 const profileHoverAudit = process.argv.includes('--profile-hover-only')
 const seasonalHeadingAudit = process.argv.includes('--seasonal-heading-only')
@@ -63,7 +69,7 @@ const base = 'http://127.0.0.1:' + (seasonalHeadingAudit ? '5269' : gameModalAud
 const api = 'http://127.0.0.1:3055'
 const treeFrameScreenshot = process.argv.includes('--tree-frame-screenshot')
 const debugPort = seasonalHeadingAudit ? 9391 : treeFrameScreenshot ? 9377 : vocabularySearchFocusAudit ? 9379 : treeInnerPagerAudit ? 9381 : 9348
-const output = seasonalHeadingAudit ? resolve(tmpdir(), 'seasonal-heading-audit.json') : treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
+const output = seasonalFontAudit ? resolve(tmpdir(), 'seasonal-typography-audit.json') : modalMotionAudit ? resolve(tmpdir(), 'modal-motion-audit.json') : fontAudit ? resolve(tmpdir(), 'typography-audit.json') : seasonalHeadingAudit ? resolve(tmpdir(), 'seasonal-heading-audit.json') : treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -72,7 +78,7 @@ const defaultRoutes = ['/', '/about', '/login', '/forgot-password', '/register',
   '/favorites', '/history', '/profile', '/voice-settings', '/categories', '/categories/audit-category',
   '/tags', '/tags/audit-tag', '/practice', '/srs', '/learning-progress']
 const seasonalLoadingRoutes = ['/vocabulary', '/vocabulary/by-date', '/favorites', '/history', '/categories', '/tags', '/profile', '/learning-progress']
-const routes = selectedRoutes || (filtersOnly || treeAudit || vocabularySearchFocusAudit ? ['/vocabulary'] : dateDisclosureAudit ? ['/vocabulary/by-date'] : backgroundPickerAudit ? ['/vocabulary', '/vocabulary/by-date'] : seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
+const routes = selectedRoutes || (modalMotionAudit ? ['/tests/fixtures/modal-motion.html'] : filtersOnly || treeAudit || vocabularySearchFocusAudit ? ['/vocabulary'] : dateDisclosureAudit ? ['/vocabulary/by-date'] : backgroundPickerAudit ? ['/vocabulary', '/vocabulary/by-date'] : seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
 const guestRoutes = new Set(['/login', '/forgot-password', '/register'])
 const tempDir = mkdtempSync(resolve(tmpdir(), 'vocab-responsive-'))
 const children = []
@@ -139,7 +145,11 @@ if (treePinAudit) {
 let treePinWrites = 0;
 const posWrites = [];
 const synonymWrites=[];
-if(synonymAudit){words[0].partOfSpeech='noun';words[0].synonyms=[{word:'design',pronunciation:'/design/',partOfSpeech:'verb',meaning:'design-specific-meaning'},{word:'construction',pronunciation:''},...Array.from({length:18},(_,i)=>({word:'Related '+(i+1),pronunciation:'/test/',partOfSpeech:'noun'}))];}
+if(synonymAudit || treeSynonymAudit){words[0].partOfSpeech='noun';words[0].synonyms=[{word:'design',pronunciation:'/design/',partOfSpeech:'verb',meaning:'design-specific-meaning'},{word:'construction',pronunciation:''},...Array.from({length:18},(_,i)=>({word:'Related '+(i+1),pronunciation:'/test/',partOfSpeech:'noun'}))];}
+if (treeSynonymAudit) {
+  words[0].synonyms = [{word:'design',pronunciation:'/design/',partOfSpeech:'verb',meaning:'design-specific-meaning'}, {word:'construction',pronunciation:''}];
+  for (let i=0;i<5;i++) words.push({...words[0],id:'tree-synonym-neighbor-'+i,word:'Neighbor '+i,synonyms:[],selectedSynonym:null,image:null});
+}
 const tabRequests=[];
 const auditTabs=[{id:'tab1',name:'English',icon:'book',vocabularies:words}];
 let uploadActive=null;
@@ -200,7 +210,7 @@ function mockPayload(url, method, postData, currentRoute) {
     treePinWrites++;
     return {...row};
   }
-  if(synonymAudit && path.endsWith('/selected-synonym') && method==='PATCH') {
+  if((synonymAudit || treeSynonymAudit) && path.endsWith('/selected-synonym') && method==='PATCH') {
     const row=words.find(w=>w.id===path.split('/')[2])||synonymWrites.find(w=>w.id===path.split('/')[2]);
     const body=JSON.parse(postData||'{}'); if(!row)return null; row.selectedSynonym=body.selectedSynonym; return {id:row.id,selectedSynonym:row.selectedSynonym};
   }
@@ -212,7 +222,7 @@ function mockPayload(url, method, postData, currentRoute) {
     const row=words.find(w=>w.id===path.split('/')[2])||synonymWrites.find(w=>w.id===path.split('/')[2]);
     if(row)Object.assign(row,JSON.parse(postData||'{}'));return row;
   }
-  if(synonymAudit && path==='/vocabulary' && method==='GET')return {data:[...words,...synonymWrites],meta:{page:1,limit:6,total:words.length+synonymWrites.length,pageCount:1}};
+  if((synonymAudit || treeSynonymAudit) && path==='/vocabulary' && method==='GET')return {data:[...words,...synonymWrites],meta:{page:1,limit:6,total:words.length+synonymWrites.length,pageCount:1}};
   if (posAudit && path === '/vocabulary/check-duplicate') {
     const params=new URL(url).searchParams;
     const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -239,7 +249,7 @@ function mockPayload(url, method, postData, currentRoute) {
   if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1,meta:{page:1,limit:6,total:words.length,pageCount:1}}
   if (path === '/vocabulary/by-learning-date') {
     if (dateDisclosureAudit) return dateGroupDisclosureFixture(words[0]);
-    if (learningStatusAudit || backgroundPickerAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
+    if (fontAudit || learningStatusAudit || backgroundPickerAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
     if (datePaginationAudit) return Array.from({ length: 9 }, (_, i) => {
       const date = '2026-11-' + (24 - i);
       return { date, count: 1, vocabularies: [{ ...words[0], id: date, createdAt: date + 'T09:00:00Z' }] };
@@ -372,11 +382,12 @@ try {
     {cwd:root,env:{...process.env,VITE_API_URL:api},windowsHide:true,stdio:'ignore'})
   children.push(vite)
   await waitFor(base, (backgroundPickerAudit || dateDisclosureAudit || treeFrameScreenshot || vocabularySearchFocusAudit) ? 45000 : 15000)
-  const chrome = spawn(browserPath, ['--headless=new',...(!seasonalModelAudit && !filterMotion && !treeFoldAudit ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
+  const chrome = spawn(browserPath, ['--headless=new',...(!modalMotionAudit && !seasonalModelAudit && !filterMotion && !treeFoldAudit ? ['--disable-gpu'] : []),'--no-first-run','--no-default-browser-check',
     '--disable-background-networking','--disable-extensions','--remote-allow-origins=*',
+    ...(modalMotionAudit ? ['--disable-features=OverlayScrollbar,FluentOverlayScrollbar'] : []),
     ...(seasonalModelAudit && process.argv.includes('--seasonal-model-software') ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []),
     '--remote-debugging-port='+debugPort,'--user-data-dir='+resolve(tempDir,'browser'),'--window-size=1280,800',
-    base+'/'], {windowsHide:true,stdio:'ignore'})
+    (modalMotionAudit||fontAudit)?'about:blank':base+'/'], {windowsHide:true,stdio:'ignore'})
   children.push(chrome)
   await waitFor('http://127.0.0.1:'+debugPort+'/json/version')
   const tabs=await (await fetch('http://127.0.0.1:'+debugPort+'/json/list')).json()
@@ -396,12 +407,19 @@ try {
       consoleWarnings.push({route:currentRoute,theme:activeTheme,type:msg.params.type,message:msg.params.args?.map(a=>a.value??a.description??'').join(' ').slice(0,500)})
     } else if (msg.method==='Fetch.requestPaused') {
       const {requestId:id,request,resourceType}=msg.params
+      if ((modalMotionAudit || seasonalFontAudit) && !request.url.startsWith(api+'/')) {
+        const allowed=request.url.startsWith(base+'/') || /^(data:|blob:)/.test(request.url)
+        if(delayThemeBoot && request.url.startsWith(base+'/src/main.ts')) await pause(700)
+        send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:id}:{requestId:id,errorReason:'Aborted'}).catch(()=>{})
+        return
+      }
       if (seasonalLoadingAudit && request.url.startsWith(base + '/')) {
         if (resourceType === 'Image') await pause(650)
         const method = resourceType === 'Image' && seasonalLoadingCase === 'image-error' ? 'Fetch.failRequest' : 'Fetch.continueRequest'
         send(method,{requestId:id,...(method === 'Fetch.failRequest' ? {errorReason:'Failed'} : {})}).catch(()=>{})
         return
       }
+      if(delayThemeBoot && request.url.startsWith(api+'/auth/me')) await pause(350)
       if (backgroundPickerAudit && request.method === 'GET' && /backgrounds\/(mine\/)?page$/.test(new URL(request.url).pathname)) await pause(500)
       if (seasonalLoadingAudit && request.method === 'GET') {
         const path = new URL(request.url).pathname
@@ -418,12 +436,13 @@ try {
   await send('Page.enable')
   await send('Runtime.enable')
   await send('Network.enable')
+  if(fontAudit){await send('DOM.enable');await send('CSS.enable')}
   if (diagramScrollAudit && process.argv.includes('--diagram-reduced-motion')) {
     await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]})
   }
   if (seasonalModelAudit) await send('Page.addScriptToEvaluateOnNewDocument',{source:sceneProbeScript(seasonalModelFallback)})
   await send('Fetch.enable',{patterns:[
-    {urlPattern:api+'/*',requestStage:'Request'},
+    {urlPattern:(modalMotionAudit||seasonalFontAudit)?'*':api+'/*',requestStage:'Request'},
     ...(seasonalLoadingAudit ? [{urlPattern:base+'/src/assets/seasonal/spinners/*',resourceType:'Image',requestStage:'Request'}] : []),
   ]})
   if (seasonalLoadingAudit) {
@@ -459,20 +478,20 @@ try {
     for (const width of widths) {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
       if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
-      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:(diagramScrollAudit || treeFoldAudit || treeInnerPagerAudit || filtersOnly || backgroundPickerAudit) ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:(seasonalFontAudit || modalMotionAudit || diagramScrollAudit || treeFoldAudit || treeInnerPagerAudit || filtersOnly || backgroundPickerAudit) ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
       if (backgroundPickerAudit) await send('Emulation.setTouchEmulationEnabled',{enabled:width < 768})
       for (const route of routes) {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
         await evaluate(`localStorage.setItem('theme',${JSON.stringify(theme)});${defaultLocaleAudit?"localStorage.removeItem('locale')":"localStorage.setItem('locale',"+JSON.stringify(locale)+")"};localStorage.${guestRoutes.has(route)?'removeItem':'setItem'}('token'${guestRoutes.has(route)?'':",'mobile-audit-only'"});`)
-        const auditStorage = seasonalHeadingAudit || vocabularySearchFocusAudit || filtersOnly || treeAudit || dateDisclosureAudit || backgroundPickerAudit || seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
-          if (${JSON.stringify(seasonalHeadingAudit && guestRoutes.has(route))}) localStorage.removeItem('token'); else localStorage.setItem('token', 'mobile-audit-only');
+        const auditStorage = modalMotionAudit || fontAudit || heroContrastAudit || seasonalHeadingAudit || vocabularySearchFocusAudit || filtersOnly || treeAudit || dateDisclosureAudit || backgroundPickerAudit || seasonalModelAudit || profileHoverAudit || dateProgressAudit || datePaginationAudit || learningStatusAudit || snakeBoardAudit ? await send('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+          if (${JSON.stringify((fontAudit || seasonalHeadingAudit) && guestRoutes.has(route))}) localStorage.removeItem('token'); else localStorage.setItem('token', 'mobile-audit-only');
           localStorage.setItem('theme', ${JSON.stringify(theme)});
           localStorage.setItem('locale', ${JSON.stringify(locale)});
           localStorage.removeItem('vocabmaster.seasonal-preview');
         } catch {}` }) : null;
-        await send('Page.navigate',{url:base+route},30000)
-        if (auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: auditStorage.identifier });
+        await send('Page.navigate',{url:base+route+((modalMotionAudit||heroContrastAudit||fontAudit)?'?ui-audit='+theme+'-'+width:'')},30000)
+        if (auditStorage && !heroContrastAudit && !fontAudit && !modalMotionAudit) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: auditStorage.identifier });
         if (seasonalLoadingAudit) {
           const expectsArtwork = seasonalLoadingCase === 'preview' || seasonalLoadingCase === 'automatic';
           const counts = await evaluate(`(async () => {
@@ -499,6 +518,234 @@ try {
         }
         await pause(900)
 
+        if (modalMotionAudit) {
+          const ready=await evaluate(`(async()=>{for(let i=0;i<600;i++){if(window.modalMotionReady)return true;await new Promise(r=>setTimeout(r,50))}return false})()`,35000);
+          if(!ready)throw Error('Modal fixture failed to load: '+JSON.stringify(errors.slice(-3)));
+          if(auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:auditStorage.identifier});
+          const palette=await evaluate('window.runPaletteAudit()',30000);
+          const rows=await evaluate('window.runModalMotionAudit(false)',65000);
+          await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+          const reduced=await evaluate('window.runModalMotionAudit(true)',30000);
+          await send('Emulation.setEmulatedMedia',{features:[]});
+          for(const row of [...rows,...reduced]) if(!row.ok) console.error('MODAL_FAIL '+JSON.stringify(row));
+          console.log('PALETTE '+theme+' '+JSON.stringify(palette));
+          console.log('MODAL_MOTION '+JSON.stringify({theme,width,total:rows.length,passed:rows.filter(r=>r.ok).length,reduced:reduced.length,reducedPassed:reduced.filter(r=>r.ok).length,p95Max:Math.max(...rows.map(r=>r.p95||0)),errors:errors.length}));
+          scenarioResults.push({theme,width,route,scenario:'palette',activated:palette.ok,visiblePanel:palette.ok,...palette});
+          for(const [kind,list] of [['modal-motion',rows],['reduced-motion',reduced]]) for(const row of list) scenarioResults.push({theme,width,route,scenario:kind,activated:row.ok,visiblePanel:row.ok,...row});
+          console.log('MODAL_EXIT '+JSON.stringify({theme,passed:rows.filter(r=>r.exit).length,total:rows.length,maxLayoutShift:Math.max(...rows.map(r=>r.layoutShift||0)),unlocked:rows.filter(r=>r.unlocked).length}));
+          if(theme==='dark') {
+            // Real entrypoint, not the component fixture. Hold the main module
+            // and profile response to expose any flash before hydration.
+            currentRoute='/';
+            await send('Page.navigate',{url:base+'/'});
+            await evaluate(`(async()=>{for(let i=0;i<240;i++){if(location.pathname==='/'&&document.querySelector('.seasonal-header')&&document.documentElement.classList.contains('dark'))return true;await new Promise(r=>setTimeout(r,50))}throw Error('Initial dark page did not mount')})()`,15000);
+            const boot=(await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+              const audit = window.__darkBootAudit = {frames:0,preApp:0,light:0,rootLight:0,schemeWrong:0};
+              let mountedFrames=0;
+              const sample=()=>{
+                if(document.querySelector('meta[name="theme-color"]')) {
+                  const root=document.documentElement;
+                  const rootStyle=getComputedStyle(root);
+                  const appMounted=!!document.querySelector('.seasonal-header');
+                  const bright=color=>{const nums=color.match(/[0-9.]+/g)?.map(Number)||[];return nums.length>=3&&(nums.length<4||nums[3]>0.05)&&Math.min(...nums.slice(0,3))>150};
+                  audit.frames++;
+                  if(!appMounted)audit.preApp++;else mountedFrames++;
+                  if(!root.classList.contains('dark'))audit.light++;
+                  if(bright(rootStyle.backgroundColor)||document.body&&bright(getComputedStyle(document.body).backgroundColor))audit.rootLight++;
+                  if(rootStyle.colorScheme!=='dark')audit.schemeWrong++;
+                  if(mountedFrames>=20){audit.done=true;return}
+                }
+                requestAnimationFrame(sample);
+              };
+              requestAnimationFrame(sample);
+            `})).identifier;
+            delayThemeBoot=true;
+            await send('Network.setCacheDisabled',{cacheDisabled:true});
+            await send('Page.reload',{ignoreCache:true});
+            await pause(1000);
+            const bootResult=await evaluate(`(async()=>{for(let i=0;i<300;i++){if(window.__darkBootAudit?.done)return window.__darkBootAudit;await new Promise(r=>setTimeout(r,50))}return window.__darkBootAudit||{done:false}})()`,18000);
+            delayThemeBoot=false;
+            await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:boot});
+            await send('Network.setCacheDisabled',{cacheDisabled:false});
+            const bootOK=!!bootResult.done&&bootResult.preApp>0&&bootResult.light===0&&bootResult.rootLight===0&&bootResult.schemeWrong===0;
+            console.log('DARK_BOOT '+JSON.stringify({ok:bootOK,...bootResult}));
+            scenarioResults.push({theme,width,route:'/',scenario:'dark-reload',activated:bootOK,visiblePanel:bootOK,...bootResult});
+          }
+          continue;
+        }
+
+        if (seasonalFontAudit) {
+          await evaluate('performance.setResourceTimingBufferSize(10000)');
+          const catalog=[['newYear','space-grotesk','Space Grotesk'],['tet','dancing-script','Dancing Script'],['womensDay','playfair-display','Playfair Display'],['hungKings','noto-serif','Noto Serif'],['aprilMay','saira','Saira'],['nationalDay','roboto-slab','Roboto Slab'],['midAutumn','lora','Lora'],['vietnamWomensDay','cormorant-garamond','Cormorant Garamond'],['halloween','grenze-gotisch','Grenze Gotisch'],['teachersDay','literata','Literata'],['christmas','fraunces','Fraunces']];
+          const chosen=route==='/about'?catalog:catalog.filter(([id])=>['tet','halloween','christmas'].includes(id));
+          const initial=await evaluate(`(async()=>{
+            const pause=ms=>new Promise(r=>setTimeout(r,ms));
+            const wait=async(fn,label)=>{for(let i=0;i<240;i++){const v=fn();if(v)return v;await pause(50)}throw Error('Seasonal typography: '+label)};
+            const heading=()=>[...document.querySelectorAll('main h1,main h2,main .page-title')].find(el=>el.id!=='seasonal-event-title'&&el.getClientRects().length&&el.textContent.trim()&&!el.hasAttribute('data-displayed-word'));
+            await wait(()=>document.querySelector('.seasonal-header-inner')&&heading()&&!document.body.dataset.seasonalEvent,'normal page');
+            await document.fonts.ready;
+            const font=el=>getComputedStyle(el).fontFamily;
+            const urls=performance.getEntriesByType('resource').filter(e=>e.name.includes('.woff2')).map(e=>e.name);
+            const noSeasonal=${JSON.stringify(catalog.map(r=>r[1]))}.every(slug=>!urls.some(url=>url.includes(slug+'-')));
+            return {normal:font(heading()).includes('Plus Jakarta Sans Variable'),noSeasonal,body:font(document.body).includes('Plus Jakarta Sans Variable')};
+          })()`,25000);
+          if(auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:auditStorage.identifier}).catch(()=>{});
+          const passedInitial=initial.normal===true&&initial.body===true&&(route!=='/about'||initial.noSeasonal===true);
+          scenarioResults.push({theme,width,route,scenario:'normal-font',...initial,activated:passedInitial,visiblePanel:passedInitial});
+          for(const [event,slug,family] of chosen){
+            const stats=await evaluate(`(async()=>{
+              const event=${JSON.stringify(event)}, family=${JSON.stringify(family)}, slug=${JSON.stringify(slug)};
+              const key='vocabmaster.seasonal-preview', pause=ms=>new Promise(r=>setTimeout(r,ms));
+              const wait=async(f,label)=>{for(let i=0;i<220;i++){const v=f();if(v)return v;await pause(50)}throw Error(event+': '+label)};
+              localStorage.setItem(key,event);window.dispatchEvent(new StorageEvent('storage',{key,newValue:event}));
+              await wait(()=>document.body.dataset.seasonalEvent===event,'active');
+              const heading=await wait(()=>[...document.querySelectorAll('main h1,main h2,main .page-title')].find(el=>el.id!=='seasonal-event-title'&&el.getClientRects().length&&el.textContent.trim()&&!el.hasAttribute('data-displayed-word')),'page title');
+              const probe=document.createElement('h2');probe.id='seasonal-font-glyph-probe';
+              probe.style.cssText='position:fixed;top:0;left:0;max-width:95%;font-size:24px;line-height:1.5;opacity:.01;pointer-events:none;z-index:-1';
+              probe.textContent='VocabMaster – Tiếng Việt: Chúc mừng lễ hội, Nguyễn, Đặng, Ất, Ữ, ễ, ộ, ợ, ỵ.';
+              document.body.append(probe);
+              const style=getComputedStyle(probe), matches=el=>!!el&&getComputedStyle(el).fontFamily.includes(family+' Variable');
+              const loaded=await document.fonts.load(style.fontWeight+' 24px "'+family+' Variable"',probe.textContent);
+              await document.fonts.ready;
+              await new Promise(requestAnimationFrame);
+              const banner=document.querySelector('#seasonal-event-title');
+              const brand=[...document.querySelectorAll('.seasonal-header .seasonal-brand-name')].find(el=>el.getClientRects().length);
+              const body=getComputedStyle(document.body).fontFamily.includes('Plus Jakarta Sans Variable');
+              const words=[...document.querySelectorAll('[data-displayed-word]')];
+              const protectedWords=words.every(el=>getComputedStyle(el).fontFamily.includes('Plus Jakarta Sans Variable'));
+              const fields=[...document.querySelectorAll('input,textarea,select')];
+              const protectedFields=fields.every(el=>!matches(el));
+              const fit=document.documentElement.scrollWidth<=document.documentElement.clientWidth+2;
+              const artTarget=location.pathname==='/'?document.querySelector('[data-seasonal-heading-live]'):heading;
+              const art=!!await wait(()=>artTarget?.dataset.seasonalHeadingArt&&artTarget.style.getPropertyValue('--heading-art-image').includes('data:image/png'),'heading artwork');
+              const file=[...performance.getEntriesByType('resource')].some(e=>e.name.includes(slug+'-')&&e.name.includes('.woff2')&&new URL(e.name).origin===location.origin);
+              return {title:matches(heading),banner:matches(banner),brand:matches(brand),probe:matches(probe),loaded:loaded.length>0,file,body,protectedWords,protectedFields,fit,art};
+            })()`,25000);
+            const doc=(await send('DOM.getDocument')).root.nodeId;
+            const nodeId=(await send('DOM.querySelector',{nodeId:doc,selector:'#seasonal-font-glyph-probe'})).nodeId;
+            const glyphs=nodeId?(await send('CSS.getPlatformFontsForNode',{nodeId})).fonts:[];
+            const actualGlyphs=glyphs.length>0&&glyphs.every(font=>font.isCustomFont&&font.familyName.includes(family)&&font.glyphCount>0);
+            await evaluate("document.querySelector('#seasonal-font-glyph-probe')?.remove()");
+            const pass=Object.values(stats).every(v=>v===true)&&actualGlyphs;
+            if(!pass)console.error('SEASONAL_FONT_FAIL '+JSON.stringify({event,theme,width,route,...stats,actualGlyphs,glyphs:glyphs.map(g=>({family:g.familyName,custom:g.isCustomFont,glyphs:g.glyphCount}))}));
+            scenarioResults.push({theme,width,route,event,scenario:'seasonal-font',activated:pass,visiblePanel:pass,...stats,actualGlyphs});
+          }
+          const restored=await evaluate(`(async()=>{
+            const key='vocabmaster.seasonal-preview';localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key,newValue:null}));
+            for(let i=0;i<180;i++){
+              if(!document.body.dataset.seasonalEvent&&!document.querySelector('[data-seasonal-heading-art]')){
+                const h=document.querySelector('main h1,main h2,main .page-title');return !!h&&getComputedStyle(h).fontFamily.includes('Plus Jakarta Sans Variable');
+              }
+              await new Promise(r=>setTimeout(r,50));
+            }
+            return false;
+          })()`,15000);
+          scenarioResults.push({theme,width,route,scenario:'seasonal-font-restored',activated:restored===true,visiblePanel:restored===true});
+          const eventRows=scenarioResults.filter(row=>row.route===route&&row.theme===theme&&row.width===width&&row.scenario==='seasonal-font');
+          console.log('SEASONAL_FONTS '+JSON.stringify({theme,width,route,total:eventRows.length,passed:eventRows.filter(row=>row.activated).length,normal:passedInitial,restored}));
+          continue;
+        }
+        if (fontAudit) {
+          const result = await evaluate(`(async()=>{
+            const route=${JSON.stringify(route)}, mode=${JSON.stringify(theme)}, locale=${JSON.stringify(locale)};
+            const wait=async f=>{for(let i=0;i<300;i++){if(f())return;await new Promise(r=>setTimeout(r,50))}throw Error('Typography: route not mounted '+route+' (path='+location.pathname+', lang='+document.documentElement.lang+', dark='+document.documentElement.classList.contains('dark')+', mounted='+!!document.querySelector('#app')?.__vue_app__+')')};
+            await wait(()=>location.pathname===route&&document.querySelector('#app')?.__vue_app__&&document.documentElement.lang===locale&&document.documentElement.classList.contains('dark')===(mode==='dark')&&[...document.querySelectorAll('#app h1,#app h2,#app h3')].some(el=>el.textContent.trim()));
+            await document.fonts.ready;
+            const family=el=>getComputedStyle(el).fontFamily;
+            const matches=el=>family(el).includes('Plus Jakarta Sans Variable');
+            const visible=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+            const headings=[...document.querySelectorAll('#app h1,#app h2,#app h3')].filter(visible);
+            const controls=[...document.querySelectorAll('#app button,#app input,#app select,#app textarea')].filter(el=>visible(el)&&!el.closest('.font-chinese,.font-mono,.font-ipa')&&!el.classList.contains('font-mono')&&!el.classList.contains('font-ipa'));
+            const fonts=performance.getEntriesByType('resource').filter(e=>/\\.woff2(?:\\?|$)/i.test(e.name));
+            const localFonts=fonts.every(e=>new URL(e.name).origin===location.origin);
+            const firstParty=localFonts&&[...document.styleSheets].every(s=>!s.href||new URL(s.href).origin===location.origin);
+            const faceLoaded=[...document.fonts].some(f=>f.family.includes('Plus Jakarta Sans Variable')&&f.status==='loaded');
+            const bodyFont=matches(document.body), headingFont=headings.length>0&&headings.every(matches), controlFont=controls.every(matches);
+            const fit=document.documentElement.scrollWidth<=innerWidth+2;
+            if(route==='/'){
+              const host=document.createElement('div');host.id='font-audit-probes';host.style.cssText='position:fixed;top:0;left:0;pointer-events:none;opacity:0.01;z-index:-1;font-size:24px;font-weight:600';
+              const rows=[['latin','VocabMaster Professional'],['vi','Tiếng Việt: học từ vựng, Nguyễn, Đặng'],['ipa','/θ ð ʃ ʒ ŋ ɪ ɛ æ ə ʊ ɜː ʧ ʤ/'],['zh','词汇学习 中文练习'],['ko','한국어 어휘 학습']];
+              for(const [id,value] of rows){const span=document.createElement('div');span.id='font-audit-'+id;span.textContent=value;if(id==='ipa')span.style.fontFamily='var(--app-font-ipa)';host.append(span)}
+              document.body.append(host);
+              await Promise.all([...host.children].map(el=>document.fonts.load('600 24px '+family(el),el.textContent)));
+              await document.fonts.ready;
+              await new Promise(requestAnimationFrame);
+            }
+            return {bodyFont,headingFont,controlFont,faceLoaded,firstParty,fit,headingCount:headings.length,controlCount:controls.length,initialFontFiles:fonts.length};
+          })()`,45000);
+          if(auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:auditStorage.identifier}).catch(()=>{});
+          let glyphs=true, glyphReport;
+          if(route==='/'&&!result.exception){
+            glyphReport={};
+            const doc=(await send('DOM.getDocument')).root.nodeId;
+            for(const [id,name] of [['latin','Plus Jakarta Sans'],['vi','Plus Jakarta Sans'],['ipa','Noto Sans'],['zh','Noto Sans SC'],['ko','Noto Sans KR']]){
+              const nodeId=(await send('DOM.querySelector',{nodeId:doc,selector:'#font-audit-'+id})).nodeId;
+              const fonts=nodeId?(await send('CSS.getPlatformFontsForNode',{nodeId})).fonts:[];
+              const ok=fonts.some(f=>f.isCustomFont&&f.familyName.includes(name)&&f.glyphCount>0)&&fonts.every(f=>f.isCustomFont);
+              glyphReport[id]={ok,fonts:fonts.map(f=>({family:f.familyName,custom:f.isCustomFont,glyphs:f.glyphCount}))};
+              glyphs&&=ok;
+            }
+            await evaluate("document.querySelector('#font-audit-probes')?.remove()");
+            console.log('GLYPHS '+JSON.stringify(glyphReport));
+          }
+          const pass=!!result&&!result.exception&&['bodyFont','headingFont','controlFont','faceLoaded','firstParty','fit'].every(k=>result[k]===true)&&glyphs;
+          if(!pass)console.log('FONT FAIL '+JSON.stringify({theme,width,route,...result,glyphs,pass}));
+          scenarioResults.push({theme,width,route,scenario:'typography',...result,glyphs,activated:pass,visiblePanel:pass});
+          continue;
+        }
+        if (heroContrastAudit) {
+          // Ensure the first navigation has the seeded account and locale, even
+          // when the initial browser document is still hydrating.
+          await pause(1800);
+          if(auditStorage) await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:auditStorage.identifier}).catch(()=>{});
+          const result = await evaluate(`(async()=>{
+            const q=s=>document.querySelector(s);
+            const pause=ms=>new Promise(r=>setTimeout(r,ms));
+            const wait=async(f,name)=>{for(let i=0;i<300;i++){const v=f();if(v)return v;await pause(50)}throw Error('Home hero: '+name)};
+            const copy=await wait(()=>q('[data-home-hero-copy]'),'hero');
+            const pinia=await wait(()=>q('#app')?.__vue_app__?.config.globalProperties.$pinia,'pinia');
+            const {useAuthStore}=await import('/src/stores/auth.store.ts');
+            const auth=useAuthStore(pinia);
+            auth.setAuth({id:'audit-user',fullName:'Mobile Audit',email:'audit@example.invalid',totalWords:12,totalScore:100,normalPatternEnabled:true,seasonalThemesEnabled:false,theme:'${theme}'},'mobile-audit-only');
+            await wait(()=>q('.normal-theme-backdrop'),'pattern');
+            const title=copy.querySelector('h1'), brand=copy.querySelector('[data-home-hero-brand]'), subtitle=copy.querySelector('[data-home-hero-subtitle]');
+            const read=(el,prop)=>getComputedStyle(el).getPropertyValue(prop);
+            const expected=()=>{const el=document.createElement('span');copy.append(el);el.style.color='var(--normal-ink)';const v=read(el,'color');el.remove();return v};
+            const ink=expected();
+            const colorCorrect=[title,brand,subtitle].every(el=>read(el,'color')===ink);
+            const solidBrand=read(brand,'background-image')==='none'&&read(brand,'-webkit-text-fill-color')===ink;
+            const shadow=read(title,'text-shadow')!=='none'&&read(subtitle,'text-shadow')!=='none';
+            const readableWeight=Number(read(subtitle,'font-weight'))>=500;
+            const art=q('.normal-theme-backdrop');
+            const artBefore=read(art,'background-image');
+            const patternVisible=artBefore.includes('flow-')&&read(art,'display')!=='none';
+            const initial=title.textContent;
+            await wait(()=>title.textContent!==initial,'typing still running');
+            const typing=true;
+            await wait(()=>brand.textContent.includes('VocabMaster'),'full brand');
+            const caret=q('[data-seasonal-typing-caret]');
+            const caretCorrect=caret&&read(caret,'background-color')===ink;
+            const fit=title.scrollWidth<=title.clientWidth+2&&subtitle.scrollWidth<=subtitle.clientWidth+2;
+            const noBlur=read(copy,'backdrop-filter')==='none';
+            auth.updateUser({normalPatternEnabled:false});
+            await wait(()=>!q('.normal-theme-backdrop'),'pattern off');
+            const off=read(title,'text-shadow')==='none'&&read(subtitle,'text-shadow')==='none'&&read(brand,'background-image')!=='none';
+            auth.updateUser({normalPatternEnabled:true});
+            await wait(()=>q('.normal-theme-backdrop'),'pattern on');
+            const restored=read(title,'text-shadow')!=='none'&&read(q('.normal-theme-backdrop'),'background-image')===artBefore;
+            localStorage.setItem('vocabmaster.seasonal-preview','christmas');
+            window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview',newValue:'christmas'}));
+            await wait(()=>document.body.dataset.seasonalEvent==='christmas','seasonal preview');
+            const isolated=!q('.normal-theme-backdrop')&&!document.body.hasAttribute('data-normal-theme')&&read(brand,'background-image')!=='none';
+            localStorage.removeItem('vocabmaster.seasonal-preview');
+            window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview',newValue:null}));
+            await wait(()=>q('.normal-theme-backdrop')&&read(title,'text-shadow')!=='none','normal restored');
+            return {colorCorrect,solidBrand,shadow,readableWeight,patternVisible,typing,caretCorrect,fit,noBlur,off,restored,isolated};
+          })()`,45000);
+          console.log('HOME HERO '+JSON.stringify({theme,width,...result}));
+          scenarioResults.push({theme,width,route,scenario:'home-hero-contrast',...result,activated:Object.values(result).every(v=>v===true),visiblePanel:true});
+          continue;
+        }
         if (vocabularySearchFocusAudit) {
           const result = await evaluate(`(async () => {
             const wait = async (predicate, label) => {
@@ -1241,6 +1488,68 @@ try {
           scenarioResults.push({theme,width,route,scenario:'vocabulary-tree-long',activated:true,visiblePanel:true,...result});
           continue;
         }
+        if (treeSynonymAudit) {
+          const details = await evaluate(`(async () => {
+            const q = s => document.querySelector(s);
+            const qa = s => [...document.querySelectorAll(s)];
+            const wait = async (predicate, label) => {
+              for (let i=0;i<300;i++) { const result=predicate(); if(result)return result; await new Promise(r=>setTimeout(r,50)); }
+              throw new Error('Tree synonym: '+label);
+            };
+            const openOriginal = async () => {
+              const treeTab=await wait(()=>q('[data-vocabulary-layout-toggle] button:last-child:not(:disabled)'),'tree layout control');
+              if(treeTab.getAttribute('aria-pressed')!=='true')treeTab.click();
+              await wait(()=>q('[data-vocabulary-tree]')?.getClientRects().length,'root');
+              const branch=await wait(()=>qa('.tree-branch').find(el=>el.querySelector('.branch-name')?.textContent.includes('Category with a long descriptive name')),'category branch');
+              const disclosure=branch.querySelector('.tree-disclosure');
+              if(disclosure.getAttribute('aria-expanded')!=='true')disclosure.click();
+              const leaf=await wait(()=>qa('.tree-leaf').find(el=>el.id.endsWith('-word-word1')),'original leaf');
+              if(!q('.tree-record [data-displayed-word]')||leaf.getAttribute('aria-current')!=='true')leaf.click();
+              await wait(()=>q('.tree-record [data-displayed-word]'),'reader');
+              return leaf;
+            };
+            const leaf=await openOriginal();
+            const row=leaf.closest('.leaf-row');
+            const leafId=leaf.id;
+            const meaning=()=>row.querySelector('.leaf-meaning')?.textContent.trim();
+            const label=()=>leaf.querySelector('.leaf-word')?.textContent.trim();
+            const reader=()=>q('.tree-record [data-displayed-word]')?.textContent.trim();
+            const trigger=()=>q('.tree-record [data-synonym-switch] button');
+            const choose=async name=>{
+              const btn=await wait(()=>trigger()&&!trigger().disabled&&trigger(),'switch ready');
+              btn.scrollIntoView({block:'center',behavior:'instant'});
+              await new Promise(r=>setTimeout(r,350));
+              btn.click();
+              const option=await wait(()=>document.getElementById(btn.getAttribute('aria-controls'))&&[...document.getElementById(btn.getAttribute('aria-controls')).querySelectorAll('[role="option"]')].find(el=>el.querySelector('span')?.textContent.trim()===name),'option '+name);
+              option.click();
+              await wait(()=>reader()===name,'reader '+name);
+              await wait(()=>!trigger()?.disabled,'save complete');
+            };
+            const original=label()==='architecture'&&meaning()==='kiến trúc'&&reader()==='architecture';
+            const check=row.querySelector('input[type=checkbox]');
+            check.click();
+            await wait(()=>check.checked,'checked');
+            const branchCount=row.closest('.tree-branch').querySelector('.tree-count').textContent;
+            await choose('design');
+            const switched=label()==='design'&&meaning()==='design-specific-meaning'&&reader()==='design';
+            const stable=leaf.isConnected&&leaf.id===leafId&&leaf.getAttribute('aria-current')==='true'&&check.checked&&branchCount===row.closest('.tree-branch').querySelector('.tree-count').textContent;
+            const checkboxLabel=check.getAttribute('aria-label').includes('design');
+            const finder=row.closest('.tree-branch').querySelector('.tree-branch-finder button');
+            let finderLabel=false;
+            if(finder){finder.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,350));finder.click();const list=await wait(()=>document.getElementById(finder.getAttribute('aria-controls')),'finder options');finderLabel=[...list.querySelectorAll('[role="option"]')].some(el=>el.textContent.includes('design'));finder.click();await wait(()=>finder.getAttribute('aria-expanded')==='false','finder closed');}
+            await choose('construction');
+            const fallback=label()==='construction'&&meaning()==='kiến trúc'&&reader()==='construction';
+            await choose('architecture');
+            const restored=label()==='architecture'&&meaning()==='kiến trúc'&&reader()==='architecture'&&check.checked;
+            check.click();
+            return {original,switched,stable,checkboxLabel,finderLabel,fallback,restored,unselected:!check.checked};
+          })()`,45000);
+          const persisted=words[0].selectedSynonym===null;
+          console.log('TREE SYNONYM '+JSON.stringify({theme,width,...details,persisted}));
+          scenarioResults.push({theme,width,route,scenario:'tree-synonym-sync',...details,persisted,activated:Object.values(details).every(v=>v===true)&&persisted,visiblePanel:true});
+          words[0].selectedSynonym=null;
+          continue;
+        }
         if (treeAudit) {
           const details = await evaluate(`(async () => {
             const wait = async (predicate, state) => {
@@ -1611,7 +1920,8 @@ try {
             const unchanged=image===getComputedStyle(h,'::before').backgroundImage
             const sameText = location.pathname==='/' || h.textContent===initialText
             const sameChildren = location.pathname==='/' || h.children.length===initialChildren
-            const sameLayout = location.pathname==='/' || (h.offsetWidth===originalWidth && h.offsetHeight===originalHeight)
+            // Seasonal display fonts intentionally change glyph metrics. Verify the title remains within its container instead of comparing two different fonts.
+            const sameLayout = h.offsetWidth>0 && h.offsetHeight>0 && h.scrollWidth<=h.clientWidth+2 && document.documentElement.scrollWidth<=document.documentElement.clientWidth+2
             const r=h.getBoundingClientRect()
             window.__seasonalHeadingAuditTarget=h
             return {pass:styles.every(v=>v.active&&v.visible)&&sameText&&sameChildren&&sameLayout&&unchanged&&updates===0,styles,sameText,sameChildren,sameLayout,unchanged,updates,frameMedian:intervals.sort((a,b)=>a-b)[Math.floor(intervals.length/2)],path:location.pathname}
@@ -1808,7 +2118,7 @@ try {
               const question=dialog.querySelector(mode==='snake'?'.snake-current-word':'.question-display');
               const clear=!!question&&!!cr&&question.getBoundingClientRect().bottom<=cr.top+1;
               const blur=getComputedStyle(dialog,'::backdrop').backdropFilter.includes('blur');
-              const locked=document.documentElement.style.overflow==='hidden';
+              const locked=getComputedStyle(document.documentElement).overflowY==='hidden';
               const fits=dr.left>=0&&dr.top>=0&&dr.right<=innerWidth+1&&dr.bottom<=innerHeight+1&&!!cr&&cr.width>200&&cr.height>200;
               const topLayer=dialog.matches(':modal')&&dialog.parentElement===document.body;
               const visible=!!word&&!!canvas&&canvas.width>0&&canvas.height>0;
@@ -1853,7 +2163,7 @@ try {
               const warning=await wait(()=>dialog.querySelector('.practice-game-exit-dialog:modal .game-exit-confirmation'));
               const protectedClose=dialog.open&&!!warning;
               warning?.querySelector('button:last-child')?.click();
-              const closed=!!await wait(()=>!document.querySelector('dialog.practice-game-modal')&&document.documentElement.style.overflow!=='hidden');
+              const closed=!!await wait(()=>!document.querySelector('dialog.practice-game-modal')&&getComputedStyle(document.documentElement).overflowY!=='hidden');
               cases.push({mode,clear,blur,locked,fits,topLayer,visible,protectedClose,closed,normalScroll,christmasScroll,scrollWorks,canvasWidth:Math.round(cr?.width??0),canvasHeight:Math.round(cr?.height??0),pass:clear&&blur&&locked&&fits&&topLayer&&visible&&protectedClose&&closed&&normalScroll&&christmasScroll&&scrollWorks});
             }
             return {cases,passed:cases.length===2&&cases.every(c=>c.pass)};
@@ -3534,6 +3844,7 @@ try {
     x.barVisible === false || x.backdropClickKeepsOpen === false ||
     x.longNameClipped === false || x.panel?.fits === false ||
     x.scrollWidth > x.width+2 || x.overflowing?.length > 0)
+  if(fontAudit)console.log('TYPOGRAPHY '+JSON.stringify({total:scenarioResults.length,passed:scenarioResults.filter(s=>s.activated).length,routes:scenarioResults.map(s=>({route:s.route,ok:s.activated})),errors:errors.length}));
   console.log('AUDIT '+results.length+' samples; '+overflow.length+' overflow samples; '+
     failedRender.length+' failed renders; '+failedInteractions.length+' failed interactions; '+
     errors.length+' JS exceptions')

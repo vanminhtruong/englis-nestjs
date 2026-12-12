@@ -18,7 +18,7 @@
           <span class="min-w-0 flex-1 truncate font-medium" :title="selectionText">{{ selectionText }}</span>
         </template>
         <template v-else-if="multiple && selectedValues.length">
-          <span v-for="value in selectedValues" :key="value" class="max-w-full truncate rounded-md bg-purple-100 px-2 py-1 text-xs font-medium text-purple-700 dark:bg-purple-900/20 dark:text-purple-400">
+          <span v-for="value in selectedValues" :key="value" data-normal-role="chip" class="max-w-full truncate rounded-md bg-purple-100 px-2 py-1 text-xs font-medium text-purple-700 dark:bg-purple-900/20 dark:text-purple-400">
             {{ options.find(option => option.value === value)?.label ?? value }}
           </span>
         </template>

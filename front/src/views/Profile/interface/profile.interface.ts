@@ -7,5 +7,6 @@ export interface UserProfile {
   totalWords: number
   theme?: string
   seasonalThemesEnabled?: boolean
+  normalPatternEnabled?: boolean
   hasPassword?: boolean
 }

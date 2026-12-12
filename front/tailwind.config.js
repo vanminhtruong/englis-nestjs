@@ -24,6 +24,10 @@ export default {
       '2xl': '1536px',
     },
     extend: {
+      fontFamily: {
+        sans: ['var(--app-font-sans)'],
+        ipa: ['var(--app-font-ipa)'],
+      },
       colors: {
         // Custom colors for your app
         primary: themedPalette('primary', {

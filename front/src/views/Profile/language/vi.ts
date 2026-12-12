@@ -1,4 +1,13 @@
 export default {
+  normalPattern: {
+    "title": "Họa tiết nền thông thường",
+    "description": "Bật hoặc tắt họa tiết ánh sáng của giao diện sáng và tối khi không có dịp đặc biệt. Không ảnh hưởng đến màu giao diện hoặc họa tiết ngày lễ.",
+    "deferred": "Cài đặt sẽ áp dụng khi trở về giao diện thông thường.",
+    "enabled": "Đang bật",
+    "disabled": "Đang tắt",
+    "saved": "Đã lưu tùy chọn họa tiết nền.",
+    "saveError": "Không thể lưu tùy chọn họa tiết nền. Vui lòng thử lại."
+  },
   tabs: { personal: "Thông tin cá nhân", security: "Bảo mật" },
   security: {
     title: "Bảo mật tài khoản",

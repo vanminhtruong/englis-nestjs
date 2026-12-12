@@ -29,6 +29,8 @@ import { AddVocabularyTreeDiagram1796800000000 } from '../migrations/17968000000
 
 import { AddApiPerformanceIndexes1796900000000 } from '../migrations/1796900000000-AddApiPerformanceIndexes';
 
+import { AddNormalPatternPreference1797000000000 } from '../migrations/1797000000000-AddNormalPatternPreference';
+
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
   // WAL keeps readers from blocking the single SQLite writer. Retain durable commits.
@@ -42,6 +44,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // Run only this safe, additive migration in production; older legacy migrations
   // were never registered in this project's startup configuration.
   migrations: [
+    AddNormalPatternPreference1797000000000,
     AddApiPerformanceIndexes1796900000000,
     AddVocabularyTreeDiagram1796800000000,
     CreateVocabularyDateBackgrounds1796500000000,

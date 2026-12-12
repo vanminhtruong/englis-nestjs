@@ -13,7 +13,7 @@
       <div class="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
         <div v-scroll-reveal.paint.rise class="min-w-0 rounded-2xl bg-gray-50 p-5 dark:bg-white/5 sm:p-7 lg:p-8">
           <div
-            class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white mb-6"
+            data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white mb-6"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -39,7 +39,7 @@
 
         <div v-scroll-reveal.paint.rise class="min-w-0 rounded-2xl bg-gray-50 p-5 dark:bg-white/5 sm:p-7 lg:p-8">
           <div
-            class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-xl flex items-center justify-center text-white mb-6"
+            data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-xl flex items-center justify-center text-white mb-6"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -66,7 +66,7 @@
 
         <div v-scroll-reveal.paint.rise class="min-w-0 rounded-2xl bg-gray-50 p-5 dark:bg-white/5 sm:p-7 lg:p-8">
           <div
-            class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center text-white mb-6"
+            data-normal-role="icon" class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center text-white mb-6"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

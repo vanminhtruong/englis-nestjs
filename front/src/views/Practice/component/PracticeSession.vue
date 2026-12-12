@@ -315,20 +315,13 @@
     />
 
     <!-- Session Summary (shown when finished) -->
-    <Transition
-      enter-active-class="transition-all duration-200 ease-out"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-150 ease-in"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
-    >
+    <Transition name="app-modal" appear @after-leave="finishSummary">
       <div
-        v-if="isLastQuestion && showAnswer && hasAnsweredQuestion"
+        v-if="isLastQuestion && showAnswer && hasAnsweredQuestion && !summaryClosing"
         class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4"
       >
         <div
-          class="bg-gradient-to-br from-white to-white/50 dark:from-white/5 dark:to-black border border-black/10 dark:border-white/10 rounded-3xl p-5 sm:p-8 text-center max-w-lg w-full"
+          data-app-modal-panel class="bg-gradient-to-br from-white to-white/50 dark:from-white/5 dark:to-black border border-black/10 dark:border-white/10 rounded-3xl p-5 sm:p-8 text-center max-w-lg w-full"
         >
           <div class="text-5xl sm:text-6xl mb-4">🎉</div>
           <h2 class="text-3xl font-bold text-black dark:text-white mb-2">
@@ -338,16 +331,16 @@
             {{ t("practice.practiceComplete") }}
           </p>
           <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-6">
-            <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4">
-              <div class="text-3xl font-bold text-blue-600 dark:text-blue-400">
+            <div data-normal-role="metric" class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4">
+              <div data-normal-role="ink" class="text-3xl font-bold text-blue-600 dark:text-blue-400">
                 {{ totalCorrect }}
               </div>
               <div class="text-sm text-black/60 dark:text-white/60">
                 {{ t("practice.correctAnswers") }}
               </div>
             </div>
-            <div class="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4">
-              <div class="text-3xl font-bold text-purple-600 dark:text-purple-400">
+            <div data-normal-role="metric" class="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-4">
+              <div data-normal-role="ink" class="text-3xl font-bold text-purple-600 dark:text-purple-400">
                 {{ totalScore }}
               </div>
               <div class="text-sm text-black/60 dark:text-white/60">
@@ -356,7 +349,7 @@
             </div>
           </div>
           <button
-            @click="emit('restart')"
+            @click="summaryClosing = true"
             class="w-full py-4 px-6 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-xl hover:shadow-lg transition-all"
           >
             {{ t("practice.backToMenu") || t("practice.finish") }}
@@ -400,6 +393,13 @@ const emit = defineEmits<{
   (e: "restart"): void;
   (e: "next-question"): void;
 }>();
+
+const summaryClosing = ref(false);
+watch(() => props.isLastQuestion && props.showAnswer && props.hasAnsweredQuestion,
+  (visible) => { if (visible) summaryClosing.value = false; });
+function finishSummary() {
+  if (summaryClosing.value) emit("restart");
+}
 
 const localUserAnswer = ref(props.userAnswer);
 watch(
