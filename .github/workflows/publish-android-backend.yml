@@ -1,0 +1,50 @@
+name: Publish signed Android backend OTA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "back/src/**"
+      - "back/package.json"
+      - "back/package-lock.json"
+      - "back/tsconfig*.json"
+      - "back/scripts/ota-release.cjs"
+      - "back/ota/runtime-contract.json"
+      - ".github/workflows/publish-android-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vocabmaster-android-ota
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'vanminhtruong/englis-nestjs' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - name: Install test and build dependencies
+        working-directory: back
+        run: npm ci --no-audit --no-fund
+      - name: Verify compatibility, test, sign, and publish
+        working-directory: back
+        env:
+          ANDROID_OTA_SIGNING_KEY: ${{ secrets.ANDROID_OTA_SIGNING_KEY }}
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_OTA_SIGNING_KEY" ]; then
+            echo "::error::ANDROID_OTA_SIGNING_KEY is not configured; no OTA release was published."
+            exit 1
+          fi
+          npm run android:release

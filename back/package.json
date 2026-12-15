@@ -16,6 +16,8 @@
     "start:prod": "node dist/main",
     "start:android": "node scripts/run-android-runtime.cjs",
     "android:link": "node scripts/sync-android-runtime.cjs --set-url",
+    "android:release:check": "node scripts/ota-release.cjs",
+    "android:release": "node scripts/ota-release.cjs --publish",
     "seed:practice-modes": "ts-node -r tsconfig-paths/register src/scripts/seed-practice-modes.ts",
     "seed:voices": "ts-node -r tsconfig-paths/register src/scripts/seed-voices.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",

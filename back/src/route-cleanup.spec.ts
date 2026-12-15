@@ -18,8 +18,8 @@ function routes(Controller: { prototype: object }): string[] {
 }
 
 describe('Routes retained after removing unused APIs', () => {
-  it('keeps the root connectivity probe', () => {
-    expect(routes(AppController)).toEqual(['GET /']);
+  it('keeps only the root probe and Android signed runtime challenge', () => {
+    expect(routes(AppController)).toEqual(['GET /__runtime/challenge', 'GET /']);
   });
 
   it('keeps category listing, vocabulary details and mutations', () => {
@@ -31,7 +31,7 @@ describe('Routes retained after removing unused APIs', () => {
 
   it('keeps background presets and personal background operations', () => {
     expect(routes(BackgroundController)).toEqual([
-      'GET /', 'GET /categories', 'GET /mine', 'POST /mine', 'POST /mine/from-url',
+      'GET /', 'GET /page', 'GET /mine/page', 'GET /categories', 'GET /mine', 'POST /mine', 'POST /mine/from-url',
     ]);
   });
 

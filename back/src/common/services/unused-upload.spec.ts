@@ -109,7 +109,7 @@ describe('Upload lifecycle', () => {
     const first = await addWord(a.id, 'controller-old', old);
     await addWord(a.id, 'controller-duplicate', '');
     const service = { update: (id: string, userId: string, dto: any) => words.update(id, userId, dto) };
-    const controller = new VocabularyController(service as any, uploads, {} as any, {} as any);
+    const controller = new VocabularyController(service as any, uploads, {} as any, {} as any, {} as any);
     const failed = await newImage();
     const spy = jest.spyOn(uploads, 'saveBase64Image').mockResolvedValueOnce(failed);
     try {
