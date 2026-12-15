@@ -180,7 +180,7 @@ export function usePracticeHandle(
   }
 
   async function handleFlashcardAnswer(isCorrect: boolean) {
-    if (!currentQuestion.value) return;
+    if (!currentQuestion.value || hasAnsweredQuestion.value) return;
 
     const timeSpent = Math.floor((Date.now() - currentQuestionStartTime.value) / 1000);
 

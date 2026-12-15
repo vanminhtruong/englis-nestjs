@@ -18,9 +18,12 @@ const defaults = {
 type Context = keyof typeof defaults
 export type Choice = { from: Context; to: LinkId }
 export const historyLimit = 24
+export const pinSlots = [0, 1] as const
+export type PinSlot = typeof pinSlots[number]
+export type PinSlots = [LinkId | null, LinkId | null]
 
 export interface Shortcuts {
-  pinned: LinkId | null
+  pinned: PinSlots
   recent: Choice[]
   home: Context
 }
@@ -43,8 +46,37 @@ function isContext(value: unknown): value is Context {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(defaults, value)
 }
 
+export function normalizePins(value: unknown): PinSlots {
+  // Legacy arrays and a single legacy pin keep their original slot order.
+  const values = Array.isArray(value) ? value : [value]
+  const first = isLink(values[0]) ? values[0] : null
+  const second = isLink(values[1]) && values[1] !== first ? values[1] : null
+  return [first, second]
+}
+
+// Keep the existing wire format for zero/one pins. A leading null explicitly
+// reserves slot 1 for an automatic suggestion when slot 2 is pinned.
+export function serializePins(pins: PinSlots): (LinkId | null)[] {
+  return pins[1] !== null ? [...pins] : pins[0] !== null ? [pins[0]] : []
+}
+
+export function toggleShortcutPin(pins: PinSlots, id: LinkId, slot: PinSlot): PinSlots {
+  const next: PinSlots = [...pins]
+  const other: PinSlot = slot === 0 ? 1 : 0
+  if (next[slot] === id) {
+    next[slot] = null
+  } else if (next[other] === id) {
+    // Move to an empty slot or exchange two occupied slots.
+    next[other] = next[slot]
+    next[slot] = id
+  } else {
+    next[slot] = id
+  }
+  return next
+}
+
 export function decodeShortcuts(raw: string | null): Shortcuts {
-  const empty: Shortcuts = { pinned: null, recent: [], home: 'home' }
+  const empty: Shortcuts = { pinned: [null, null], recent: [], home: 'home' }
   if (!raw) return empty
   try {
     const value = JSON.parse(raw)
@@ -53,7 +85,7 @@ export function decodeShortcuts(raw: string | null): Shortcuts {
     const home = value.home ?? value.open
     return {
       home: isContext(home) ? home : 'home',
-      pinned: isLink(value.pinned) ? value.pinned : null,
+      pinned: normalizePins(value.pinned),
       recent: Array.isArray(value.recent)
         ? value.recent.slice(0, historyLimit).filter((entry: Choice | null) => entry && isContext(entry.from) && isLink(entry.to))
         : [],
@@ -80,8 +112,11 @@ export function pickShortcuts(state: Shortcuts, path: string) {
     })
     return { link, count, overall, contextual }
   })
-  const habit = scores.filter(item => item.count >= 2).sort((a, b) => b.overall - a.overall)[0]
-  const primary = accountLinks.find(link => link.label === state.pinned) ?? habit?.link ?? scores[0]!.link
-  const next = scores.filter(item => item.link !== primary).sort((a, b) => b.contextual - a.contextual)[0]!
-  return [primary, next.link]
+  const pinned = normalizePins(state.pinned)
+  const available = scores.filter(item => !pinned.includes(item.link.label))
+  const habit = available.filter(item => item.count >= 2).sort((a, b) => b.overall - a.overall)[0]
+  const first = accountLinks.find(link => link.label === pinned[0]) ?? habit?.link ?? available[0]!.link
+  const second = accountLinks.find(link => link.label === pinned[1]) ??
+    available.filter(item => item.link !== first).sort((a, b) => b.contextual - a.contextual)[0]!.link
+  return [first, second]
 }

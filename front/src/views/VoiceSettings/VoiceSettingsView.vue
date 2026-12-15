@@ -23,8 +23,10 @@
             <line x1="8" y1="23" x2="16" y2="23" />
           </svg>
         </div>
-        <h1 class="page-title">{{ t("voiceSettings.title") }}</h1>
-        <p class="page-subtitle">{{ t("voiceSettings.subtitle") }}</p>
+        <div class="voice-page-heading">
+          <h1 class="page-title">{{ t("voiceSettings.title") }}</h1>
+          <p class="page-subtitle">{{ t("voiceSettings.subtitle") }}</p>
+        </div>
       </div>
 
       <VoiceSettingsPanel />

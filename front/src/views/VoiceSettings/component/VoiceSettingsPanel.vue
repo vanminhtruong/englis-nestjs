@@ -1,6 +1,7 @@
 <template>
   <div class="voice-settings-container">
-    <!-- Header Section with Gradient -->
+    <!-- Voice configuration -->
+    <div class="voice-configuration">
     <div class="settings-header">
       <div class="header-icon">
         <svg
@@ -241,6 +242,8 @@
       </div>
     </div>
 
+    </div>
+
     <!-- Shared voice library -->
     <div class="browser-voices-section">
       <div v-scroll-reveal class="section-header">
@@ -286,7 +289,7 @@
         </button>
       </div>
 
-      <div v-else>
+      <div v-else class="voice-library-content">
         <div class="accent-filters" role="group" :aria-label="t('voiceSettings.language')">
           <button
             v-for="accent in languages"
@@ -501,17 +504,27 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 
 <style scoped>
 .voice-settings-container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 24px;
+  min-width: 0;
+}
+
+.voice-configuration {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
 }
 
 /* Header Styles */
 .settings-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 24px;
+  gap: 14px;
+  padding: 20px;
   background: linear-gradient(
     135deg,
     rgba(99, 102, 241, 0.1) 0%,
@@ -525,8 +538,8 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
   border-radius: 16px;
   color: white;
@@ -534,8 +547,12 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 }
 
 .header-icon svg {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
+}
+
+.header-text {
+  min-width: 0;
 }
 
 .header-text h2 {
@@ -557,12 +574,18 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
   position: relative;
   z-index: 10;
+}
+
+.settings-card > p,
+.settings-card > .action-buttons {
+  grid-column: 1 / -1;
 }
 
 /* Form Group */
@@ -570,6 +593,7 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .form-label {
@@ -591,6 +615,11 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 .custom-dropdown {
   position: relative;
   width: 100%;
+  min-width: 0;
+}
+
+.custom-dropdown.is-open {
+  z-index: 20;
 }
 
 .dropdown-trigger {
@@ -599,7 +628,8 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 13px 16px;
+  min-height: 48px;
+  padding: 11px 14px;
   font-size: 0.9375rem;
   font-weight: 500;
   color: #f3f4f6;
@@ -626,6 +656,7 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 
 .dropdown-selected-text {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -662,6 +693,7 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 .dropdown-menu-inner {
   max-height: 220px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 6px;
 }
 
@@ -732,9 +764,10 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 
 /* Action Buttons */
 .action-buttons {
-  display: flex;
-  gap: 12px;
-  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
 }
 
 .btn {
@@ -742,7 +775,11 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px 24px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  text-align: center;
+  line-height: 1.35;
   font-size: 0.9375rem;
   font-weight: 600;
   border-radius: 12px;
@@ -754,6 +791,12 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 .btn svg {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
+}
+
+.btn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .btn-preview {
@@ -792,7 +835,8 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  padding: 24px;
+  padding: 20px;
+  min-width: 0;
   position: relative;
   z-index: 1;
 }
@@ -800,8 +844,12 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 .section-header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 20px;
+}
+
+.section-header > div:last-child {
+  min-width: 0;
 }
 
 .section-icon {
@@ -854,15 +902,20 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 /* Voices Grid */
 .voices-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: 12px;
-  max-height: min(24rem, 55vh);
-  max-height: min(24rem, 55dvh);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+  gap: 10px;
+  max-height: clamp(16rem, 60vh, 36rem);
+  max-height: clamp(16rem, 60dvh, 36rem);
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
   align-content: start;
   scrollbar-gutter: stable;
-  padding: 2px 6px 2px 2px;
+  padding: 4px 8px 4px 4px;
+}
+
+.voice-library-content {
+  min-width: 0;
 }
 
 
@@ -871,10 +924,11 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 
 .accent-filters {
   @apply mb-4 flex flex-wrap gap-2;
+  align-items: center;
 }
 
 .accent-filter {
-  @apply rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-black/75
+  @apply rounded-xl border border-black/10 px-3 py-2 text-sm font-semibold text-black/75
     transition-colors hover:bg-black/5 dark:border-white/20 dark:text-white/90 dark:hover:bg-white/10;
 }
 
@@ -894,7 +948,10 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  gap: 12px;
+  min-width: 0;
+  min-height: 80px;
+  padding: 12px;
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
@@ -905,7 +962,7 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
 .voice-card:hover {
   background: rgba(139, 92, 246, 0.1);
   border-color: rgba(139, 92, 246, 0.3);
-  transform: translateX(4px);
+  transform: translateY(-2px);
 }
 
 .voice-card.is-selected {
@@ -917,6 +974,10 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   flex: 1;
   min-width: 0;
   text-align: left;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   border-radius: 0.5rem;
 }
 
@@ -928,9 +989,8 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   font-size: 0.875rem;
   font-weight: 600;
   color: #e5e7eb;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .voice-meta {
@@ -981,7 +1041,7 @@ function selectAndPreviewVoice(voice: VoiceViewModel) {
   cursor: pointer;
   transition: all 0.25s ease;
   flex-shrink: 0;
-  margin-left: 12px;
+  margin-left: 0;
 }
 
 .voice-preview-btn:hover {
@@ -1072,19 +1132,86 @@ html:not(.dark) .btn-preview {
   border-color: rgba(0, 0, 0, 0.1);
 }
 
-/* Responsive */
-@media (max-width: 640px) {
+/* Responsive layout; all theme rules above remain unchanged. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .settings-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .action-buttons {
+    justify-self: end;
+    width: min(100%, 24rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .voice-settings-container {
+    grid-template-columns: minmax(19rem, 0.85fr) minmax(0, 1.65fr);
+    align-items: stretch;
+    min-height: clamp(25rem, 52vh, 29rem);
+    min-height: clamp(25rem, 52dvh, 29rem);
+  }
+  .voice-configuration {
+    grid-template-rows: auto 1fr;
+  }
+  .settings-card {
+    display: flex;
     flex-direction: column;
   }
-
+  .action-buttons {
+    margin-top: auto;
+  }
+  .browser-voices-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .section-header,
+  .accent-filters {
+    flex-shrink: 0;
+  }
+  .voice-library-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
   .voices-grid {
-    grid-template-columns: 1fr;
+    /* The catalog fills the shared row without making that row grow. */
+    flex: 1 1 0;
+    contain: size;
+    min-height: 12rem;
+    max-height: none;
   }
-
-  .settings-header {
-    flex-direction: column;
+  .empty-state {
+    flex: 1;
     text-align: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .voice-settings-container {
+    gap: 16px;
+  }
+  .voice-configuration {
+    gap: 12px;
+  }
+  .settings-header,
+  .settings-card,
+  .browser-voices-section {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .section-header {
+    margin-bottom: 16px;
+  }
+  .voices-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 399px) {
+  .action-buttons {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

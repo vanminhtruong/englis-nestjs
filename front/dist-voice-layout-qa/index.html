@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script>
+          try {
+            const home=new URL("/",location.href).pathname.replace(/\/$/,'')
+            if(location.pathname.replace(/\/$/,'')===home && localStorage.getItem('vocabmaster.seasonal-preview')==='halloween'){
+              const hint=(rel,url,kind)=>{
+                const link=document.createElement('link')
+                link.rel=rel;link.href=url;link.crossOrigin='anonymous'
+                if(kind)link.as=kind
+                document.head.appendChild(link)
+              }
+              hint('preload',"/assets/halloween-3f7817435586a687.mesh.gz",'fetch')
+              for(const url of ["/assets/DefaultLayout-BxZpQwUH.js","/assets/HomeView-CbV5ja32.js","/assets/SeasonalHeroModel-BdhVuzZH.js"])hint('modulepreload',url)
+            }
+          } catch {}
+        </script>
+
+    <meta charset="UTF-8">
+    <!-- Match the real normal-theme base colors before any application CSS,
+         async route, font or backend request can affect the first paint. -->
+    <style>
+      html { background-color: #f5f7ff; color-scheme: light; scrollbar-gutter: stable; }
+      html.dark { background-color: #050505; color-scheme: dark; }
+    </style>
+    <script>
+      (function() {
+        var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          var stored = localStorage.getItem('theme');
+          if (stored === 'dark' || stored === 'light') theme = stored;
+        } catch (e) {}
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <link rel="icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#667eea">
+    <title>Vite App</title>
+    <script type="module" crossorigin src="/assets/index-DhZDP5V0.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CwJvDqO9.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

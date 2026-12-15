@@ -49,8 +49,7 @@
     <div class="canvas-container" ref="canvasContainer">
       <canvas
         ref="gameCanvas"
-        @click="handleCanvasClick"
-        @touchstart="handleTouchStart"
+        @pointerdown="handleCanvasPointerDown"
         class="game-canvas"
       ></canvas>
 
@@ -439,34 +438,18 @@ function handleGameOver(data: any) {
   });
 }
 
-function handleCanvasClick(event: MouseEvent) {
-  if (!gameEngine.value || !gameState.value.isPlaying) return;
+function handleCanvasPointerDown(event: PointerEvent) {
+  if (!event.isPrimary || event.button !== 0 || props.paused ||
+      !gameEngine.value || !gameState.value.isPlaying) return;
 
   const canvas = gameCanvas.value;
   if (!canvas) return;
 
+  // The engine's coordinates are CSS pixels, not high-DPI backing pixels.
+  // One pointer event works for mouse, pen and touch without a second
+  // synthetic click or a passive touch listener.
   const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-
-  gameEngine.value.handleClick(x, y);
-}
-
-function handleTouchStart(event: TouchEvent) {
-  event.preventDefault();
-
-  if (!gameEngine.value || !gameState.value.isPlaying) return;
-
-  const canvas = gameCanvas.value;
-  if (!canvas) return;
-
-  const rect = canvas.getBoundingClientRect();
-  const touch = event.touches[0];
-  if (!touch) return;
-  const x = touch.clientX - rect.left;
-  const y = touch.clientY - rect.top;
-
-  gameEngine.value.handleClick(x, y);
+  gameEngine.value.handleClick(event.clientX - rect.left, event.clientY - rect.top);
 }
 
 function restartGame() {
@@ -722,6 +705,7 @@ function calculateAccuracy(): number {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+  touch-action: none;
 }
 
 /* Overlay Effects */

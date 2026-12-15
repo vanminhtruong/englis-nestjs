@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-12-15T06:23:34.721Z",
+  "widths": [
+    390
+  ],
+  "height": 800,
+  "locale": "en",
+  "longContent": false,
+  "themes": [
+    "light"
+  ],
+  "routes": [
+    "/practice"
+  ],
+  "results": [],
+  "scenarios": [
+    {
+      "theme": "light",
+      "width": 390,
+      "route": "/practice",
+      "scenario": "practice-mobile",
+      "activated": false,
+      "visiblePanel": false,
+      "cases": [
+        {
+          "mode": "image_guess",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "typing",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "flashcard",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "practice_by_date",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "pronunciation",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "snake",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        },
+        {
+          "mode": "ball_shooting",
+          "pass": false,
+          "reason": "Timed out: !!document.querySelector(\"[data-practice-mode]\")"
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "consoleWarnings": []
+}

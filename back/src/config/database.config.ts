@@ -30,6 +30,7 @@ import { AddVocabularyTreeDiagram1796800000000 } from '../migrations/17968000000
 import { AddApiPerformanceIndexes1796900000000 } from '../migrations/1796900000000-AddApiPerformanceIndexes';
 
 import { AddNormalPatternPreference1797000000000 } from '../migrations/1797000000000-AddNormalPatternPreference';
+import { AddAccountMenuPins1797100000000 } from '../migrations/1797100000000-AddAccountMenuPins';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'better-sqlite3',
@@ -44,6 +45,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // Run only this safe, additive migration in production; older legacy migrations
   // were never registered in this project's startup configuration.
   migrations: [
+    AddAccountMenuPins1797100000000,
     AddNormalPatternPreference1797000000000,
     AddApiPerformanceIndexes1796900000000,
     AddVocabularyTreeDiagram1796800000000,

@@ -86,6 +86,8 @@ export default {
       apiClient.put("/auth/categories-layout", { layout }),
     recalculateWords: () => apiClient.post("/auth/recalculate-words"),
     updateProfile: (data: any) => apiClient.put("/auth/profile", data),
+    updateAccountMenuPins: (pins: (string | null)[], signal: AbortSignal) =>
+      apiClient.put<{ id: string; accountMenuPins: (string | null)[] }>("/auth/profile", { accountMenuPins: pins }, { signal, timeout: 10000 }),
     exportData: () => apiClient.get("/auth/export", { responseType: "blob" }),
     importData: (formData: FormData) =>
       apiClient.post("/auth/import", formData, {

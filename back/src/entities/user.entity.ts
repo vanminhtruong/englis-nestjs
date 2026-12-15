@@ -45,6 +45,9 @@ export class User {
     @Column({ default: true })
     normalPatternEnabled: boolean;
 
+    @Column({ type: 'simple-json', nullable: true })
+    accountMenuPins: (string | null)[] | null;
+
     @Column({ type: 'varchar', default: 'grid' })
     vocabularyLayout: VocabularyLayout;
 

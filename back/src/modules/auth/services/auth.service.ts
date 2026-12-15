@@ -91,6 +91,7 @@ export class AuthService {
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,
         normalPatternEnabled: user.normalPatternEnabled,
+        accountMenuPins: user.accountMenuPins ?? null,
         vocabularyLayout: user.vocabularyLayout || 'grid',
         vocabularyTreeDiagram: user.vocabularyTreeDiagram,
       },
@@ -128,6 +129,7 @@ export class AuthService {
       theme: payload.theme,
       seasonalThemesEnabled: payload.seasonalThemesEnabled,
       normalPatternEnabled: payload.normalPatternEnabled,
+      accountMenuPins: payload.accountMenuPins,
       vocabularyTreeDiagram: payload.vocabularyTreeDiagram,
     });
 
@@ -146,6 +148,7 @@ export class AuthService {
       theme: updatedUser.theme || 'light',
       seasonalThemesEnabled: updatedUser.seasonalThemesEnabled,
       normalPatternEnabled: updatedUser.normalPatternEnabled,
+      accountMenuPins: updatedUser.accountMenuPins ?? null,
       vocabularyLayout: updatedUser.vocabularyLayout || 'grid',
       vocabularyTreeDiagram: updatedUser.vocabularyTreeDiagram,
     };
@@ -187,6 +190,7 @@ export class AuthService {
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,
         normalPatternEnabled: user.normalPatternEnabled,
+        accountMenuPins: user.accountMenuPins ?? null,
         vocabularyLayout: user.vocabularyLayout || 'grid',
         vocabularyTreeDiagram: user.vocabularyTreeDiagram,
       },

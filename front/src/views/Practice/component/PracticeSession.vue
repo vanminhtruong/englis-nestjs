@@ -129,19 +129,26 @@
 
       <!-- Typing Mode: Input answer -->
       <div v-else-if="session.mode === 'typing' && !showAnswer" class="space-y-4">
-        <label class="block text-lg font-medium text-black/70 dark:text-white/70 text-center">
+        <label for="practice-typing-answer" class="block text-lg font-medium text-black/70 dark:text-white/70 text-center">
           {{ t("practice.typeTheWord") }}
         </label>
         <input
+          id="practice-typing-answer"
+          ref="answerInput"
           v-model="localUserAnswer"
           type="text"
-          @keyup.enter="emit('submit-answer', localUserAnswer)"
+          inputmode="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          @keydown.enter="submitWithEnter"
           class="w-full px-6 py-4 text-lg rounded-xl border-2 border-black/20 dark:border-white/20 bg-white dark:bg-white/5 text-black dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent text-center"
           placeholder="Your answer..."
-          autofocus
         />
         <button
-          @click="emit('submit-answer', localUserAnswer)"
+          :disabled="hasAnsweredQuestion"
+          @click="submitCurrentAnswer"
           class="w-full py-4 px-6 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary-500/25 transition-all"
         >
           {{ t("practice.submit") }}
@@ -150,15 +157,17 @@
 
       <!-- Image Guess Mode: Letter boxes with hints -->
       <div v-else-if="session.mode === 'image_guess' && !showAnswer" class="space-y-6">
-        <label class="block text-lg font-medium text-black/70 dark:text-white/70 text-center">
+        <label for="practice-image-answer" class="block text-lg font-medium text-black/70 dark:text-white/70 text-center">
           {{ t("practice.guessFromImage") || "Guess the word from the picture" }}
         </label>
 
-        <!-- Letter boxes - directly editable -->
-        <div class="flex flex-wrap justify-center gap-2" @click="focusHiddenInput">
+        <!-- One real, touchable input covers the letter grid. Keep focus while typing. -->
+        <div class="relative flex flex-wrap justify-center gap-2 rounded-lg focus-within:ring-2 focus-within:ring-primary-500">
           <div
             v-for="(letter, index) in getLetterBoxes()"
             :key="index"
+            aria-hidden="true"
+            data-practice-letter
             :class="{
               'w-4': letter.originalLetter === ' ',
               'w-12 h-12 border-2 border-black/20 dark:border-white/20 rounded-lg flex items-center justify-center bg-white dark:bg-white/5 text-xl font-bold text-black dark:text-white cursor-text':
@@ -173,26 +182,32 @@
           >
             {{ letter.display }}
           </div>
+          <input
+            id="practice-image-answer"
+            ref="answerInput"
+            :value="localUserAnswer"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="done"
+            @input="updateLetterBoxes"
+            @compositionend="updateLetterBoxes"
+            @keydown.enter="submitWithEnter"
+            class="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 text-base"
+            :maxlength="maxInputLength"
+          />
         </div>
-
-        <!-- Hidden input for capturing keyboard input -->
-        <input
-          ref="hiddenInput"
-          v-model="localUserAnswer"
-          type="text"
-          @input="updateLetterBoxes"
-          @keyup.enter="emit('submit-answer', buildCompleteAnswer())"
-          class="sr-only"
-          :maxlength="maxInputLength"
-          autofocus
-        />
 
         <div class="text-center text-sm text-black/50 dark:text-white/50">
           {{ t("practice.clickToType") || "Click on the boxes and start typing" }}
         </div>
 
         <button
-          @click="emit('submit-answer', buildCompleteAnswer())"
+          :disabled="hasAnsweredQuestion"
+          @click="submitCurrentAnswer"
           class="w-full py-4 px-6 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary-500/25 transition-all"
         >
           {{ t("practice.submit") }}
@@ -220,12 +235,14 @@
             </p>
             <div class="flex gap-4 justify-center">
               <button
+                :disabled="hasAnsweredQuestion"
                 @click="emit('flashcard-answer', true)"
                 class="px-4 sm:px-8 py-3 bg-green-500 text-white font-semibold rounded-xl hover:bg-green-600 transition-all"
               >
                 ✓ {{ t("practice.iKnew") || "I Knew" }}
               </button>
               <button
+                :disabled="hasAnsweredQuestion"
                 @click="emit('flashcard-answer', false)"
                 class="px-4 sm:px-8 py-3 bg-red-500 text-white font-semibold rounded-xl hover:bg-red-600 transition-all"
               >
@@ -363,7 +380,7 @@
 <script setup lang="ts">
 import VocabularySynonymReview from "@/components/common/VocabularySynonymReview.vue";
 import PartOfSpeechLabel from "@/components/common/PartOfSpeechLabel.vue";
-import { ref, watch, computed, defineAsyncComponent, onMounted, nextTick } from "vue";
+import { ref, watch, computed, defineAsyncComponent, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { resolveAssetUrl } from "@/utils/assetUrl";
 
@@ -407,7 +424,7 @@ watch(
   (v) => (localUserAnswer.value = v),
 );
 
-const hiddenInput = ref<HTMLInputElement | null>(null);
+const answerInput = ref<HTMLInputElement | null>(null);
 
 // Calculate max length for user input (excluding hints and spaces)
 const maxInputLength = computed(() => {
@@ -427,44 +444,36 @@ const maxInputLength = computed(() => {
   return count;
 });
 
-function focusHiddenInput() {
-  if (hiddenInput.value) {
-    hiddenInput.value.focus();
+function focusDesktopAnswer() {
+  // On touch devices only a real user gesture reliably opens the soft keyboard.
+  // Don't steal focus or scroll the page when the next question is rendered.
+  if (!props.showAnswer && window.matchMedia("(pointer: fine)").matches) {
+    answerInput.value?.focus({ preventScroll: true });
   }
 }
 
-// Auto focus for image_guess mode
-onMounted(() => {
-  if (props.session.mode === "image_guess") {
-    nextTick(() => {
-      focusHiddenInput();
-    });
-  }
-});
-
-// Watch for question changes and re-focus
+onMounted(focusDesktopAnswer);
 watch(
-  () => props.currentQuestion,
-  () => {
-    if (props.session.mode === "image_guess" && !props.showAnswer) {
-      nextTick(() => {
-        focusHiddenInput();
-      });
-    }
-  },
+  [() => props.currentQuestion, () => props.showAnswer],
+  focusDesktopAnswer,
+  { flush: "post" },
 );
 
-// Watch for showAnswer changes and re-focus when it becomes false
-watch(
-  () => props.showAnswer,
-  (newVal) => {
-    if (!newVal && props.session.mode === "image_guess") {
-      nextTick(() => {
-        focusHiddenInput();
-      });
-    }
-  },
-);
+function submitCurrentAnswer() {
+  if (props.showAnswer || props.hasAnsweredQuestion) return;
+  // Read the native value as well: a mobile IME can still be composing.
+  if (answerInput.value) localUserAnswer.value = answerInput.value.value;
+  emit("submit-answer", props.session.mode === "image_guess"
+    ? buildCompleteAnswer()
+    : localUserAnswer.value);
+}
+
+function submitWithEnter(event: KeyboardEvent) {
+  // Enter can mean "commit the composition", rather than submit the exercise.
+  if (event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  submitCurrentAnswer();
+}
 
 // Image guess letter boxes logic
 interface LetterBox {
@@ -545,9 +554,11 @@ function getHintPositions(word: string): number[] {
   return positions;
 }
 
-function updateLetterBoxes() {
-  // This function is called when user types, triggering reactivity
-  // The computed getLetterBoxes() will automatically update
+function updateLetterBoxes(event: Event) {
+  // Vue's v-model intentionally waits until compositionend. The visual
+  // letter grid needs to reflect every native input event, including IME
+  // updates, without blurring or refocusing the mobile keyboard.
+  localUserAnswer.value = (event.target as HTMLInputElement).value;
 }
 
 // Build complete answer for image_guess mode by combining hints and user input

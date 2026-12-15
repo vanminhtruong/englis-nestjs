@@ -44,6 +44,7 @@ function setup(vocabularyApi = {}) {
   const serviceModule = loadTypeScript("src/views/Practice/service/practice.service.ts", {
     "../../../services/api.service": { default: api },
     "../../../services/websocket.service": { websocketService: { emit() {} } },
+    "../../../composables/useVocabularyLearningStatus": { refreshVocabularyLearningStatus() {} },
   });
   const { usePracticeHandle } = loadTypeScript(
     "src/views/Practice/composable/manager-handle/usePracticeHandle.ts",
@@ -300,6 +301,7 @@ test("date chooser displays every playable main mode and excludes the date conta
     "vue-i18n": { useI18n: () => ({ t: (key) => key }) },
     "../../../components/common/SeasonalSpinner.vue": { default: { render: () => null } },
     "../../../components/common/TabIcon.vue": { default: { render: () => null } },
+    "./PracticeCountPicker.vue": { default: { render: () => null } },
   }).default;
   const modes = mainPracticeModes();
   const app = createSSRApp(component, {

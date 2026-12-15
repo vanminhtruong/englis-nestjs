@@ -55,37 +55,45 @@
 }
 
 /* Page Content */
-.page-content {
+.voice-settings-page .page-content {
   position: relative;
   z-index: 1;
-  max-width: 56rem;
+  max-width: 80rem;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 36px 32px 48px;
 }
 
 /* Page Header */
-.page-header {
-  text-align: center;
-  margin-bottom: 40px;
+.voice-settings-page .page-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  margin-bottom: 28px;
 }
 
-.header-badge {
+.voice-page-heading {
+  min-width: 0;
+}
+
+.voice-settings-page .header-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
   border-radius: 24px;
   color: white;
-  margin-bottom: 20px;
+  margin-bottom: 0;
   box-shadow: 0 8px 32px var(--voice-badge-glow, rgba(99, 102, 241, 0.3));
   animation: badgePulse 3s ease-in-out infinite;
 }
 
-.header-badge svg {
-  width: 36px;
-  height: 36px;
+.voice-settings-page .header-badge svg {
+  width: 32px;
+  height: 32px;
 }
 
 @keyframes badgePulse {
@@ -100,24 +108,24 @@
   }
 }
 
-.page-title {
-  font-size: 2.5rem;
+.voice-settings-page .page-title {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 800;
   background: linear-gradient(135deg, #f3f4f6 0%, #d1d5db 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0 0 12px 0;
+  margin: 0 0 4px 0;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-.page-subtitle {
-  font-size: 1.125rem;
+.voice-settings-page .page-subtitle {
+  font-size: 1rem;
   color: #9ca3af;
   margin: 0;
-  max-width: 400px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 65ch;
+  line-height: 1.5;
 }
 
 /* Light mode */
@@ -330,22 +338,26 @@ html:not(.dark) .page-subtitle {
 
 /* Responsive */
 @media (max-width: 640px) {
-  .page-content {
-    padding: 32px 16px;
+  .voice-settings-page .page-content {
+    padding: 24px 16px 32px;
   }
-
-  .page-title {
-    font-size: 1.875rem;
+  .voice-settings-page .page-header {
+    gap: 12px;
+    margin-bottom: 20px;
   }
-
-  .header-badge {
-    width: 56px;
-    height: 56px;
-    border-radius: 18px;
+  .voice-settings-page .page-title {
+    font-size: clamp(1.5rem, 5.5vw, 1.875rem);
   }
-
-  .header-badge svg {
-    width: 28px;
-    height: 28px;
+  .voice-settings-page .page-subtitle {
+    font-size: 0.875rem;
+  }
+  .voice-settings-page .header-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+  }
+  .voice-settings-page .header-badge svg {
+    width: 24px;
+    height: 24px;
   }
 }

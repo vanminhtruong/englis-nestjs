@@ -8,5 +8,6 @@ export interface UserProfile {
   theme?: string
   seasonalThemesEnabled?: boolean
   normalPatternEnabled?: boolean
+  accountMenuPins?: (string | null)[] | null
   hasPassword?: boolean
 }

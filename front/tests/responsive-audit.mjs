@@ -58,6 +58,8 @@ const dateProgressAudit = dateLayoutAudit || process.argv.includes('--date-progr
 const uploadAudit = process.argv.includes('--upload-only')
 const synonymAudit = process.argv.includes('--synonym-only')
 const drawerAudit = process.argv.includes('--drawer-only')
+const practiceMobileAudit = process.argv.includes('--practice-mobile-only')
+const practiceSubmissions = []
 const gameModalAudit = process.argv.includes('--game-modal-only')
 const snakeBoardAudit = process.argv.includes('--snake-board-only') || gameModalAudit
 const learningStatusAudit = process.argv.includes('--learning-status-only')
@@ -69,7 +71,7 @@ const base = 'http://127.0.0.1:' + (seasonalHeadingAudit ? '5269' : gameModalAud
 const api = 'http://127.0.0.1:3055'
 const treeFrameScreenshot = process.argv.includes('--tree-frame-screenshot')
 const debugPort = seasonalHeadingAudit ? 9391 : treeFrameScreenshot ? 9377 : vocabularySearchFocusAudit ? 9379 : treeInnerPagerAudit ? 9381 : 9348
-const output = seasonalFontAudit ? resolve(tmpdir(), 'seasonal-typography-audit.json') : modalMotionAudit ? resolve(tmpdir(), 'modal-motion-audit.json') : fontAudit ? resolve(tmpdir(), 'typography-audit.json') : seasonalHeadingAudit ? resolve(tmpdir(), 'seasonal-heading-audit.json') : treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
+const output = practiceMobileAudit ? resolve(root, 'tests', 'practice-mobile-audit-report.json') : seasonalFontAudit ? resolve(tmpdir(), 'seasonal-typography-audit.json') : modalMotionAudit ? resolve(tmpdir(), 'modal-motion-audit.json') : fontAudit ? resolve(tmpdir(), 'typography-audit.json') : seasonalHeadingAudit ? resolve(tmpdir(), 'seasonal-heading-audit.json') : treeAudit ? resolve(tmpdir(), 'vocabulary-tree-audit.json') : dateDisclosureAudit ? resolve(tmpdir(), 'date-group-disclosure-audit.json') : backgroundPickerAudit ? resolve(tmpdir(), 'background-picker-audit.json') : seasonalModelAudit ? resolve(tmpdir(), 'seasonal-home-model-audit.json') : profileHoverAudit ? resolve(tmpdir(), 'profile-hover-audit-report.json') : resolve(root, 'tests', process.argv.includes('--learning-status-only') ? 'vocabulary-learning-status-audit-report.json' : 'responsive-audit-report.json')
 const screenshotFolder = resolve(root, 'tests', 'responsive-screenshots')
 const screenshots = new Set(['/', '/login', '/forgot-password', '/register', '/vocabulary', '/practice', '/srs', '/voice-settings', '/about', '/learning-progress', '/history', '/profile', '/favorites', '/categories', '/tags'])
 const scenarioResults = []
@@ -78,7 +80,7 @@ const defaultRoutes = ['/', '/about', '/login', '/forgot-password', '/register',
   '/favorites', '/history', '/profile', '/voice-settings', '/categories', '/categories/audit-category',
   '/tags', '/tags/audit-tag', '/practice', '/srs', '/learning-progress']
 const seasonalLoadingRoutes = ['/vocabulary', '/vocabulary/by-date', '/favorites', '/history', '/categories', '/tags', '/profile', '/learning-progress']
-const routes = selectedRoutes || (modalMotionAudit ? ['/tests/fixtures/modal-motion.html'] : filtersOnly || treeAudit || vocabularySearchFocusAudit ? ['/vocabulary'] : dateDisclosureAudit ? ['/vocabulary/by-date'] : backgroundPickerAudit ? ['/vocabulary', '/vocabulary/by-date'] : seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
+const routes = selectedRoutes || (practiceMobileAudit ? ['/practice'] : modalMotionAudit ? ['/tests/fixtures/modal-motion.html'] : filtersOnly || treeAudit || vocabularySearchFocusAudit ? ['/vocabulary'] : dateDisclosureAudit ? ['/vocabulary/by-date'] : backgroundPickerAudit ? ['/vocabulary', '/vocabulary/by-date'] : seasonalModelAudit ? ['/'] : profileHoverAudit ? ['/profile'] : seasonalLoadingAudit ? seasonalLoadingRoutes : learningStatusAudit ? ['/vocabulary','/favorites','/categories/audit-category','/tags/audit-tag','/vocabulary/by-date','/srs'] : defaultRoutes)
 const guestRoutes = new Set(['/login', '/forgot-password', '/register'])
 const tempDir = mkdtempSync(resolve(tmpdir(), 'vocab-responsive-'))
 const children = []
@@ -103,6 +105,11 @@ const words = [
    translation: 'khả năng thích ứng', image:null, images:[], tags:[], categories:[],
    difficulty:'easy', createdAt:'2026-11-21T09:00:00Z'}
 ]
+if (practiceMobileAudit) {
+  const image='data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22320%22%20height=%22180%22/%3E';
+  Object.assign(words[0],{word:'ice cream',meaning:'kem',image});
+  Object.assign(words[1],{word:'banana',meaning:'chuoi',image});
+}
 if (longContent) {
   words[0].word = 'extraordinarily-long-vocabulary-without-spaces-testing-wrapping'
   words[0].meaning = 'This is a very long meaning to verify the vocabulary layout adapts to narrow screens without clipping useful text'
@@ -174,7 +181,10 @@ function mockPayload(url, method, postData, currentRoute) {
   if (learningStatusAudit && path === '/srs/upcoming') return {data:words.map(w=>({...w,vocabularyId:w.id,nextReviewAt:'2026-12-08T00:00:00Z',intervalDays:7,isDue:false})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
   if (learningStatusAudit && path === '/srs/history') return {data:words.map(w=>({...w,id:'review-'+w.id,vocabularyId:w.id,rating:'again',reviewedAt:'2026-11-30T09:00:00Z',nextReviewAt:'2026-12-08T00:00:00Z'})),meta:{page:1,limit:6,total:words.length,pageCount:1}};
   if (path === '/vocabulary/practice/count') return {count: new URL(url).searchParams.get('practiceType') === 'image_guess' ? words.filter(w=>w.image).length : words.length};
-  if (snakeBoardAudit && path === '/vocabulary/practice') return words;
+  if ((snakeBoardAudit || practiceMobileAudit) && path === '/vocabulary/practice') return words;
+  if (practiceMobileAudit && path === '/practice/submit' && method === 'POST') {
+    const body=JSON.parse(postData||'{}'); practiceSubmissions.push(body); return {isCorrect:body.isCorrect};
+  }
   if (seasonalLoadingAudit && path === '/seasonal/state') {
     const startsAt = Date.parse('2026-12-20T17:00:00Z')
     const endsAt = Date.parse('2026-12-27T17:00:00Z')
@@ -249,7 +259,7 @@ function mockPayload(url, method, postData, currentRoute) {
   if (path === '/vocabulary' || path === '/vocabulary/favorites/list') return {data:words, items:words, vocabularies:words, total:2, page:1, limit:20, totalPages:1,meta:{page:1,limit:6,total:words.length,pageCount:1}}
   if (path === '/vocabulary/by-learning-date') {
     if (dateDisclosureAudit) return dateGroupDisclosureFixture(words[0]);
-    if (fontAudit || learningStatusAudit || backgroundPickerAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
+    if (fontAudit || learningStatusAudit || backgroundPickerAudit || practiceMobileAudit) return [{date:'2026-11-21',count:words.length,vocabularies:words}];
     if (datePaginationAudit) return Array.from({ length: 9 }, (_, i) => {
       const date = '2026-11-' + (24 - i);
       return { date, count: 1, vocabularies: [{ ...words[0], id: date, createdAt: date + 'T09:00:00Z' }] };
@@ -479,7 +489,7 @@ try {
       if(synonymAudit){user.vocabularyLayout=width<768?'grid':'list';synonymWrites.length=0;}
       if(learningStatusAudit) user.vocabularyLayout=width<768?'grid':'list';
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:(seasonalFontAudit || modalMotionAudit || diagramScrollAudit || treeFoldAudit || treeInnerPagerAudit || filtersOnly || backgroundPickerAudit) ? width < 768 : !profileHoverAudit && (!seasonalModelAudit || width < 768),screenWidth:width,screenHeight:height})
-      if (backgroundPickerAudit) await send('Emulation.setTouchEmulationEnabled',{enabled:width < 768})
+      if (backgroundPickerAudit || practiceMobileAudit) await send('Emulation.setTouchEmulationEnabled',{enabled:width < 768})
       for (const route of routes) {
         currentRoute=route
         if(learningStatusAudit) learningBatches.length=0;
@@ -2095,6 +2105,13 @@ try {
           await pause(250)
         }
         if (!m?.viewport) console.log('NOT_RENDERED '+theme+' '+width+' '+route+' '+JSON.stringify(m))
+        if (practiceMobileAudit && route === '/practice') {
+          const {auditPracticeMobile}=await import('./practice-mobile-interactions.mjs');
+          const check=await auditPracticeMobile({send,evaluate,pause,submissions:practiceSubmissions,words,base});
+          console.log('PRACTICE_MOBILE '+JSON.stringify({theme,width,...check}));
+          scenarioResults.push({theme,width,route,scenario:'practice-mobile',activated:check.passed,visiblePanel:check.passed,...check});
+          continue;
+        }
         if (gameModalAudit && route === '/practice') {
           const check = await evaluate(`(async()=>{
             const sleep=ms=>new Promise(r=>setTimeout(r,ms));
