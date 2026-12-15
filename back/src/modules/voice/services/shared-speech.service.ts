@@ -88,8 +88,10 @@ export class SharedSpeechService implements OnApplicationBootstrap, OnModuleDest
 
   onApplicationBootstrap() {
     // Load the same model once, without blocking HTTP startup.
-    this.warmTimer = setTimeout(() => { void Promise.resolve().then(() => this.loadModel()).catch(() => undefined); }, 1000);
-    this.warmTimer.unref?.();
+    if (process.env.ANDROID_BACKEND_RUNTIME !== '1') {
+      this.warmTimer = setTimeout(() => { void Promise.resolve().then(() => this.loadModel()).catch(() => undefined); }, 1000);
+      this.warmTimer.unref?.();
+    }
     void this.pruneDisk();
   }
 

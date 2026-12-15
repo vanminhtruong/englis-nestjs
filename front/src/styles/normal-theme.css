@@ -182,7 +182,8 @@ body[data-normal-theme] :is(.hud-filter-theme,.hud-filter-toggle,.hud-filter-pan
    and a pill CTA. Keep labels, validation, password visibility and Google. */
 body[data-normal-theme] .auth-layout:not([data-auth-season]) {
   background: transparent;
-  min-height: max(32rem, calc(100dvh - 4.5rem));
+  min-height: max(32rem, calc(100vh - 4.5rem));
+  min-height: max(32rem, calc(100svh - 4.5rem));
   padding: clamp(1.3rem, 4vw, 3rem) 1rem;
   position: relative;
 }
@@ -658,6 +659,9 @@ html:not(.dark) body[data-normal-theme] .practice-game-modal :is(.start-button,.
 /* Use the old colored scrollbar endpoints and intermediate accents. */
 
 @media (max-width: 639px) {
-  body[data-normal-theme] .auth-layout:not([data-auth-season]) { min-height: calc(100dvh - 4rem); }
+  body[data-normal-theme] .auth-layout:not([data-auth-season]) {
+    min-height: calc(100vh - 4rem);
+    min-height: calc(100svh - 4rem);
+  }
   body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card { padding: 1.25rem; border-radius: 18px; }
 }

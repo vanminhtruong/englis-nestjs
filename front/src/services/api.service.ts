@@ -53,7 +53,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     // Refresh routing after a transport failure. Never replay a mutation.
-    if (usesRuntimeBackend && !error.response && !axios.isCancel(error)) {
+    if (usesRuntimeBackend && !axios.isCancel(error) && (!error.response || [502, 503, 504, 530].includes(error.response.status))) {
       void ensureBackendOrigin(true).catch(() => {});
     }
     if (error.response?.status === 401 && error.config?.baseURL === backendOrigin.value && !error.config?.url?.includes("/auth/login")) {

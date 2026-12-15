@@ -5,7 +5,12 @@
 <style scoped>
 .normal-theme-backdrop {
   position: fixed;
-  inset: 0;
+  /* Android browser controls resize the visible area while scrolling.
+     Keep the original cover artwork's painting area at the large viewport,
+     anchored at the top: the browser clips it rather than re-scaling it. */
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   pointer-events: none;
   contain: strict;

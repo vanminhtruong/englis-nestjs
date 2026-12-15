@@ -20,7 +20,11 @@ export class VocabularySpeechWarmService implements OnApplicationBootstrap, OnMo
   refresh() { this.refreshRequested = true; }
   constructor(private readonly db: DataSource, private readonly speech: SharedSpeechService) {}
 
-  onApplicationBootstrap() { this.schedule(1800); }
+  onApplicationBootstrap() {
+    // Android keeps battery and privacy costs bounded; do not speculatively
+    // start desktop-only speech engines or send vocabulary for prewarming.
+    if (process.env.ANDROID_BACKEND_RUNTIME !== '1') this.schedule(1800);
+  }
   onModuleDestroy() { this.stopped = true; if (this.timer) clearTimeout(this.timer); }
   private schedule(ms: number) {
     if (this.stopped) return;

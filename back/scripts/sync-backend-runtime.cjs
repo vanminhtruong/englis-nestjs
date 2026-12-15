@@ -33,7 +33,12 @@ function pickFunnels(config, backendPort = 3001) {
   }
   return [...new Set(matches)];
 }
-function repository() {
+function repository(explicit) {
+  if (explicit !== undefined) {
+    if (typeof explicit !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(explicit)) throw new Error('invalid-repository');
+    return { url: 'https://github.com/'+explicit+'.git',
+      manifest: 'https://raw.githubusercontent.com/'+explicit+'/backend-runtime/backend.json' };
+  }
   const remote = git(['config','--get','remote.origin.url'], root);
   const m = remote.out.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
   if (!remote.ok || !m) throw new Error('repository-unavailable');
@@ -48,7 +53,9 @@ async function verify(endpoint) {
     return typeof j.serverNow === 'number' && typeof j.nextSyncAt === 'number' && 'active' in j;
   } catch { return false; }
 }
-function publish(repo, endpoint) {
+function publish(repo, endpointOrManifest) {
+  const manifest = typeof endpointOrManifest === 'string'
+    ? { version:1, backendUrl:endpointOrManifest } : endpointOrManifest;
   fs.mkdirSync(dir, { recursive:true });
   if (!fs.existsSync(path.join(dir,'.git')) && !git(['init','-q']).ok) throw new Error('git-init-failed');
   // Separate repository: no changes to the application's index or working tree.
@@ -59,9 +66,17 @@ function publish(repo, endpoint) {
   if (head) {
     if (!git(['fetch','--no-tags','--depth=1',repo.url,branch]).ok) throw new Error('fetch-failed');
     const previous=git(['show','FETCH_HEAD:backend.json']);
-    try { if (previous.ok && JSON.parse(previous.out).backendUrl === endpoint) return 'unchanged'; } catch {}
+    try {
+      if (previous.ok) {
+        const currentManifest = JSON.parse(previous.out);
+        // Windows must not silently route users to a different database after Android takes over.
+        if (currentManifest.version === 2 && currentManifest.provider === 'android-portforwarder' &&
+            manifest.version === 1) return 'android-active';
+        if (JSON.stringify(currentManifest) === JSON.stringify(manifest)) return 'unchanged';
+      }
+    } catch {}
   }
-  const contents=JSON.stringify({version:1,backendUrl:endpoint})+'\n';
+  const contents=JSON.stringify(manifest)+'\n';
   const blob=git(['hash-object','-w','--stdin'],dir,contents);
   if (!blob.ok) throw new Error('blob-failed');
   const tree=git(['mktree'],dir,'100644 blob '+blob.out+'\tbackend.json\n');
@@ -74,6 +89,15 @@ function publish(repo, endpoint) {
 }
 async function sync() {
   const repo=repository();
+  // An Android manifest owns the route until explicitly switched back by the operator.
+  // Do not probe/reapply a different Windows service while Android is selected.
+  try {
+    const r = await fetch(repo.manifest+'?v='+Date.now(),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
+    if (r.ok) {
+      const m = await r.json();
+      if (m.version === 2 && m.provider === 'android-portforwarder') return 'android-active';
+    }
+  } catch {}
   // Only inspect the Funnel mapping, never the general Tailscale status API.
   const raw=run('tailscale',['funnel','status','--json'],root);
   if (!raw.ok) throw new Error('funnel-config-unavailable');
@@ -109,4 +133,4 @@ if (require.main === module) {
   sync().then(status => console.log('runtime-config: '+status))
     .catch(e => { console.log('runtime-config: '+(/^[a-z-]+$/.test(e.message)?e.message:'sync-failed')); process.exitCode=1; });
 }
-module.exports = { pickFunnels };
+module.exports = { pickFunnels, repository, publish };

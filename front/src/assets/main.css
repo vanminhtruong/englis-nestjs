@@ -54,8 +54,12 @@
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
+    /* Preserve the same authored font sizes in touch browsers; do not block
+       browser/page zoom or the user's preferred default font size. */
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
+  html { font-size: 100%; }
 
   /* Reserve the root scrollbar gutter in both scrollable and locked states.
      Overlay scrollbars (touch/mobile) naturally consume no layout width. */
@@ -92,7 +96,7 @@
   /* Màn cực bé: thu nhỏ chữ nền một chút để tiêu đề không tràn */
   @media (max-width: 359px) {
     html {
-      font-size: 14px;
+      font-size: 87.5%;
     }
   }
 }

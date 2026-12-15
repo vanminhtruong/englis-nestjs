@@ -1,8 +1,9 @@
 import { shallowRef } from 'vue'
-import { DEFAULT_BACKEND_URL, normalizeTailscaleBackendUrl } from './backendUrl'
+import { DEFAULT_BACKEND_URL, normalizeTailscaleBackendUrl, normalizeCloudflareBackendUrl } from './backendUrl'
 
 const lan = import.meta.env.MODE === 'lan'
-const manifest = !lan && import.meta.env.PROD ? import.meta.env.VITE_BACKEND_CONFIG_URL as string | undefined : undefined
+const manifest = !lan && (import.meta.env.PROD || import.meta.env.MODE === 'android')
+  ? import.meta.env.VITE_BACKEND_CONFIG_URL as string | undefined : undefined
 export const usesRuntimeBackend = Boolean(manifest)
 export const backendOrigin = shallowRef(lan
   ? window.location.origin + '/api'
@@ -16,13 +17,49 @@ let started = false
 const refreshInterval = 30_000
 const failureInterval = 5_000
 
-export function parseRuntimeBackend(value: unknown): string {
+type RuntimeConfig = { origin: string; publicKey?: JsonWebKey }
+
+function parseRuntimeConfig(value: unknown): RuntimeConfig {
   if (!value || typeof value !== 'object') throw new Error('Invalid backend routing configuration')
-  const data = value as { version?: unknown; backendUrl?: unknown }
-  if (data.version !== 1 || typeof data.backendUrl !== 'string') throw new Error('Invalid backend routing configuration')
+  const data = value as { version?: unknown; backendUrl?: unknown; provider?: unknown; publicKey?: unknown }
+  if (typeof data.backendUrl !== 'string') throw new Error('Invalid backend routing configuration')
+  if (data.version === 2 && data.provider === 'android-portforwarder') {
+    const origin = normalizeCloudflareBackendUrl(data.backendUrl)
+    const key = data.publicKey as JsonWebKey | undefined
+    if (!origin || !key || key.kty !== 'EC' || key.crv !== 'P-256' ||
+        typeof key.x !== 'string' || typeof key.y !== 'string' ||
+        !/^[A-Za-z0-9_-]{43}$/.test(key.x) || !/^[A-Za-z0-9_-]{43}$/.test(key.y) || key.d) {
+      throw new Error('Invalid Android backend routing endpoint')
+    }
+    return { origin, publicKey: { kty: 'EC', crv: 'P-256', x: key.x, y: key.y } }
+  }
+  if (data.version !== 1) throw new Error('Invalid backend routing configuration')
   const normalized = normalizeTailscaleBackendUrl(data.backendUrl)
   if (!normalized || new URL(normalized).port !== '10000') throw new Error('Invalid backend routing endpoint')
-  return normalized
+  return { origin: normalized }
+}
+
+export function parseRuntimeBackend(value: unknown): string {
+  return parseRuntimeConfig(value).origin
+}
+
+async function verifyAndroidBackend(config: RuntimeConfig) {
+  if (!config.publicKey) return
+  if (!globalThis.crypto?.subtle) throw new Error('Secure backend verification unavailable')
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
+  const response = await fetch(config.origin + '/__runtime/challenge?nonce=' + nonce, {
+    credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(6000),
+  })
+  if (!response.ok) throw new Error('Android backend unavailable')
+  const data = await response.json()
+  if (typeof data.signature !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(data.signature)) throw new Error('Invalid Android backend proof')
+  const encoded = data.signature.replace(/-/g, '+').replace(/_/g, '/') + '=='
+  const signature = Uint8Array.from(atob(encoded), c => c.charCodeAt(0))
+  const key = await crypto.subtle.importKey('jwk', config.publicKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+  if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, signature,
+    new TextEncoder().encode('vocabmaster-runtime-v2:' + nonce))) {
+    throw new Error('Android backend identity mismatch')
+  }
 }
 
 export function ensureBackendOrigin(force = false): Promise<string> {
@@ -46,13 +83,14 @@ export function ensureBackendOrigin(force = false): Promise<string> {
       const response = await fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error',
         signal: AbortSignal.timeout(5000) })
       if (!response.ok) throw new Error('Backend routing temporarily unavailable')
-      const next = parseRuntimeBackend(await response.json())
+      const config = parseRuntimeConfig(await response.json())
+      await verifyAndroidBackend(config)
       lastSuccess = Date.now()
-      backendOrigin.value = next
-      return next
+      backendOrigin.value = config.origin
+      return config.origin
     } catch {
       // Never send credentials to a hardcoded old hostname if discovery fails.
-      if (backendOrigin.value && Date.now() - lastSuccess < refreshInterval) return backendOrigin.value
+      if (backendOrigin.value && !backendOrigin.value.endsWith('.trycloudflare.com') && Date.now() - lastSuccess < refreshInterval) return backendOrigin.value
       backendOrigin.value = ''
       throw new Error('Backend routing temporarily unavailable')
     } finally {

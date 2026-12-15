@@ -29,6 +29,18 @@ export function normalizeTailscaleBackendUrl(value: string): string | null {
   }
 }
 
+/** PortForwarder exposes HTTPS on 443; 8082 is the local origin port. */
+export function normalizeCloudflareBackendUrl(value: string): string | null {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/.test(url.hostname) ||
+        url.port || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function readConfiguredBackendUrl(): string | null {
   try {
     if (typeof window === "undefined") return null;

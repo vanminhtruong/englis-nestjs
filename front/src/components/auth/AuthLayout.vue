@@ -1,6 +1,6 @@
 <template>
   <div
-    class="auth-layout flex min-h-[100dvh] min-w-0 items-center justify-center bg-gradient-to-br from-primary-50 via-white to-secondary-50 p-3 py-6 dark:from-black dark:via-black dark:to-black sm:p-4"
+    class="auth-layout flex min-w-0 items-center justify-center bg-gradient-to-br from-primary-50 via-white to-secondary-50 p-3 py-6 dark:from-black dark:via-black dark:to-black sm:p-4"
     :class="{ 'auth-layout--seasonal': event && !recovery, 'auth-layout--recovery': recovery }"
     :data-auth-season="event?.id"
   >
@@ -61,6 +61,12 @@ const dateLabel = computed(() => event.value ? formatSeasonalDates(event.value, 
 </script>
 
 <style scoped>
+/* A centered form must not jump when the mobile browser toolbar retracts.
+   Content remains free to grow and scroll when the keyboard is open. */
+.auth-layout {
+  min-height: 100vh;
+  min-height: 100svh;
+}
 /* Opt-in auth routes only. Reuse the active event palette and photo frames. */
 .auth-layout--seasonal {
   --auth-surface: theme('colors.white');
