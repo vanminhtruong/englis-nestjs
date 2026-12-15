@@ -143,6 +143,7 @@ function onFocus() {
 }
 function attach() {
   if (mounted++ !== 0) return
+  websocketService.on('replica:changed', onFocus)
   websocketService.on('history:created', onHistory)
   websocketService.on('vocabulary:updated', onVocabulary)
   websocketService.on('vocabulary:learning-status-changed', onSrs)
@@ -151,6 +152,7 @@ function attach() {
 }
 function detach() {
   if (--mounted !== 0) return
+  websocketService.off('replica:changed', onFocus)
   websocketService.off('history:created', onHistory)
   websocketService.off('vocabulary:updated', onVocabulary)
   websocketService.off('vocabulary:learning-status-changed', onSrs)

@@ -125,6 +125,7 @@ import { ref, onMounted, defineAsyncComponent } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useLearningProgressI18n } from "./composable/useLearningProgressI18n";
+import { useReplicaRefresh } from "../../composables/useReplicaRefresh";
 import { learningProgressService } from "./service/learningProgress.service";
 import type { LearningProgressData } from "./interface/types";
 
@@ -175,6 +176,11 @@ const loadProgress = async () => {
   }
 };
 
+useReplicaRefresh(async () => {
+  const next = await learningProgressService.getProgress();
+  progress.value = next;
+  error.value = null;
+});
 onMounted(() => {
   loadProgress();
 });

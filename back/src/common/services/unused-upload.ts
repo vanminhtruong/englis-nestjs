@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { lstatSync, realpathSync, unlinkSync } from 'fs';
+import { existsSync, lstatSync, realpathSync, unlinkSync } from 'fs';
 import { resolve, dirname, basename, sep } from 'path';
 import type { EntityManager } from 'typeorm';
 
@@ -60,6 +60,10 @@ export async function cleanupUnusedUploads(
   values: unknown[],
   root = resolve(process.cwd(), 'uploads'),
 ): Promise<void> {
+  // An offline replica may still need an attachment referenced by a journal
+  // entry or retained conflict. Until explicit verified journal compaction,
+  // keep managed files on a paired server. Never prune them on time alone.
+  if (existsSync(resolve(process.cwd(), 'database', '.replica-pairing.json'))) return;
   if (manager.queryRunner?.isTransactionActive || manager.connection.createQueryRunner().isTransactionActive) return;
   for (const path of new Set(values.map(value => managedUploadPath(value, root)).filter((v): v is string => !!v))) {
     try {

@@ -712,6 +712,7 @@ import apiService from "../../services/api.service";
 import { useI18n } from "vue-i18n";
 import { speakPreferred, stopSpeech, prepareSpeech } from "../../composables/usePreferredVoice";
 import { useSrs } from "./composable/useSrs";
+import { useReplicaRefresh } from "../../composables/useReplicaRefresh";
 import SrsActivity from "./component/SrsActivity.vue";
 import SrsSessionSizeSelect from "./component/SrsSessionSizeSelect.vue";
 import VocabularyAppTabs from "../Vocabulary/component/VocabularyAppTabs.vue";
@@ -921,6 +922,8 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+// Never replace a review deck while the learner is answering a card.
+useReplicaRefresh(() => { if (phase.value === "overview") return refreshOverview(); });
 let overviewRefreshTimer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
   void initializeTabs();

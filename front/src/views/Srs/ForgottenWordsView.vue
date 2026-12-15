@@ -5,12 +5,14 @@ import { useAuthStore } from '@/stores/auth.store'
 import AppLoading from '@/components/AppLoading.vue'
 import Pagination from '@/components/Pagination.vue'
 import { srsService } from './service/srs.service'
+import { useReplicaRefresh } from '../../composables/useReplicaRefresh'
 import type { ForgottenWord, SrsPage } from './interface/srs.interface'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const page = ref(1)
 const attempt = ref(0)
+useReplicaRefresh(() => { attempt.value++ })
 const result = ref<SrsPage<ForgottenWord>>()
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const dateFormat = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))

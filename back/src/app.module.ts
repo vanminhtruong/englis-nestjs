@@ -18,6 +18,7 @@ import { BackgroundModule } from './modules/background/background.module';
 import { SrsModule } from './modules/srs/srs.module';
 import { DataShareModule } from './modules/data-share/data-share.module';
 import { SeasonalModule } from './modules/seasonal/seasonal.module';
+import { ReplicaSyncModule } from './modules/replica-sync/replica-sync.module';
 
 @Module({
     imports: [
@@ -39,6 +40,7 @@ import { SeasonalModule } from './modules/seasonal/seasonal.module';
         SrsModule,
         DataShareModule,
         SeasonalModule,
+        ReplicaSyncModule,
     ],
     controllers: [AppController],
     providers: [AppService],

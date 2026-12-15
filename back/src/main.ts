@@ -45,6 +45,7 @@ async function bootstrap() {
     prefix: '/uploads/',
   });
 
+  app.enableShutdownHooks();
   // Keep the raw API on loopback. LAN browsers use the authenticated HTTPS gateway.
   await app.listen(process.env.PORT ?? 3000, '127.0.0.1');
   console.log(

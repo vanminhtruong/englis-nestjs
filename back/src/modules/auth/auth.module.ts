@@ -17,6 +17,7 @@ import { PasswordResetChallenge } from '../../entities/password-reset-challenge.
 import { PasswordResetService } from './services/password-reset.service';
 import { PasswordResetMailService } from './services/password-reset-mail.service';
 import { WebsocketModule } from '../websocket/websocket.module';
+import { replicaJwtSecret } from '../replica-sync/replica-config';
 
 @Module({
   imports: [
@@ -25,7 +26,7 @@ import { WebsocketModule } from '../websocket/websocket.module';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'your-secret-key-here',
+        secret: replicaJwtSecret(configService.get<string>('JWT_SECRET') || 'your-secret-key-here'),
         signOptions: { expiresIn: '7d' },
       }),
       inject: [ConfigService],

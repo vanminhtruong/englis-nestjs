@@ -54,6 +54,7 @@ export class VocabularyByDateService {
     websocketService.on('vocabulary:updated', onRefresh)
     websocketService.on('vocabulary:deleted', onRefresh)
     websocketService.on('vocabulary:bydate:refresh', onRefresh)
+    websocketService.on('replica:changed', onRefresh)
   }
 
   cleanupWebSocketListeners(onRefresh: () => void) {
@@ -61,6 +62,7 @@ export class VocabularyByDateService {
     websocketService.off('vocabulary:updated', onRefresh)
     websocketService.off('vocabulary:deleted', onRefresh)
     websocketService.off('vocabulary:bydate:refresh', onRefresh)
+    websocketService.off('replica:changed', onRefresh)
   }
 }
 

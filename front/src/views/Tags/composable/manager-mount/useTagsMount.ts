@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted } from 'vue'
 import { tagsService } from '../../service/tags.service'
+import { useReplicaRefresh } from '../../../../composables/useReplicaRefresh'
 
 export function useTagsMount(
   setTags: (data: any[]) => void,
@@ -8,6 +9,10 @@ export function useTagsMount(
   updateTag: (id: string, tag: any) => void,
   removeTag: (id: string) => void,
 ) {
+  useReplicaRefresh(async () => {
+    const result = await tagsService.loadTags()
+    if (result.success && result.data) setTags(result.data)
+  })
   onMounted(async () => {
     setLoading(true)
     const result = await tagsService.loadTags()

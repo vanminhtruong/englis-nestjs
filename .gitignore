@@ -9,6 +9,10 @@ back/.env.*
 # The production database and uploaded user assets must never be published.
 back/database/*.sqlite
 back/database/*.sqlite-*
+back/database/.replica-pairing.json
+back/database/.replica-pairing.*
+**/*.vmpair
+**/replica-pairing-key.txt
 back/database/backups/
 back/uploads/
 back/logs/

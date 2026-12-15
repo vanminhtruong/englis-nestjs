@@ -43,14 +43,22 @@ export function parseRuntimeBackend(value: unknown): string {
   return parseRuntimeConfig(value).origin
 }
 
+class AndroidUnavailable extends Error {}
+
 async function verifyAndroidBackend(config: RuntimeConfig) {
   if (!config.publicKey) return
   if (!globalThis.crypto?.subtle) throw new Error('Secure backend verification unavailable')
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
-  const response = await fetch(config.origin + '/__runtime/challenge?nonce=' + nonce, {
-    credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(6000),
-  })
-  if (!response.ok) throw new Error('Android backend unavailable')
+  let response: Response
+  try {
+    response = await fetch(config.origin + '/__runtime/challenge?nonce=' + nonce, {
+      credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(6000),
+    })
+  } catch { throw new AndroidUnavailable('Android backend unavailable') }
+  if (!response.ok) {
+    if ([502, 503, 504, 530].includes(response.status)) throw new AndroidUnavailable('Android backend unavailable')
+    throw new Error('Invalid Android challenge response')
+  }
   const data = await response.json()
   if (typeof data.signature !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(data.signature)) throw new Error('Invalid Android backend proof')
   const encoded = data.signature.replace(/-/g, '+').replace(/_/g, '/') + '=='
@@ -60,6 +68,22 @@ async function verifyAndroidBackend(config: RuntimeConfig) {
     new TextEncoder().encode('vocabmaster-runtime-v2:' + nonce))) {
     throw new Error('Android backend identity mismatch')
   }
+}
+
+async function pairedPcFallback(primary: URL): Promise<string> {
+  const url = new URL(primary)
+  url.pathname = url.pathname.replace('/backend-runtime/backend.json', '/backend-pc/backend.json')
+  const response = await fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(5000) })
+  if (!response.ok) throw new Error('Paired PC route unavailable')
+  const config = parseRuntimeConfig(await response.json())
+  if (config.publicKey) throw new Error('Invalid PC fallback route')
+  const check = await fetch(config.origin + '/replica-sync/ready', {
+    cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(5000),
+  })
+  if (!check.ok) throw new Error('Paired PC unavailable')
+  const state = await check.json()
+  if (state?.ready !== true || state?.role !== 'pc') throw new Error('PC is not paired')
+  return config.origin
 }
 
 export function ensureBackendOrigin(force = false): Promise<string> {
@@ -84,14 +108,21 @@ export function ensureBackendOrigin(force = false): Promise<string> {
         signal: AbortSignal.timeout(5000) })
       if (!response.ok) throw new Error('Backend routing temporarily unavailable')
       const config = parseRuntimeConfig(await response.json())
-      await verifyAndroidBackend(config)
+      let origin = config.origin
+      try {
+        await verifyAndroidBackend(config)
+      } catch (error) {
+        // Only fail over after a valid Android manifest reports an unavailable
+        // transport. A wrong signature never permits an alternate destination.
+        if (!(error instanceof AndroidUnavailable)) throw error
+        origin = await pairedPcFallback(url)
+      }
       lastSuccess = Date.now()
-      backendOrigin.value = config.origin
-      return config.origin
+      backendOrigin.value = origin
+      return origin
     } catch {
       // Never send credentials to a hardcoded old hostname if discovery fails.
-      if (backendOrigin.value && !backendOrigin.value.endsWith('.trycloudflare.com') && Date.now() - lastSuccess < refreshInterval) return backendOrigin.value
-      backendOrigin.value = ''
+       backendOrigin.value = ''
       throw new Error('Backend routing temporarily unavailable')
     } finally {
       pending = undefined

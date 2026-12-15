@@ -15,6 +15,7 @@ class WebSocketService {
   private connectedOrigin = "";
   private requested = false;
   private generation = 0;
+  private hasConnected = false;
 
   constructor() {
     watch(backendOrigin, () => {
@@ -53,6 +54,10 @@ class WebSocketService {
     });
 
     this.socket.on("connect", () => {
+      // Catch up if changes arrived while this browser was disconnected or
+      // discovery switched between the paired backends.
+      if (this.hasConnected) this.notifyListeners("replica:changed", {});
+      this.hasConnected = true;
       console.log("WebSocket connected");
     });
 
@@ -76,6 +81,7 @@ class WebSocketService {
       this.socket.disconnect();
       this.socket = null;
     }
+    this.hasConnected = false;
     this.listeners.clear();
   }
 
@@ -83,6 +89,7 @@ class WebSocketService {
     if (!this.socket) return;
 
     const events = [
+      "replica:changed",
       "user:connected",
       "user:disconnected",
       "vocabulary:created",

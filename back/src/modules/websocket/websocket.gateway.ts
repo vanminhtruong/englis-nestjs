@@ -189,6 +189,15 @@ export class VocabularyWebSocketGateway
     });
   }
 
+  // The replication journal publishes an invalidation, never another user's
+  // synchronized rows, credentials, or database contents to the browser.
+  emitReplicaChanged(userId: string) {
+    if (!this.server) return;
+    for (const [socketId, owner] of this.connectedUsers) {
+      if (owner === userId) this.server.to(socketId).emit('replica:changed', {});
+    }
+  }
+
   // Only the authenticated owner's sockets receive the invalidation signal.
   emitVocabularyLearningStatusChanged(userId: string, vocabularyId: string) {
     if (!this.server) return;

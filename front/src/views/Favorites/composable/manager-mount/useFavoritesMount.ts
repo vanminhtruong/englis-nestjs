@@ -1,7 +1,9 @@
 import { onMounted, onUnmounted } from 'vue'
 import { websocketService } from '../../../../services/websocket.service'
+import { useReplicaRefresh } from '../../../../composables/useReplicaRefresh'
 
 export function useFavoritesMount(loadFavorites: (p?: number) => Promise<void>) {
+  useReplicaRefresh(() => loadFavorites())
   let refresh: () => void
   onMounted(async () => {
     await loadFavorites()

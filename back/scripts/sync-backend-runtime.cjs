@@ -53,24 +53,25 @@ async function verify(endpoint) {
     return typeof j.serverNow === 'number' && typeof j.nextSyncAt === 'number' && 'active' in j;
   } catch { return false; }
 }
-function publish(repo, endpointOrManifest) {
+function publish(repo, endpointOrManifest, targetBranch = branch) {
+  if (![branch, 'refs/heads/backend-pc'].includes(targetBranch)) throw new Error('invalid-routing-branch');
   const manifest = typeof endpointOrManifest === 'string'
     ? { version:1, backendUrl:endpointOrManifest } : endpointOrManifest;
   fs.mkdirSync(dir, { recursive:true });
   if (!fs.existsSync(path.join(dir,'.git')) && !git(['init','-q']).ok) throw new Error('git-init-failed');
   // Separate repository: no changes to the application's index or working tree.
-  const current=git(['ls-remote', '--heads', repo.url, branch]);
+  const current=git(['ls-remote', '--heads', repo.url, targetBranch]);
   if (!current.ok) throw new Error('remote-unavailable');
   const head=current.out.split(/\s+/)[0] || '';
   if (head && !/^[a-f0-9]{40,64}$/.test(head)) throw new Error('invalid-ref');
   if (head) {
-    if (!git(['fetch','--no-tags','--depth=1',repo.url,branch]).ok) throw new Error('fetch-failed');
+    if (!git(['fetch','--no-tags','--depth=1',repo.url,targetBranch]).ok) throw new Error('fetch-failed');
     const previous=git(['show','FETCH_HEAD:backend.json']);
     try {
       if (previous.ok) {
         const currentManifest = JSON.parse(previous.out);
         // Windows must not silently route users to a different database after Android takes over.
-        if (currentManifest.version === 2 && currentManifest.provider === 'android-portforwarder' &&
+        if (targetBranch === branch && currentManifest.version === 2 && currentManifest.provider === 'android-portforwarder' &&
             manifest.version === 1) return 'android-active';
         if (JSON.stringify(currentManifest) === JSON.stringify(manifest)) return 'unchanged';
       }
@@ -83,22 +84,29 @@ function publish(repo, endpointOrManifest) {
   if (!tree.ok) throw new Error('tree-failed');
   const commit=git(['commit-tree',tree.out,'-m','Update public API routing'],dir);
   if (!commit.ok) throw new Error('commit-failed');
-  const pushed=git(['push','--quiet','--force-with-lease='+branch+':'+head,repo.url,commit.out+':'+branch]);
+  const pushed=git(['push','--quiet','--force-with-lease='+targetBranch+':'+head,repo.url,commit.out+':'+targetBranch]);
   if (!pushed.ok) throw new Error('publish-failed');
   return 'published';
 }
 async function sync() {
   const repo=repository();
-  // An Android manifest owns the route until explicitly switched back by the operator.
-  // Do not probe/reapply a different Windows service while Android is selected.
+  // The primary Android route is never overwritten by an automatic PC
+  // publication. A paired PC receives its own fallback-only routing branch.
+  let androidActive=false;
+  let paired=false;
+  try {
+    const h=await fetch('http://127.0.0.1:3001/replica-sync/ready',{redirect:'error',signal:AbortSignal.timeout(1500)});
+    if(h.ok){const j=await h.json();paired=j.ready===true&&j.role==='pc';}
+  } catch {}
   try {
     const r = await fetch(repo.manifest+'?v='+Date.now(),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
     if (r.ok) {
       const m = await r.json();
-      if (m.version === 2 && m.provider === 'android-portforwarder') return 'android-active';
+      if (m.version === 2 && m.provider === 'android-portforwarder') androidActive=true;
     }
   } catch {}
-  // Only inspect the Funnel mapping, never the general Tailscale status API.
+  if(androidActive&&!paired)return 'android-active';
+  // Only inspect the already configured application Funnel mapping, never the general Tailscale status API.
   const raw=run('tailscale',['funnel','status','--json'],root);
   if (!raw.ok) throw new Error('funnel-config-unavailable');
   let config;
@@ -125,9 +133,18 @@ async function sync() {
     throw new Error('backend-not-ready');
   }
   // Retain a working published route when both old/new URLs are briefly valid.
-  if (healthy.includes(published)) return 'unchanged';
-  if (healthy.length !== 1) throw new Error('ambiguous-healthy-funnel');
-  return publish(repo, healthy[0]);
+  if (healthy.length !== 1 && !healthy.includes(published)) throw new Error('ambiguous-healthy-funnel');
+  const endpoint=healthy.includes(published)?published:healthy[0];
+  if(paired){
+    // Verify public access before advertising a fallback. No account data is read.
+    const check=await fetch(endpoint+'/replica-sync/ready',{redirect:'error',signal:AbortSignal.timeout(6000)});
+    const ready=check.ok?await check.json():null;
+    if(ready?.ready!==true||ready?.role!=='pc')throw new Error('paired-backend-not-ready');
+    publish(repo,endpoint,'refs/heads/backend-pc');
+  }
+  if(androidActive)return 'android-active';
+  if(healthy.includes(published))return 'unchanged';
+  return publish(repo,endpoint);
 }
 if (require.main === module) {
   sync().then(status => console.log('runtime-config: '+status))

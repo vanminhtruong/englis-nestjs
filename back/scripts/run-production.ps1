@@ -68,7 +68,7 @@ function Test-BackendReady {
 }
 function Get-SourceFingerprint {
     $files = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Recurse -File -Filter '*.ts' -ErrorAction Stop)
-    foreach ($name in @('tsconfig.json', 'tsconfig.build.json', 'nest-cli.json', 'package.json', 'package-lock.json', '.env')) {
+    foreach ($name in @('tsconfig.json', 'tsconfig.build.json', 'nest-cli.json', 'package.json', 'package-lock.json', '.env', 'database/.replica-pairing.json')) {
         $file = Join-Path $root $name
         if (Test-Path $file) { $files += Get-Item $file }
     }

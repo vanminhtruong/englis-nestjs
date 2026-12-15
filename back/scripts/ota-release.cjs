@@ -39,7 +39,8 @@ function verifyOld(s){
   const bytes=Buffer.from(e.payload,'base64url');
   if(!crypto.verify('sha256',bytes,{key:Buffer.from(contract.publicKey,'base64'),format:'der',type:'spki'},Buffer.from(e.signature,'base64url')))throw Error('Remote release signature mismatch; refusing to overwrite');
   const m=JSON.parse(bytes);
-  if(!Number.isSafeInteger(m.sequence)||m.sequence<1||m.runtime!==contract.runtime)throw Error('Remote release contract mismatch');
+  if(!Number.isSafeInteger(m.sequence)||m.sequence<1||
+     ![contract.runtime,'node24-arm64-dist-v1'].includes(m.runtime))throw Error('Remote release contract mismatch');
   return m.sequence;
 }
 function main(){

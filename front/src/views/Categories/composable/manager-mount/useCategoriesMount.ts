@@ -4,7 +4,7 @@ import { useAuthStore } from '../../../../stores/auth.store'
 
 export function useCategoriesMount(load: () => Promise<void>, refresh: () => void) {
   const auth = useAuthStore()
-  const events = ['category:created', 'category:updated', 'category:deleted', 'category:pinned', 'category:bulk-changed', 'vocabulary:created', 'vocabulary:updated', 'vocabulary:deleted', 'vocabulary:bydate:refresh', 'practice:completed', 'history:created']
+  const events = ['replica:changed', 'category:created', 'category:updated', 'category:deleted', 'category:pinned', 'category:bulk-changed', 'vocabulary:created', 'vocabulary:updated', 'vocabulary:deleted', 'vocabulary:bydate:refresh', 'practice:completed', 'history:created']
   const onChange = (data?: { userId?: string }) => {
     if (data?.userId && auth.user?.id && data.userId !== auth.user.id) return
     refresh()
