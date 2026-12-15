@@ -162,12 +162,13 @@
         </label>
 
         <!-- One real, touchable input covers the letter grid. Keep focus while typing. -->
-        <div class="relative flex flex-wrap justify-center gap-2 rounded-lg focus-within:ring-2 focus-within:ring-primary-500">
+        <div class="practice-letter-grid relative flex flex-wrap justify-center gap-2 rounded-lg">
           <div
-            v-for="(letter, index) in getLetterBoxes()"
+            v-for="(letter, index) in letterBoxes"
             :key="index"
             aria-hidden="true"
             data-practice-letter
+            :data-practice-next="index === activeLetterIndex ? 'true' : undefined"
             :class="{
               'w-4': letter.originalLetter === ' ',
               'w-12 h-12 border-2 border-black/20 dark:border-white/20 rounded-lg flex items-center justify-center bg-white dark:bg-white/5 text-xl font-bold text-black dark:text-white cursor-text':
@@ -196,7 +197,7 @@
             @input="updateLetterBoxes"
             @compositionend="updateLetterBoxes"
             @keydown.enter="submitWithEnter"
-            class="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 text-base"
+            class="practice-letter-input absolute inset-0 z-10 h-full w-full cursor-text opacity-0 text-base"
             :maxlength="maxInputLength"
           />
         </div>
@@ -537,6 +538,16 @@ function getLetterBoxes(): LetterBox[] {
   return boxes;
 }
 
+const letterBoxes = computed(getLetterBoxes);
+const activeLetterIndex = computed(() => {
+  const editable = letterBoxes.value
+    .map((letter, index) => ({ letter, index }))
+    .filter(({ letter }) => letter.originalLetter !== " " && !letter.isHint);
+  return editable.find(({ letter }) => !letter.isUserInput)?.index
+    ?? editable[editable.length - 1]?.index
+    ?? -1;
+});
+
 function getHintPositions(word: string): number[] {
   const positions: number[] = [];
   const words = word.split(" ");
@@ -591,3 +602,20 @@ function buildCompleteAnswer(): string {
   return result;
 }
 </script>
+
+<style scoped>
+/* The native input remains focusable for the mobile keyboard, but must not
+   draw an outline or tap highlight around the entire group of letter boxes. */
+.practice-letter-grid,
+.practice-letter-input {
+  -webkit-tap-highlight-color: transparent;
+}
+.practice-letter-input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+/* Indicate focus using only the existing border of the next editable box. */
+.practice-letter-grid:focus-within > [data-practice-next="true"] {
+  border-color: var(--normal-focus, var(--seasonal-accent, currentColor));
+}
+</style>

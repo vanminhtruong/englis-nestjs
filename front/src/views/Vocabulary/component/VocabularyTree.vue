@@ -884,6 +884,10 @@ watch([activeId, activePin], ([id, pinned], [previousId, previousPin]) => {
   .tree-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; }
   .tree-leaves { margin-inline:.45rem .3rem; }
   .tree-item { --tree-indent:.6rem; }
+  /* Keep the inline reader inside the leaf gutter on narrow screens.
+     The wider reader may reclaim the indent, but mobile cards must not
+     overlap the branch guide. Diagram and the split reader are unaffected. */
+  .word-tree:not([data-diagram]) .tree-inline { margin-inline-start:0; }
   .leaf-word { overflow-wrap:anywhere; white-space:normal; }
   .tree-disclosure { gap:.35rem; }
 }
