@@ -6,9 +6,10 @@
       >
         {{ t("login.email") }}
       </label>
-      <div data-christmas-snow-bar="field" class="relative">
+      <div data-christmas-snow-bar="field" data-auth-form-field class="relative">
         <div
-          class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
+          data-auth-field-icon
+          class="absolute left-1 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -34,7 +35,7 @@
           @input="updateField('email', $event)"
           type="email"
           :placeholder="t('login.emailPlaceholder')"
-          class="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+          class="w-full pl-8 pr-4 py-3 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
           required
         />
       </div>
@@ -42,13 +43,15 @@
 
     <div v-scroll-reveal class="relative group/field">
       <label
+        for="login-password"
         class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
       >
         {{ t("login.password") }}
       </label>
-      <div data-christmas-snow-bar="field" class="relative">
+      <div data-christmas-snow-bar="field" data-auth-form-field data-auth-password class="relative">
         <div
-          class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
+          data-auth-field-icon
+          class="absolute left-1 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/field:text-primary-500 transition-colors pointer-events-none"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -74,54 +77,15 @@
           @input="updateField('password', $event)"
           :type="showPassword ? 'text' : 'password'"
           :placeholder="t('login.passwordPlaceholder')"
-          class="w-full pl-12 pr-12 py-3 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+          class="w-full pl-8 pr-[44px] py-3 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
           required
         />
-        <button
-          type="button"
-          @click="showPassword = !showPassword"
-          class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-primary-500 dark:text-gray-500 dark:hover:text-primary-400 transition-colors focus:outline-none"
-          :title="
-            showPassword ? t('login.hidePassword') : t('login.showPassword')
-          "
-        >
-          <svg
-            v-if="!showPassword"
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-            />
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-            />
-          </svg>
-          <svg
-            v-else
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 1.274-4.057 5.064-7 9.542-7 1.225 0 2.39.221 3.475.623m1.42 1.42c1.479 1.17 2.62 2.72 3.23 4.457-1.274 4.057-5.064 7-9.542 7-1.23 0-2.39-.221-3.48-.625m4.36-4.36a3 3 0 014.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"
-            />
-          </svg>
-        </button>
+        <AuthPasswordToggle
+          input-id="login-password"
+          :visible="showPassword"
+          :label="showPassword ? t('login.hidePassword') : t('login.showPassword')"
+          @toggle="showPassword = !showPassword"
+        />
       </div>
     </div>
 
@@ -246,6 +210,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import AuthPasswordToggle from "@/components/auth/AuthPasswordToggle.vue";
 import { ensureBackendOrigin } from "@/utils/backendRuntime";
 import type { LoginForm } from "../interface/login.interface";
 

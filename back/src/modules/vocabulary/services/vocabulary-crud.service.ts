@@ -3,7 +3,7 @@ import { VocabularyRepository } from '../repositories/vocabulary.repository';
 import { CreateVocabularyDto } from '../dto/create-vocabulary.dto';
 import { UpdateVocabularyDto } from '../dto/update-vocabulary.dto';
 import { HistoryService } from '../../history/services/history.service';
-import { HistoryAction } from '../../../entities/history.entity';
+import { History, HistoryAction } from '../../../entities/history.entity';
 import { UserRepository } from '../../auth/repositories/user.repository';
 
 @Injectable()
@@ -24,77 +24,60 @@ export class VocabularyCrudService {
   }
 
   async create(userId: string, createDto: CreateVocabularyDto) {
-    const vocabulary = await this.vocabularyRepository.create({
-      ...createDto,
-      userId,
-    });
-
-    // Increment user's total words count
-    await this.userRepository.incrementTotalWords(userId);
-
-    // Log history
-    await this.historyService.create({
-      userId,
-      vocabularyId: vocabulary.id,
-      action: HistoryAction.VOCABULARY_CREATED,
-      metadata: {
-        word: vocabulary.word,
-        translation: vocabulary.meaning,
+    let history: History | undefined;
+    const vocabulary = await this.vocabularyRepository.create(
+      { ...createDto, userId },
+      async (manager, saved) => {
+        await this.userRepository.incrementTotalWords(userId, manager);
+        history = await this.historyService.recordInTransaction(manager, {
+          userId,
+          vocabularyId: saved.id,
+          action: HistoryAction.VOCABULARY_CREATED,
+          metadata: { word: saved.word, translation: saved.meaning },
+          description: `Created vocabulary: ${saved.word}`,
+        });
       },
-      description: `Created vocabulary: ${vocabulary.word}`,
-    });
-
+    );
+    if (history) this.historyService.notifyCreated(history);
     return vocabulary;
   }
 
   async update(id: string, userId: string, updateDto: UpdateVocabularyDto) {
-    const oldVocab = await this.vocabularyRepository.findById(id, userId);
+    let history: History | undefined;
     const vocabulary = await this.vocabularyRepository.update(
-      id,
-      userId,
-      updateDto,
+      id, userId, updateDto,
+      async (manager, saved, previous) => {
+        history = await this.historyService.recordInTransaction(manager, {
+          userId,
+          vocabularyId: saved.id,
+          action: HistoryAction.VOCABULARY_UPDATED,
+          metadata: {
+            oldWord: previous?.word,
+            newWord: saved.word,
+            oldTranslation: previous?.meaning,
+            newTranslation: saved.meaning,
+          },
+          description: `Updated vocabulary: ${saved.word}`,
+        });
+      },
     );
-
-    // Log history
-    if (vocabulary) {
-      await this.historyService.create({
-        userId,
-        vocabularyId: vocabulary.id,
-        action: HistoryAction.VOCABULARY_UPDATED,
-        metadata: {
-          oldWord: oldVocab?.word,
-          newWord: vocabulary.word,
-          oldTranslation: oldVocab?.meaning,
-          newTranslation: vocabulary.meaning,
-        },
-        description: `Updated vocabulary: ${vocabulary.word}`,
-      });
-    }
-
+    if (history) this.historyService.notifyCreated(history);
     return vocabulary;
   }
 
   async delete(id: string, userId: string) {
-    const vocabulary = await this.vocabularyRepository.findById(id, userId);
-    if (!vocabulary) return;
-
-    // Delete the word and tab memberships first. A failed delete must not
-    // create a false "deleted" history event as the previous ordering did.
-    await this.vocabularyRepository.delete(id, userId);
-
-    // The vocabulary no longer exists, so keep its name/meaning in metadata
-    // instead of trying to create a foreign key to a deleted record.
-    await this.historyService.create({
-      userId,
-      action: HistoryAction.VOCABULARY_DELETED,
-      metadata: {
-        word: vocabulary.word,
-        translation: vocabulary.meaning,
-      },
-      description: `Deleted vocabulary: ${vocabulary.word}`,
+    let history: History | undefined;
+    await this.vocabularyRepository.delete(id, userId, async (manager, deleted) => {
+      // The word is gone, so history stores its name/meaning without a foreign key.
+      history = await this.historyService.recordInTransaction(manager, {
+        userId,
+        action: HistoryAction.VOCABULARY_DELETED,
+        metadata: { word: deleted.word, translation: deleted.meaning },
+        description: `Deleted vocabulary: ${deleted.word}`,
+      });
+      await this.userRepository.decrementTotalWords(userId, manager);
     });
-
-    await this.userRepository.decrementTotalWords(userId);
+    if (history) this.historyService.notifyCreated(history);
   }
 
   async toggleFavorite(id: string, userId: string) {

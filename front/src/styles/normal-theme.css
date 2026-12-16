@@ -244,6 +244,29 @@ body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~=
 body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"]:has(button[type="button"]) > div > div:first-child { right: 2.65rem; }
 body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] input:not([type="checkbox"]) { padding-left: .25rem; padding-right: 2.25rem; }
 body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"]:has(button[type="button"]) input { padding-right: 4.5rem; }
+
+/* Auth inputs on login and registration share one leading icon alignment. */
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] > [data-auth-form-field] > [data-auth-field-icon] {
+  left: 0;
+  right: auto;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] > [data-auth-form-field] > input:not([type="checkbox"]) {
+  padding-left: 1.75rem;
+  padding-right: .25rem;
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [class~="group/field"] > [data-auth-password] > input:not([type="checkbox"]) {
+  min-height: 44px;
+  padding-right: max(2.625rem, 41px);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [data-auth-password] > .auth-password-toggle {
+  right: 0;
+  color: var(--normal-muted);
+  --tw-ring-color: var(--normal-focus);
+}
+body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card [data-auth-password] > .auth-password-toggle:hover {
+  color: var(--normal-ink);
+  background: var(--normal-line);
+}
 body[data-normal-theme] .auth-layout:not([data-auth-season]) .auth-card :is(button[type="submit"], a[class~="from-primary-500"]) {
   background: var(--normal-action);
   color: var(--normal-action-ink);

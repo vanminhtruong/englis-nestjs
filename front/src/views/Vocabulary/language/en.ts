@@ -33,6 +33,7 @@ export default {
   pos_idiom: "Idiom",
   duplicateChecking: "Checking for duplicates\u2026",
   duplicateUnavailable: "Live check unavailable. Your word will be checked when saved.",
+  createdOutsideTab: 'The word was saved, but could not be added to this tab. You can find it in All Vocabulary.',
   duplicateBlocked: "This word, meaning and part of speech already exist.",
   duplicateRelated: "{count} existing entries use this spelling. Different meanings or word types can be saved.",
   duplicateShow: "View matching entries",

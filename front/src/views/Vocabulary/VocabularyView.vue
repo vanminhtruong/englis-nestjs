@@ -315,17 +315,18 @@ mergeLocaleMessage("zh-CN", { vocabulary: zhCNLang });
 const vocabularyStateStore = useVocabularyState();
 const vocabularyState = proxyRefs(vocabularyStateStore);
 
+const vocabularyFilterHandle = useVocabularyFilterHandle(
+  vocabularyStateStore.filter,
+  vocabularyStateStore.store,
+);
+
 const vocabularyHandle = useVocabularyHandle(
   vocabularyStateStore.form,
   vocabularyStateStore.isEditing,
   vocabularyStateStore.editingId,
   vocabularyStateStore.closeModal,
   vocabularyStateStore.filter,
-);
-
-const vocabularyFilterHandle = useVocabularyFilterHandle(
-  vocabularyStateStore.filter,
-  vocabularyStateStore.store,
+  vocabularyFilterHandle.resetAfterCreate,
 );
 
 const vocabularyLayoutHandle = useVocabularyLayoutHandle(

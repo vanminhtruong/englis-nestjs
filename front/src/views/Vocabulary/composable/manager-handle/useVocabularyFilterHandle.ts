@@ -15,9 +15,11 @@ export function useVocabularyFilterHandle(
     limit: number
   }
 ) {
-  function handlePageChange(page: number) {
+  let quietReset = false
+
+  function handlePageChange(page: number, quiet = false) {
     store.setPage(page)
-    vocabularyService.loadVocabularies({
+    return vocabularyService.loadVocabularies({
       page,
       limit: store.limit,
       search: filter.search,
@@ -26,54 +28,29 @@ export function useVocabularyFilterHandle(
       tabId: filter.tabId,
       categoryIds: filter.categoryIds,
       tags: filter.tags,
-    })
+    }, { quiet })
   }
 
-  watch(() => filter.partOfSpeech, () => handlePageChange(1))
-
-  watch(
-    () => filter.search,
-    () => {
-      store.setPage(1)
-      handlePageChange(1)
-    },
-  )
-
-  watch(
-    () => filter.difficulty,
-    () => {
-      store.setPage(1)
-      handlePageChange(1)
-    },
-  )
-
-  watch(
-    () => filter.tabId,
-    () => {
-      store.setPage(1)
-      handlePageChange(1)
-    }
-  )
-
-  watch(
-    () => filter.categoryIds,
-    () => {
-      store.setPage(1)
-      handlePageChange(1)
-    },
-    { deep: true }
-  )
-
-  watch(
-    () => filter.tags,
-    () => {
-      store.setPage(1)
-      handlePageChange(1)
-    },
-    { deep: true }
-  )
-
-  return {
-    handlePageChange,
+  function resetAfterCreate() {
+    if (!filter.search &&
+        (!filter.partOfSpeech || filter.partOfSpeech === 'all') &&
+        filter.difficulty === 'all' && !filter.categoryIds?.length && !filter.tags?.length) return
+    quietReset = true
+    filter.search = ''
+    filter.partOfSpeech = 'all'
+    filter.difficulty = 'all'
+    filter.categoryIds = []
+    filter.tags = []
   }
+
+  watch([
+    () => filter.partOfSpeech, () => filter.search, () => filter.difficulty,
+    () => filter.tabId, () => filter.categoryIds, () => filter.tags,
+  ], () => {
+    const quiet = quietReset
+    quietReset = false
+    void handlePageChange(1, quiet)
+  }, { deep: true })
+
+  return { handlePageChange, resetAfterCreate }
 }

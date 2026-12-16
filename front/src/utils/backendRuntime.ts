@@ -15,6 +15,8 @@ let lastAttempt = 0
 let lastSuccess = 0
 let started = false
 const refreshInterval = 30_000
+const refreshLead = 6_000
+const refreshPollInterval = 4_000
 const failureInterval = 5_000
 
 type RuntimeConfig = { origin: string; publicKey?: JsonWebKey }
@@ -88,9 +90,11 @@ async function pairedPcFallback(primary: URL): Promise<string> {
 
 export function ensureBackendOrigin(force = false): Promise<string> {
   if (!manifest) return Promise.resolve(backendOrigin.value)
-  if (pending) return pending
   const now = Date.now()
+  // Use the still-valid, already verified route during background renewal.
+  // An expired or rejected route must never be used for new authenticated requests.
   if (backendOrigin.value && !force && now - lastSuccess < refreshInterval) return Promise.resolve(backendOrigin.value)
+  if (pending) return pending
   if (now - lastAttempt < failureInterval && lastAttempt !== 0) {
     return backendOrigin.value && now - lastSuccess < refreshInterval
       ? Promise.resolve(backendOrigin.value) : Promise.reject(new Error('Backend routing temporarily unavailable'))
@@ -135,9 +139,12 @@ export function startBackendRefresh() {
   if (!manifest || started) return
   started = true
   const refresh = () => {
-    if (document.visibilityState !== 'hidden') void ensureBackendOrigin().catch(() => {})
+    if (document.visibilityState === 'hidden') return
+    if (!backendOrigin.value || Date.now() - lastSuccess >= refreshInterval - refreshLead) {
+      void ensureBackendOrigin(true).catch(() => {})
+    }
   }
-  window.setInterval(refresh, 10_000)
+  window.setInterval(refresh, refreshPollInterval)
   window.addEventListener('online', () => { void ensureBackendOrigin(true).catch(() => {}) })
   document.addEventListener('visibilitychange', refresh)
 }

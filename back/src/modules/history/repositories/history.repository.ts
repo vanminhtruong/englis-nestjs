@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { CreateHistoryDto } from '../dto/create-history.dto';
 
@@ -11,9 +11,9 @@ export class HistoryRepository {
     private readonly repository: Repository<History>,
   ) {}
 
-  async create(createHistoryDto: CreateHistoryDto): Promise<History> {
-    const history = this.repository.create(createHistoryDto);
-    return this.repository.save(history);
+  async create(createHistoryDto: CreateHistoryDto, manager?: EntityManager): Promise<History> {
+    const repository = manager?.getRepository(History) ?? this.repository;
+    return repository.save(repository.create(createHistoryDto));
   }
 
   async findByUser(userId: string): Promise<History[]> {

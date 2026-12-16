@@ -67,10 +67,19 @@ export class ReplicaJournal {
   }
   assertAck(value:number){
     const last=this.db.prepare('SELECT COALESCE(MAX(seq),0) n FROM _replica_log').get().n;
-    if(!Number.isSafeInteger(value)||value<this.status().ack||value>last)throw Error('replica-peer-reset');
+    if(!Number.isSafeInteger(value)||value<this.progress().ack||value>last)throw Error('replica-peer-reset');
+  }
+  progress(): { clock:number; cursor:number; ack:number } {
+    return this.db.prepare('SELECT clock,cursor,ack FROM _replica_state WHERE id=1').get();
+  }
+  hasPending():boolean {
+    return !!this.db.prepare('SELECT 1 FROM _replica_log WHERE seq>? LIMIT 1').get(this.progress().ack);
+  }
+  hasConflicts():boolean {
+    return !!this.db.prepare('SELECT 1 FROM _replica_conflict LIMIT 1').get();
   }
   status(){
-    const x=this.db.prepare('SELECT clock,cursor,ack FROM _replica_state WHERE id=1').get();
+    const x=this.progress();
     return {...x,pending:this.db.prepare('SELECT count(*) AS n FROM _replica_log WHERE seq>?').get(x.ack).n,conflicts:this.db.prepare('SELECT count(*) AS n FROM _replica_conflict').get().n};
   }
   batch(after:number,limit=400):Change[]{
@@ -83,7 +92,9 @@ export class ReplicaJournal {
   ack(value:number){
     if(!Number.isSafeInteger(value)||value<0)throw Error('replica-ack');
     const last=this.db.prepare('SELECT COALESCE(MAX(seq),0) n FROM _replica_log').get().n;
-    if(value>last||value<this.status().ack)throw Error('replica-peer-reset');
+    const {ack}=this.progress();
+    if(value>last||value<ack)throw Error('replica-peer-reset');
+    if(value===ack)return;
     this.db.prepare('UPDATE _replica_state SET ack=MAX(ack,?) WHERE id=1').run(value);
     // Keep the immutable local journal (including tombstones) until a separately
     // verified checkpoint/backup can compact it. No silent loss on peer reset.
@@ -101,13 +112,14 @@ export class ReplicaJournal {
   }
   apply(events:Change[]):number{
     if(!Array.isArray(events)||events.length>4000)throw Error('replica-batch');
+    if(!events.length)return 0;
     const db=this.db;
     // Foreign keys are checked before commit, with cascades disabled ONLY on
     // this dedicated connection. A remote deletion must not silently cascade
     // into a different local user's unsynchronized rows.
     db.pragma('foreign_keys = OFF');
     try{return db.transaction(()=>{
-      let cursor=this.status().cursor, changed=0;
+      let cursor=this.progress().cursor, changed=0;
       db.prepare('UPDATE _replica_state SET suppress=1 WHERE id=1').run();
       for(const e of events){
         const {t,k}=this.validate(e);

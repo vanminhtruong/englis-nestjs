@@ -33,6 +33,7 @@ export default {
   pos_idiom: "Th\u00e0nh ng\u1eef",
   duplicateChecking: "\u0110ang ki\u1ec3m tra t\u1eeb tr\u00f9ng\u2026",
   duplicateUnavailable: "Ch\u01b0a ki\u1ec3m tra tr\u1ef1c ti\u1ebfp \u0111\u01b0\u1ee3c. H\u1ec7 th\u1ed1ng s\u1ebd ki\u1ec3m tra khi l\u01b0u.",
+  createdOutsideTab: 'T? ?? ???c l?u nh?ng ch?a th?m ???c v?o tab n?y. B?n c? th? t?m trong T?t c? t? v?ng.',
   duplicateBlocked: "T\u1eeb, ngh\u0129a v\u00e0 t\u1eeb lo\u1ea1i n\u00e0y \u0111\u00e3 t\u1ed3n t\u1ea1i.",
   duplicateRelated: "C\u00f3 {count} t\u1eeb c\u00f9ng c\u00e1ch vi\u1ebft. V\u1eabn c\u00f3 th\u1ec3 l\u01b0u n\u1ebfu kh\u00e1c ngh\u0129a ho\u1eb7c t\u1eeb lo\u1ea1i.",
   duplicateShow: "Xem c\u00e1c t\u1eeb li\u00ean quan",

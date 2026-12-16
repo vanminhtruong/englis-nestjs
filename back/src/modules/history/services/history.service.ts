@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { HistoryAction } from '../../../entities/history.entity';
+import { History, HistoryAction } from '../../../entities/history.entity';
+import { EntityManager } from 'typeorm';
 import { HistoryRepository } from '../repositories/history.repository';
 import { CreateHistoryDto } from '../dto/create-history.dto';
 import { VocabularyWebSocketGateway } from '../../websocket/websocket.gateway';
@@ -14,10 +15,16 @@ export class HistoryService {
   async create(createHistoryDto: CreateHistoryDto) {
     const history = await this.historyRepository.create(createHistoryDto);
 
-    // Emit real-time event
-    this.websocketGateway.emitHistoryCreated(history);
-
+    this.notifyCreated(history);
     return history;
+  }
+
+  async recordInTransaction(manager: EntityManager, dto: CreateHistoryDto) {
+    return this.historyRepository.create(dto, manager);
+  }
+
+  notifyCreated(history: History) {
+    this.websocketGateway.emitHistoryCreated(history);
   }
 
   async findByUser(userId: string) {

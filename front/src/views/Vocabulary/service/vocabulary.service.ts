@@ -1,90 +1,143 @@
 import apiService from '../../../services/api.service'
+import { useAuthStore } from '../../../stores/auth.store'
 import { useVocabularyStore } from '../../../stores/vocabulary.store'
 import { websocketService } from '../../../services/websocket.service'
 import type { Vocabulary } from '../../../stores/vocabulary.store'
 
+const vocabularyEvents = [
+  'vocabulary:created', 'vocabulary:updated', 'vocabulary:deleted',
+  'vocabulary:favorited', 'vocabulary:pinned',
+] as const
+
+type VocabularyFilters = {
+  search?: string
+  partOfSpeech?: import('../utils/partOfSpeech').PartOfSpeech | 'all'
+  difficulty?: 'easy' | 'medium' | 'hard' | 'all'
+  tabId?: string | null
+  categoryIds?: string[]
+  tags?: string[]
+}
+type VocabularyQuery = VocabularyFilters & { page?: number; limit?: number }
+
 export class VocabularyService {
   private store = useVocabularyStore()
+  private auth = useAuthStore()
   private loadRevision = 0
-  private lastParams: {
-    search?: string;
-    partOfSpeech?: import('../utils/partOfSpeech').PartOfSpeech | 'all';
-    difficulty?: 'easy' | 'medium' | 'hard' | 'all';
-    tabId?: string | null;
-    categoryIds?: string[];
-    tags?: string[];
-  } = {}
+  private lastParams: VocabularyFilters = {}
+  private currentLoad?: { key: string; promise: Promise<void> }
+  private refreshTimer?: ReturnType<typeof setTimeout>
+  private listening = false
 
-  async loadVocabularies(params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    partOfSpeech?: import('../utils/partOfSpeech').PartOfSpeech | 'all';
-    difficulty?: 'easy' | 'medium' | 'hard' | 'all';
-    tabId?: string | null;
-    categoryIds?: string[];
-    tags?: string[];
-  }) {
-    const revision = ++this.loadRevision
-    this.store.setLoading(true)
-
-    // Update last used filters if explicit values (even null/empty) are provided
-    if (params) {
-      if (params.partOfSpeech !== undefined) this.lastParams.partOfSpeech = params.partOfSpeech;
-      if (params.search !== undefined) this.lastParams.search = params.search;
-      if (params.difficulty !== undefined) this.lastParams.difficulty = params.difficulty;
-      if (params.tabId !== undefined) this.lastParams.tabId = params.tabId;
-      if (params.categoryIds !== undefined) this.lastParams.categoryIds = params.categoryIds;
-      if (params.tags !== undefined) this.lastParams.tags = params.tags;
-    }
-
-    try {
-      const difficulty = (this.lastParams.difficulty === 'all' ? undefined : this.lastParams.difficulty) as 'easy' | 'medium' | 'hard' | undefined;
-
-      const response = await apiService.vocabulary.getAll({
-        page: params?.page ?? this.store.page,
-        limit: params?.limit ?? this.store.limit,
-        search: this.lastParams.search || undefined,
-        partOfSpeech: this.lastParams.partOfSpeech === 'all' ? undefined : this.lastParams.partOfSpeech,
-        difficulty: difficulty,
-        tabId: this.lastParams.tabId || undefined,
-        categoryIds: this.lastParams.categoryIds?.length ? this.lastParams.categoryIds : undefined,
-        tags: this.lastParams.tags?.length ? this.lastParams.tags : undefined,
-      })
-      if (revision !== this.loadRevision) return
-      const { data, meta } = response.data
-      this.store.setVocabularies(data)
-      if (meta) this.store.setMeta(meta)
-    } catch (error) {
-      if (revision === this.loadRevision) console.error('Failed to load vocabularies:', error)
-    } finally {
-      if (revision === this.loadRevision) this.store.setLoading(false)
-    }
+  // A reconciliation GET is not part of completing a write. Keep the current
+  // cards visible and coalesce write acknowledgements and WebSocket echoes.
+  private queueRefresh = () => {
+    if (this.refreshTimer !== undefined) return
+    this.refreshTimer = setTimeout(() => {
+      this.refreshTimer = undefined
+      void this.loadVocabularies(undefined, { quiet: true, force: true })
+    }, 40)
   }
 
-  async createVocabulary(data: Partial<Vocabulary> & { categoryIds?: string[] }) {
+  private invalidateLoad() {
+    ++this.loadRevision
+    this.currentLoad = undefined
+  }
+
+  loadVocabularies(params?: VocabularyQuery, options: { quiet?: boolean; force?: boolean } = {}): Promise<void> {
+    if (this.refreshTimer !== undefined) {
+      clearTimeout(this.refreshTimer)
+      this.refreshTimer = undefined
+    }
+    // Explicit empty filter values clear the last query.
+    if (params) {
+      if (params.partOfSpeech !== undefined) this.lastParams.partOfSpeech = params.partOfSpeech
+      if (params.search !== undefined) this.lastParams.search = params.search
+      if (params.difficulty !== undefined) this.lastParams.difficulty = params.difficulty
+      if (params.tabId !== undefined) this.lastParams.tabId = params.tabId
+      if (params.categoryIds !== undefined) this.lastParams.categoryIds = params.categoryIds
+      if (params.tags !== undefined) this.lastParams.tags = params.tags
+    }
+    const query = {
+      page: params?.page ?? this.store.page,
+      limit: params?.limit ?? this.store.limit,
+      search: this.lastParams.search || undefined,
+      partOfSpeech: this.lastParams.partOfSpeech === 'all' ? undefined : this.lastParams.partOfSpeech,
+      difficulty: this.lastParams.difficulty === 'all' ? undefined : this.lastParams.difficulty,
+      tabId: this.lastParams.tabId || undefined,
+      categoryIds: this.lastParams.categoryIds?.length ? this.lastParams.categoryIds : undefined,
+      tags: this.lastParams.tags?.length ? this.lastParams.tags : undefined,
+    }
+    const authToken = this.auth.token
+    const key = JSON.stringify([authToken, query])
+    if (this.currentLoad?.key === key && !options.force) {
+      if (!options.quiet) this.store.setLoading(true)
+      return this.currentLoad.promise
+    }
+
+    const revision = ++this.loadRevision
+    if (!options.quiet) this.store.setLoading(true)
+    const promise = apiService.vocabulary.getAll(query).then(response => {
+      if (revision !== this.loadRevision || this.auth.token !== authToken) return
+      const { data, meta } = response.data
+      // A cross-page bulk delete (or another client) can change the total
+      // without touching a visible row. Use the server-confirmed limit/page.
+      const finalPage = meta && Math.max(1, meta.pageCount)
+      if (finalPage && query.page > finalPage) {
+        return this.loadVocabularies({ page: finalPage, limit: query.limit }, { quiet: options.quiet })
+      }
+      this.store.setVocabularies(data)
+      if (meta) this.store.setMeta(meta)
+    }).catch(error => {
+      if (revision === this.loadRevision) console.error('Failed to load vocabularies:', error)
+    }).finally(() => {
+      if (revision === this.loadRevision) {
+        this.currentLoad = undefined
+        this.store.setLoading(false)
+      }
+    })
+    this.currentLoad = { key, promise }
+    return promise
+  }
+
+  async createVocabulary(data: Partial<Vocabulary> & { categoryIds?: string[] }, tabId = this.lastParams.tabId) {
+    const authToken = this.auth.token
+    const mountGeneration = this.mountGeneration
     try {
       const response = await apiService.vocabulary.create(data)
-      // A new word must belong to the active custom tab before reloading its list.
-      // Otherwise the save succeeds but the active tab immediately filters it out.
-      const activeTabId = this.lastParams.tabId
-      if (activeTabId && activeTabId !== 'all') {
+      let tabAssignmentFailed = false
+      if (tabId && tabId !== 'all' && this.auth.token === authToken) {
         try {
-          await apiService.tab.addVocabulary(activeTabId, response.data.id)
+          await apiService.tab.addVocabulary(tabId, response.data.id)
         } catch (error) {
           console.error('Vocabulary created, but adding it to the selected tab failed:', error)
-          // Keep the saved word accessible in All rather than losing it from view.
-          this.lastParams.tabId = null
+          tabAssignmentFailed = true
         }
       }
-      websocketService.emit('vocabulary:created', response.data)
-      // Newly created words are at the top of the first page, not the old page.
-      this.store.setPage(1)
-      await this.loadVocabularies({ page: 1, limit: this.store.limit })
-      return { success: true, data: response.data }
+
+      if (this.auth.token === authToken && this.mountGeneration === mountGeneration) {
+        this.invalidateLoad()
+        const activeTab = this.lastParams.tabId || null
+        if (!tabAssignmentFailed && activeTab === (tabId || null)) {
+          const oldRows = this.store.page === 1 ? this.store.vocabularies : []
+          const rows = oldRows.filter(word => word.id !== response.data.id)
+          const firstUnpinned = rows.findIndex(word => !word.isPinned)
+          rows.splice(firstUnpinned === -1 ? rows.length : firstUnpinned, 0, response.data)
+          const isUnfiltered = !this.lastParams.search && !this.lastParams.categoryIds?.length &&
+            !this.lastParams.tags?.length && (!this.lastParams.difficulty || this.lastParams.difficulty === 'all') &&
+            (!this.lastParams.partOfSpeech || this.lastParams.partOfSpeech === 'all')
+          const total = this.store.total + (isUnfiltered && rows.length > oldRows.length ? 1 : 0)
+          this.store.setMeta({ page: 1, total, limit: this.store.limit,
+            pageCount: Math.max(1, Math.ceil(total / this.store.limit)) })
+          this.store.setVocabularies(rows.slice(0, this.store.limit))
+          this.store.setLoading(false)
+        }
+        this.queueRefresh()
+        websocketService.emit('vocabulary:created', response.data)
+      }
+      return { success: true as const, data: response.data, tabAssignmentFailed }
     } catch (error: any) {
       return {
-        success: false,
+        success: false as const,
         code: error.response?.data?.code,
         error: error.response?.data?.message || 'Failed to create vocabulary',
       }
@@ -105,52 +158,69 @@ export class VocabularyService {
   }
 
   async updateVocabulary(id: string, data: Partial<Vocabulary> & { categoryIds?: string[] }) {
+    const authToken = this.auth.token
+    const mountGeneration = this.mountGeneration
     try {
       const response = await apiService.vocabulary.update(id, data)
-      this.store.updateVocabulary(id, response.data)
-      websocketService.emit('vocabulary:updated', response.data)
-      // Refresh current page
-      await this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-      return { success: true, data: response.data }
+      if (this.auth.token === authToken && this.mountGeneration === mountGeneration) {
+        this.invalidateLoad()
+        this.store.updateVocabulary(id, response.data)
+        this.queueRefresh()
+        websocketService.emit('vocabulary:updated', response.data)
+      }
+      return { success: true as const, data: response.data }
     } catch (error: any) {
       return {
-        success: false,
+        success: false as const,
         code: error.response?.data?.code,
         error: error.response?.data?.message || 'Failed to update vocabulary',
       }
     }
   }
 
+  private reconcileDeleted(deletedIds: string[]) {
+    const ids = new Set(deletedIds)
+    const kept: Vocabulary[] = []
+    let removed = 0
+    for (const word of this.store.vocabularies) {
+      if (ids.has(word.id)) removed++
+      else kept.push(word)
+    }
+    const total = Math.max(0, this.store.total - removed)
+    const pageCount = Math.max(1, Math.ceil(total / this.store.limit))
+    this.invalidateLoad()
+    this.store.setVocabularies(kept)
+    const page = Math.min(this.store.page, pageCount)
+    // If the last item on the last page was deleted, don't show an empty
+    // database while the now-current earlier page fills back in.
+    if (page !== this.store.page && total > 0 && !kept.length) this.store.setLoading(true)
+    this.store.setMeta({ page, limit: this.store.limit, total, pageCount })
+    this.queueRefresh()
+    deletedIds.forEach(id => websocketService.emit('vocabulary:deleted', { id }))
+  }
+
   async deleteSelectedVocabularies(ids: string[]) {
+    const authToken = this.auth.token
+    const mountGeneration = this.mountGeneration
     const uniqueIds = [...new Set(ids)].filter(Boolean)
-    // Delete the underlying words, not just their membership in the active tab.
+    // Delete the underlying words, not only their membership in the active tab.
     const results = await Promise.allSettled(uniqueIds.map(id => apiService.vocabulary.delete(id)))
     const deletedIds = uniqueIds.filter((_, index) => results[index]?.status === 'fulfilled')
     const failedIds = uniqueIds.filter((_, index) => results[index]?.status !== 'fulfilled')
-
-    if (deletedIds.length) {
-      deletedIds.forEach(id => {
-        this.store.removeVocabulary(id)
-        websocketService.emit('vocabulary:deleted', { id })
-      })
-      const remainingTotal = Math.max(0, this.store.total - deletedIds.length)
-      const page = Math.max(1, Math.min(this.store.page, Math.ceil(remainingTotal / this.store.limit)))
-      this.store.setPage(page)
-      await this.loadVocabularies({ page, limit: this.store.limit })
+    if (deletedIds.length && this.auth.token === authToken && this.mountGeneration === mountGeneration) {
+      this.reconcileDeleted(deletedIds)
     }
     return { deletedIds, failedIds }
   }
 
   async deleteVocabulary(id: string) {
+    const authToken = this.auth.token
+    const mountGeneration = this.mountGeneration
     try {
       await apiService.vocabulary.delete(id)
-      this.store.removeVocabulary(id)
-      websocketService.emit('vocabulary:deleted', { id })
-      // Clamp the page when the last word on a page is deleted.
-      const remainingTotal = Math.max(0, this.store.total - 1)
-      const page = Math.max(1, Math.min(this.store.page, Math.ceil(remainingTotal / this.store.limit)))
-      this.store.setPage(page)
-      await this.loadVocabularies({ page, limit: this.store.limit })
+      if (this.auth.token === authToken && this.mountGeneration === mountGeneration) {
+        this.reconcileDeleted([id])
+      }
       return { success: true }
     } catch (error: any) {
       return {
@@ -186,35 +256,25 @@ export class VocabularyService {
     }
   }
 
+  private mountGeneration = 0
+
   setupWebSocketListeners() {
-    websocketService.on('vocabulary:created', (data: Vocabulary) => {
-      // Reload to ensure pagination + meta stay consistent across clients
-      this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-    })
-
-    websocketService.on('vocabulary:updated', (data: Vocabulary) => {
-      this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-    })
-
-    websocketService.on('vocabulary:deleted', (data: { vocabularyId: string }) => {
-      this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-    })
-
-    websocketService.on('vocabulary:favorited', (data: Vocabulary) => {
-      this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-    })
-
-    websocketService.on('vocabulary:pinned', (data: Vocabulary) => {
-      this.loadVocabularies({ page: this.store.page, limit: this.store.limit })
-    })
+    if (this.listening) return
+    this.listening = true
+    vocabularyEvents.forEach(event => websocketService.on(event, this.queueRefresh))
   }
 
   cleanupWebSocketListeners() {
-    websocketService.off('vocabulary:created', () => { })
-    websocketService.off('vocabulary:updated', () => { })
-    websocketService.off('vocabulary:deleted', () => { })
-    websocketService.off('vocabulary:favorited', () => { })
-    websocketService.off('vocabulary:pinned', () => { })
+    this.listening = false
+    this.mountGeneration++
+    vocabularyEvents.forEach(event => websocketService.off(event, this.queueRefresh))
+    if (this.refreshTimer !== undefined) {
+      clearTimeout(this.refreshTimer)
+      this.refreshTimer = undefined
+    }
+    this.invalidateLoad()
+    this.lastParams = {}
+    this.store.setLoading(false)
   }
 }
 

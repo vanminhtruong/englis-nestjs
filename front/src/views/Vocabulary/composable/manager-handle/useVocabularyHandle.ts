@@ -10,7 +10,8 @@ export function useVocabularyHandle(
   isEditing: { value: boolean },
   editingId: { value: string | null },
   closeModal: () => void,
-  filter?: { tabId?: string | null }
+  filter?: { tabId?: string | null },
+  resetFiltersAfterCreate?: () => void
 ) {
   const { showSuccess, showError, confirm } = useToast()
   const { t } = useI18n()
@@ -38,38 +39,35 @@ export function useVocabularyHandle(
       tags: normalizedTags,
     }
 
+    const originalTab = filter?.tabId
+    const id = isEditing.value ? editingId.value : null
     saving.value = true
     try {
-    let result
-    if (isEditing.value && editingId.value) {
-      result = await vocabularyService.updateVocabulary(editingId.value, data)
-    } else {
-      result = await vocabularyService.createVocabulary(data)
-    }
-
-    if (result.success) {
-      if (!isEditing.value && filter) {
-        // Old search/advanced filters must not hide a newly created word.
-        const activeFilter = filter as typeof filter & {
-          search?: string
-          partOfSpeech?: import('../../utils/partOfSpeech').PartOfSpeech | 'all'
-          difficulty?: 'all' | 'easy' | 'medium' | 'hard'
-          categoryIds?: string[]
-          tags?: string[]
+      if (id) {
+        const result = await vocabularyService.updateVocabulary(id, data)
+        if (!result.success) {
+          showError(result.code === 'VOCABULARY_DUPLICATE' ? t('vocabulary.duplicateBlocked') : result.error)
+          return
         }
-        if (activeFilter.partOfSpeech !== undefined) activeFilter.partOfSpeech = 'all'
-        if (activeFilter.search !== undefined) activeFilter.search = ''
-        if (activeFilter.difficulty !== undefined) activeFilter.difficulty = 'all'
-        if (activeFilter.categoryIds !== undefined) activeFilter.categoryIds = []
-        if (activeFilter.tags !== undefined) activeFilter.tags = []
+      } else {
+        const result = await vocabularyService.createVocabulary(data, originalTab)
+        if (!result.success) {
+          showError(result.code === 'VOCABULARY_DUPLICATE' ? t('vocabulary.duplicateBlocked') : result.error)
+          return
+        }
+        if (result.tabAssignmentFailed) {
+          showError(t('vocabulary.createdOutsideTab'))
+          closeModal()
+          return
+        }
+        if (filter?.tabId === originalTab) resetFiltersAfterCreate?.()
       }
       prepareSpeech(data.word)
       showSuccess('Vocabulary saved successfully')
       closeModal()
-    } else {
-      showError(result.code === 'VOCABULARY_DUPLICATE' ? t('vocabulary.duplicateBlocked') : result.error || 'Failed to save vocabulary')
+    } finally {
+      saving.value = false
     }
-    } finally { saving.value = false }
   }
 
   function handleDelete(id: string) {

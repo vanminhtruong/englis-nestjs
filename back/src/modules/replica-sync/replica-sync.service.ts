@@ -114,8 +114,8 @@ export class ReplicaSyncService implements OnApplicationBootstrap,OnApplicationS
   }
   private markReady(){
     this.lastSync=Date.now();
-    const x=this.journal!.status();
-    this.state=x.conflicts?'conflicts-retained':x.pending?'pending':'synced';
+    const journal=this.journal!;
+    this.state=journal.hasConflicts()?'conflicts-retained':journal.hasPending()?'pending':'synced';
   }
   // Server endpoint is application-encrypted/authenticated with a pairing key,
   // not the user's browser token. No key is sent over HTTP or in a URL.
@@ -129,7 +129,7 @@ export class ReplicaSyncService implements OnApplicationBootstrap,OnApplicationS
     try{
       this.journal.assertAck(req.cursor);
       this.apply(req.changes,req.files,req.missing);this.journal.ack(req.cursor);
-      const reply:Payload={kind:'response',nonce:req.nonce,at:Date.now(),schema:this.journal.schema,cursor:this.journal.status().cursor,...this.bundle(req.cursor)};
+      const reply:Payload={kind:'response',nonce:req.nonce,at:Date.now(),schema:this.journal.schema,cursor:this.journal.progress().cursor,...this.bundle(req.cursor)};
       this.markReady();return this.crypto.seal('android',reply);
     }catch{this.state='retry-required';throw Error('replica-exchange-failed');}
   }
@@ -155,7 +155,7 @@ export class ReplicaSyncService implements OnApplicationBootstrap,OnApplicationS
     try{
       const endpoint=await this.origin();
       for(let i=0;i<4&&!this.stopped;i++){
-        const j=this.journal,x=j.status();
+        const j=this.journal,x=j.progress();
         const req:Payload={kind:'request',nonce:randomBytes(16).toString('hex'),at:Date.now(),schema:j.schema,cursor:x.cursor,...this.bundle(x.ack)};
         const response=await fetch(endpoint+'/replica-sync/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(this.crypto.seal('pc',req)),redirect:'error',signal:AbortSignal.timeout(30000)});
         if(!response.ok)throw Error('replica-peer-unavailable');

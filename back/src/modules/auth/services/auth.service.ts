@@ -86,7 +86,8 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         avatar: user.avatar,
-        totalScore: await this.getPracticeScore(user.id),
+        // A newly created account has no practice records yet.
+        totalScore: 0,
         totalWords: user.totalWords,
         theme: user.theme || 'light',
         seasonalThemesEnabled: user.seasonalThemesEnabled,

@@ -1,4 +1,4 @@
-import { useRouter } from 'vue-router'
+import { loadRouteLocation, useRouter } from 'vue-router'
 import { registerService } from '../../service/register.service'
 import type { RegisterForm } from '../../interface/register.interface'
 import { useAuthValidation } from '../../../../composables/useAuthValidation'
@@ -13,23 +13,28 @@ export function useRegisterHandle(
   const { validateRegister } = useAuthValidation()
   const toast = useToast()
 
+  let submitting = false
+
   async function handleRegister() {
+    if (submitting) return
     setError(null)
+    if (!validateRegister(form)) return
 
-    if (!validateRegister(form)) {
-      return
-    }
-
+    submitting = true
     setLoading(true)
-    const result = await registerService.register(form.email, form.password, form.fullName)
-    setLoading(false)
-
-    if (result.success) {
+    try {
+      const resultPromise = registerService.register(form.email, form.password, form.fullName)
+      void Promise.resolve().then(() => loadRouteLocation(router.resolve({ name: 'login' }))).catch(() => {})
+      const result = await resultPromise
+      if (!result.success) {
+        toast.showError(result.error || 'Registration failed')
+        return
+      }
       toast.showSuccess('Registration successful! Please login.')
-      router.push('/login')
-    } else {
-      const errorMessage = result.error || 'Registration failed'
-      toast.showError(errorMessage)
+      await router.push('/login')
+    } finally {
+      submitting = false
+      setLoading(false)
     }
   }
 

@@ -1,6 +1,7 @@
 import type { VocabularyLayout } from '../common/vocabulary-layout';
 import {
     Entity,
+    Index,
     PrimaryGeneratedColumn,
     Column,
     CreateDateColumn,
@@ -11,6 +12,7 @@ import { Vocabulary } from './vocabulary.entity';
 import { PracticeHistory } from './practice-history.entity';
 
 @Entity('users')
+@Index('IDX_users_email_lookup_ci', { synchronize: false })
 export class User {
     @PrimaryGeneratedColumn('uuid')
     id: string;

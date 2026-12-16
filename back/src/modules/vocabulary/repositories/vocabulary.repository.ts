@@ -12,8 +12,15 @@ import {
 } from './vocabulary-identity';
 import { normalizeSynonyms } from '../../../common/vocabulary-synonyms';
 import { cleanupUnusedUploads } from '../../../common/services/unused-upload';
+import { runSqliteWrite } from '../../../common/sqlite-writer';
 import { CheckDuplicateDto } from '../dto/check-duplicate.dto';
 import { PracticeType } from '../../../entities/practice-history.entity';
+
+type VocabularyWriteEffect = (
+  manager: EntityManager,
+  vocabulary: Vocabulary,
+  previous?: Pick<Vocabulary, 'word' | 'meaning'>,
+) => Promise<void>;
 
 @Injectable()
 export class VocabularyRepository {
@@ -26,27 +33,8 @@ export class VocabularyRepository {
     private readonly topicRepository: Repository<CategoryDateTopic>,
   ) {}
 
-  private readonly identityQueue = new Map<string, Promise<void>>();
-
-  private async serializeIdentity<T>(
-    userId: string,
-    operation: () => Promise<T>,
-  ): Promise<T> {
-    const previous = this.identityQueue.get(userId) ?? Promise.resolve();
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const tail = previous.then(() => gate);
-    this.identityQueue.set(userId, tail);
-    await previous;
-    try {
-      return await operation();
-    } finally {
-      release();
-      if (this.identityQueue.get(userId) === tail)
-        this.identityQueue.delete(userId);
-    }
+  private serializeMutation<T>(operation: () => Promise<T>): Promise<T> {
+    return runSqliteWrite(this.repository.manager.connection, operation);
   }
 
   private async markCategoryVocabularyActivity(manager: EntityManager, userId: string, categoryIds: string[]) {
@@ -174,8 +162,9 @@ export class VocabularyRepository {
 
   async create(
     vocabularyData: Partial<Vocabulary> & { categoryIds?: string[] },
+    afterSave?: VocabularyWriteEffect,
   ): Promise<Vocabulary> {
-    return this.serializeIdentity(vocabularyData.userId!, async () => {
+    return this.serializeMutation(async () => {
       const { categoryIds, ...data } = vocabularyData;
       data.partOfSpeech = data.partOfSpeech ?? PartOfSpeech.UNSPECIFIED;
       data.synonyms = normalizeSynonyms(data.synonyms, data.word ?? '');
@@ -200,17 +189,18 @@ export class VocabularyRepository {
         vocabulary.categories = categories;
       }
 
-      if (!vocabulary.categories?.length) return this.repository.save(vocabulary);
+      if (!vocabulary.categories?.length && !afterSave) return this.repository.save(vocabulary);
       return this.repository.manager.transaction(async manager => {
         const saved = await manager.save(vocabulary);
-        await this.markCategoryVocabularyActivity(manager, vocabularyData.userId!, vocabulary.categories.map(category => category.id));
+        await this.markCategoryVocabularyActivity(manager, vocabularyData.userId!, (vocabulary.categories ?? []).map(category => category.id));
+        await afterSave?.(manager, saved);
         return saved;
       });
     });
   }
 
   async selectSynonym(id: string, userId: string, selection: string | null) {
-    return this.serializeIdentity(userId, async () => {
+    return this.serializeMutation(async () => {
       const vocabulary = await this.repository.findOneBy({ id, userId });
       if (!vocabulary) throw new NotFoundException('Vocabulary not found');
       const selected = selection === null ? null : (vocabulary.synonyms ?? []).find(item => item.word === selection)?.word;
@@ -229,8 +219,9 @@ export class VocabularyRepository {
     id: string,
     userId: string,
     vocabularyData: Partial<Vocabulary> & { categoryIds?: string[] },
+    afterSave?: VocabularyWriteEffect,
   ): Promise<Vocabulary | null> {
-    return this.serializeIdentity(userId, async () => {
+    return this.serializeMutation(async () => {
       const { categoryIds, ...patch } = vocabularyData;
       // Transformed DTOs have own properties initialized to undefined, even
       // when those fields were not sent in the request. Keep only actual
@@ -263,6 +254,7 @@ export class VocabularyRepository {
       const contentChanged = Object.entries(data).some(([field, value]) =>
         JSON.stringify(vocabulary[field as keyof Vocabulary]) !== JSON.stringify(value),
       );
+      const previous = { word: vocabulary.word, meaning: vocabulary.meaning };
       const beforeIds = (vocabulary.categories ?? []).map(category => category.id);
       Object.assign(vocabulary, data);
 
@@ -281,10 +273,11 @@ export class VocabularyRepository {
       const affected = contentChanged
         ? [...beforeIds, ...afterIds]
         : [...beforeIds.filter(id => !afterIds.includes(id)), ...afterIds.filter(id => !beforeIds.includes(id))];
-      const saved = affected.length
+      const saved = affected.length || afterSave
         ? await this.repository.manager.transaction(async manager => {
           const updated = await manager.save(vocabulary);
           await this.markCategoryVocabularyActivity(manager, userId, affected);
+          await afterSave?.(manager, updated, previous);
           return updated;
         })
         : await this.repository.save(vocabulary);
@@ -293,12 +286,12 @@ export class VocabularyRepository {
     });
   }
 
-  async delete(id: string, userId: string): Promise<void> {
+  async delete(id: string, userId: string, afterDelete?: VocabularyWriteEffect): Promise<void> {
     // The existing SQLite vocabulary-tab junction has a NO ACTION foreign key
     // for vocabulariesId. A plain repository.delete fails whenever a word
     // belongs to a tab. Remove only this user's word memberships first, in the
     // same transaction, then let SQLite cascade SRS and practice references.
-    const previousMedia = await this.serializeIdentity(userId, () => this.repository.manager.transaction(async manager => {
+    const previousMedia = await this.serializeMutation(() => this.repository.manager.transaction(async manager => {
       const word = await manager.findOne(Vocabulary, {
         where: { id, userId },
         relations: ['categories'],
@@ -312,6 +305,7 @@ export class VocabularyRepository {
       );
       await manager.delete(Vocabulary, { id, userId });
       await this.markCategoryVocabularyActivity(manager, userId, word.categories.map(category => category.id));
+      await afterDelete?.(manager, word);
       return [word.image, word.video, word.audio, word.backgroundUrl, word.animatedBackground];
     }));
     await cleanupUnusedUploads(this.repository.manager, previousMedia ?? []);

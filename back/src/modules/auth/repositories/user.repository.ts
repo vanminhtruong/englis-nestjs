@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, QueryFailedError, Repository } from 'typeorm';
 import { cleanupUnusedUploads } from '../../../common/services/unused-upload';
+import { runSqliteWrite } from '../../../common/sqlite-writer';
 import { User } from '../../../entities/user.entity';
 
 @Injectable()
@@ -33,8 +34,20 @@ export class UserRepository {
   }
 
   async create(userData: Partial<User>): Promise<User> {
-    const user = this.repository.create(userData);
-    return this.repository.save(user);
+    const email = typeof userData.email === 'string' ? userData.email.trim().toLowerCase() : userData.email;
+    const user = this.repository.create({ ...userData, email });
+    return runSqliteWrite(this.repository.manager.connection, async () => {
+      try {
+        return await this.repository.save(user);
+      } catch (error) {
+        if (error instanceof QueryFailedError &&
+            error.driverError?.code === 'SQLITE_CONSTRAINT_UNIQUE' &&
+            error.driverError?.message?.includes('users.email')) {
+          throw new ConflictException('Email already exists');
+        }
+        throw error;
+      }
+    });
   }
 
   async update(id: string, userData: Partial<User>): Promise<User | null> {
@@ -63,12 +76,12 @@ export class UserRepository {
     return this.repository.find();
   }
 
-  async incrementTotalWords(id: string): Promise<void> {
-    await this.repository.increment({ id }, 'totalWords', 1);
+  async incrementTotalWords(id: string, manager?: EntityManager): Promise<void> {
+    await (manager?.getRepository(User) ?? this.repository).increment({ id }, 'totalWords', 1);
   }
 
-  async decrementTotalWords(id: string): Promise<void> {
-    await this.repository.decrement({ id }, 'totalWords', 1);
+  async decrementTotalWords(id: string, manager?: EntityManager): Promise<void> {
+    await (manager?.getRepository(User) ?? this.repository).decrement({ id }, 'totalWords', 1);
   }
 
   async recalculateTotalWords(id: string): Promise<void> {
