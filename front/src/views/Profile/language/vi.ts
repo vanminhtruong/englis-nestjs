@@ -2,7 +2,7 @@ export default {
   normalPattern: {
     "title": "Họa tiết nền thông thường",
     "description": "Bật hoặc tắt họa tiết ánh sáng của giao diện sáng và tối khi không có dịp đặc biệt. Không ảnh hưởng đến màu giao diện hoặc họa tiết ngày lễ.",
-    "deferred": "Cài đặt sẽ áp dụng khi trở về giao diện thông thường.",
+    "locked": "Tắt giao diện dịp đặc biệt và thoát bản xem trước để chỉnh họa tiết nền thường.",
     "enabled": "Đang bật",
     "disabled": "Đang tắt",
     "saved": "Đã lưu tùy chọn họa tiết nền.",

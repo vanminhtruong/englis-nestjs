@@ -10,7 +10,7 @@
       <div class="min-w-0">
         <h2 id="normal-pattern-title" class="text-lg font-bold leading-tight text-gray-900 dark:text-white sm:text-xl">{{ t('profile.normalPattern.title') }}</h2>
         <p id="normal-pattern-description" class="mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{{ t('profile.normalPattern.description') }}</p>
-        <p v-if="activeEvent" class="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">{{ t('profile.normalPattern.deferred') }}</p>
+        <p v-if="locked" id="normal-pattern-lock-reason" class="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">{{ t('profile.normalPattern.locked') }}</p>
       </div>
     </div>
     <div class="flex shrink-0 items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-1 dark:border-white/10 dark:bg-black/25">
@@ -18,19 +18,16 @@
         <span class="h-2 w-2 shrink-0 rounded-full" :class="enabled ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-400 dark:bg-gray-500'" />
         {{ t(enabled ? 'profile.normalPattern.enabled' : 'profile.normalPattern.disabled') }}
       </span>
-      <ProfilePreferenceSwitch :enabled="enabled" :saving="saving" label-id="normal-pattern-title" description-id="normal-pattern-description" @change="$emit('change', $event)" />
+      <ProfilePreferenceSwitch :enabled="enabled" :saving="saving" :locked="locked" label-id="normal-pattern-title" :description-id="locked ? 'normal-pattern-description normal-pattern-lock-reason' : 'normal-pattern-description'" @change="$emit('change', $event)" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { seasonalActiveEventKey } from '../../../composables/useSeasonalCalendar'
 import ProfilePreferenceSwitch from './ProfilePreferenceSwitch.vue'
 
-defineProps<{ enabled: boolean; saving: boolean }>()
+defineProps<{ enabled: boolean; saving: boolean; locked: boolean }>()
 defineEmits<{ change: [enabled: boolean] }>()
 const { t } = useI18n()
-const activeEvent = inject(seasonalActiveEventKey)
 </script>

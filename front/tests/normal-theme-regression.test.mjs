@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 import { resolve, dirname, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
-const dist=resolve(root,'dist-normal-theme-qa')
+const dist=resolve(root,process.env.NORMAL_THEME_QA_DIST||'dist-normal-theme-qa')
 const chrome=['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe','C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].find(existsSync)
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const now='2026-11-25T09:00:00Z'
@@ -21,9 +21,15 @@ let theme='dark',base,server,child,ws,seq=0,init,auth=false
 const pending=new Map()
 let auditAccount='audit-user', failPreference=false, preferenceWrites=0
 const preferences=new Map([['audit-user',true],['audit-second',true]])
+const seasonalPreferences=new Map()
+let scheduledChristmas=false
 function fixture(path) {
- if(path==='/seasonal/state')return {serverNow:Date.now(),nextSyncAt:Date.now()+30000,active:null}
- if(path==='/auth/me')return {id:auditAccount,fullName:'Theme audit',email:'audit@example.invalid',theme,vocabularyLayout:'list',totalWords:32,totalScore:0,seasonalThemesEnabled:false,normalPatternEnabled:preferences.get(auditAccount)}
+ if(path==='/seasonal/state'){
+  if(!scheduledChristmas)return {serverNow:Date.now(),nextSyncAt:Date.now()+30000,active:null}
+  const serverNow=Date.UTC(2026,11,24,12),startsAt=Date.UTC(2026,11,20,17),endsAt=Date.UTC(2026,11,27,17)
+  return {serverNow,nextSyncAt:serverNow+30000,active:{status:'active',eventId:'christmas',startsAt,endsAt,event:{id:'christmas',tone:'christmas',symbol:'*',start:Date.UTC(2026,11,21),end:Date.UTC(2026,11,27)}}}
+ }
+ if(path==='/auth/me')return {id:auditAccount,fullName:'Theme audit',email:'audit@example.invalid',theme,vocabularyLayout:'list',totalWords:32,totalScore:0,seasonalThemesEnabled:seasonalPreferences.get(auditAccount)??false,normalPatternEnabled:preferences.get(auditAccount)}
  if(path==='/vocabulary/settings')return {activeTabId:null,isAllTabHidden:false,isFilterExpanded:false}
  if(path==='/vocabulary')return page(words)
  if(path==='/vocabulary/favorites/list')return page(words.slice(0,8))
@@ -55,7 +61,8 @@ async function go(route,mode='dark',width=1280,loggedIn=true,preview=null){
  init=(await send('Page.addScriptToEvaluateOnNewDocument',{source})).identifier
  await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width<640})
  await send('Page.navigate',{url:base+route})
- await wait("location.pathname==="+JSON.stringify(route)+"&&!!document.querySelector('.seasonal-content > *')&&document.documentElement.classList.contains('dark')==="+(mode==='dark')+"&&"+(preview?"document.body.dataset.seasonalEvent==="+JSON.stringify(preview):"document.body.hasAttribute('data-normal-theme')"),route+' '+mode)
+ const expectedEvent=preview??(loggedIn&&scheduledChristmas&&seasonalPreferences.get(auditAccount)?'christmas':null)
+ await wait("location.pathname==="+JSON.stringify(route)+"&&!!document.querySelector('.seasonal-content > *')&&document.documentElement.classList.contains('dark')==="+(mode==='dark')+"&&"+(expectedEvent?"document.body.dataset.seasonalEvent==="+JSON.stringify(expectedEvent):"document.body.hasAttribute('data-normal-theme')"),route+' '+mode)
  await sleep(200)
 }
 const readSurface=sel=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+");if(!e)return null;const s=getComputedStyle(e);return {background:s.backgroundColor,image:s.backgroundImage,filter:s.backdropFilter,color:s.color,opacity:s.opacity}})()")
@@ -189,7 +196,7 @@ test('normal theme: real Chrome computed colors, routes, scroll and seasonal iso
  const temp=mkdtempSync(resolve(tmpdir(),'black-glass-audit-'))
  const children=[]
  try{
- server=createServer(async(req,res)=>{try{const u=new URL(req.url,base||'http://localhost');if(u.pathname==='/api/auth/profile'&&req.method==='PUT'){let raw='';for await(const chunk of req)raw+=chunk;const payload=JSON.parse(raw);preferenceWrites++;if(failPreference){res.writeHead(500,{'Content-Type':'application/json'});res.end('{}');return}if(typeof payload.normalPatternEnabled==='boolean')preferences.set(auditAccount,payload.normalPatternEnabled);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(fixture('/auth/me')));return}if(u.pathname.startsWith('/api/')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(fixture(u.pathname.slice(4))));return}const path=resolve(dist,'.'+decodeURIComponent(u.pathname));if(path!==dist&&!path.startsWith(dist+sep)){res.writeHead(403);res.end();return}const file=existsSync(path)&&statSync(path).isFile()?path:resolve(dist,'index.html');res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'}[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(readFileSync(file))}catch{res.writeHead(404);res.end()}})
+ server=createServer(async(req,res)=>{try{const u=new URL(req.url,base||'http://localhost');if(u.pathname==='/api/auth/profile'&&req.method==='PUT'){let raw='';for await(const chunk of req)raw+=chunk;const payload=JSON.parse(raw);preferenceWrites++;if(failPreference){res.writeHead(500,{'Content-Type':'application/json'});res.end('{}');return}if(typeof payload.seasonalThemesEnabled==='boolean')seasonalPreferences.set(auditAccount,payload.seasonalThemesEnabled);if(typeof payload.normalPatternEnabled==='boolean')preferences.set(auditAccount,payload.normalPatternEnabled);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(fixture('/auth/me')));return}if(u.pathname.startsWith('/api/')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(fixture(u.pathname.slice(4))));return}const path=resolve(dist,'.'+decodeURIComponent(u.pathname));if(path!==dist&&!path.startsWith(dist+sep)){res.writeHead(403);res.end();return}const file=existsSync(path)&&statSync(path).isFile()?path:resolve(dist,'index.html');res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'}[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(readFileSync(file))}catch{res.writeHead(404);res.end()}})
  await new Promise((r,j)=>{server.once('error',j);server.listen(5247,'127.0.0.1',r)});base='http://127.0.0.1:5247'
  child=spawn(chrome,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=9397','--remote-allow-origins=*','--user-data-dir='+resolve(temp,'profile'),'--window-size=1280,800','about:blank'],{windowsHide:true,stdio:'ignore'});children.push(child)
  let tabs;for(let i=0;i<100;i++){try{tabs=await (await fetch('http://127.0.0.1:9397/json/list')).json();if(tabs.length)break}catch{}await sleep(100)}assert(tabs?.length,'Chrome did not start')
@@ -269,7 +276,7 @@ test('normal theme: real Chrome computed colors, routes, scroll and seasonal iso
  await t.test('account background toggle, refresh, light/dark, holiday isolation and save failure',async()=>{
  const selector='[data-normal-pattern-preference] [role="switch"]';
  const switchExpr='document.querySelector('+JSON.stringify(selector)+')';
- const waitState=async(enabled,visible)=>wait(switchExpr+'?.getAttribute("aria-checked")==="'+enabled+'" && !'+switchExpr+'?.disabled && (!!document.querySelector(".normal-theme-backdrop"))==='+visible,'switch/backdrop state');
+ const waitState=async(enabled,visible,locked=false)=>wait(switchExpr+'?.getAttribute("aria-checked")==="'+enabled+'" && '+switchExpr+'?.disabled==='+locked+' && (!!document.querySelector(".normal-theme-backdrop"))==='+visible,'switch/backdrop state');
  const toggle=async()=>ev(switchExpr+'.click()');
  auditAccount='audit-user';preferences.set(auditAccount,true);
  await go('/profile','dark');await waitState(true,true);
@@ -282,11 +289,42 @@ test('normal theme: real Chrome computed colors, routes, scroll and seasonal iso
  await go('/profile','light',390);await waitState(false,false);await overflow();
  failPreference=true;const before=preferenceWrites;await toggle();await wait('!'+switchExpr+'?.disabled','failed save settled');await waitState(false,false);assert.equal(preferenceWrites,before+1);failPreference=false;
  await toggle();await waitState(true,true);assert.equal(preferences.get(auditAccount),true);
- await go('/profile','dark',1280,true,'christmas');await waitState(true,false);
- const event=await ev('document.body.dataset.seasonalEvent');assert.equal(event,'christmas');
- await toggle();await waitState(false,false);assert.equal(await ev('document.body.dataset.seasonalEvent'),event);
- await ev("localStorage.removeItem('vocabmaster.seasonal-preview');window.dispatchEvent(new StorageEvent('storage',{key:'vocabmaster.seasonal-preview',newValue:null}))");
- await wait('document.body.hasAttribute("data-normal-theme")','normal after holiday');await waitState(false,false);
+ const seasonalSwitch='document.querySelector(\'[aria-labelledby="seasonal-preferences-title"][role="switch"]\')';
+ const previewButton='document.querySelector("[data-seasonal-preview-action]")';
+ await ev(seasonalSwitch+'.click()');
+ await wait(seasonalSwitch+'?.getAttribute("aria-checked")==="true"','seasonal mode is saved');
+ await waitState(false,false,true);
+ assert.equal(await ev('document.body.dataset.seasonalEvent||null'),null,'mode locks normal pattern even without a scheduled event');
+ const lockedWriteCount=preferenceWrites;
+ await toggle();await waitState(false,false,true);
+ assert.equal(preferenceWrites,lockedWriteCount,'disabled switch does not write');
+ await ev(previewButton+'.click()');
+ await wait('document.body.hasAttribute("data-seasonal-event")','preview starts from Profile');
+ await waitState(false,false,true);
+ await ev(seasonalSwitch+'.click()');
+ await wait(seasonalSwitch+'?.getAttribute("aria-checked")==="false"','seasonal mode off');
+ await waitState(false,false,true);
+ await ev(previewButton+'.click()');await waitState(true,true);
+ await go('/profile','dark',1280,true,'christmas');await waitState(false,false,true);
+ const previewWriteCount=preferenceWrites;
+ await toggle();
+ assert.equal(await ev('document.body.dataset.seasonalEvent'),'christmas');
+ assert.equal(preferenceWrites,previewWriteCount);
+ assert.equal(preferences.get(auditAccount),true,'preview never overwrites saved preference');
+ await ev(previewButton+'.click()');await waitState(true,true);
+ await toggle();await waitState(false,false);
+ await ev(previewButton+'.click()');
+ await wait('document.body.hasAttribute("data-seasonal-event")','preview starts with saved pattern off');
+ await waitState(false,false,true);
+ await ev(previewButton+'.click()');await waitState(false,false);
+ scheduledChristmas=true;seasonalPreferences.set(auditAccount,true);
+ await go('/profile','light',390);
+ await wait('document.body.dataset.seasonalEvent==="christmas" && !document.querySelector("[data-seasonal-preview=true]")','server-confirmed holiday without preview');
+ await waitState(false,false,true);
+ await overflow();
+ await ev(seasonalSwitch+'.click()');await waitState(false,false);
+ await wait('document.body.hasAttribute("data-normal-theme")','turning seasonal mode off restores ordinary appearance');
+ scheduledChristmas=false;
  auditAccount='audit-second';await go('/profile','dark');await waitState(true,true);
  auditAccount='audit-user';await go('/profile','dark');await waitState(false,false);
  // Signed-out presentation is independent of the last account preference.

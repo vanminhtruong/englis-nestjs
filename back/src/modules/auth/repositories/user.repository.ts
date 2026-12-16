@@ -52,7 +52,21 @@ export class UserRepository {
 
   async update(id: string, userData: Partial<User>): Promise<User | null> {
     const previous = userData.avatar !== undefined ? await this.findById(id) : null;
-    await this.repository.update(id, userData);
+    if (userData.normalPatternEnabled !== undefined) {
+      if (userData.seasonalThemesEnabled === true) {
+        throw new ConflictException('NORMAL_PATTERN_LOCKED');
+      }
+      // Apply the guard in the UPDATE itself so concurrent profile requests
+      // cannot change the saved preference after seasonal mode is enabled.
+      const criteria = userData.seasonalThemesEnabled === false ? { id } : { id, seasonalThemesEnabled: false };
+      const result = await this.repository.update(criteria, userData);
+      if (result.affected === 0) {
+        if (await this.findById(id)) throw new ConflictException('NORMAL_PATTERN_LOCKED');
+        return null;
+      }
+    } else {
+      await this.repository.update(id, userData);
+    }
     const saved = await this.findById(id);
     if (previous && saved && previous.avatar !== saved.avatar) {
       await cleanupUnusedUploads(this.repository.manager, [previous.avatar]);

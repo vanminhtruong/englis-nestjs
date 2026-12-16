@@ -81,8 +81,11 @@ const isAuthPage = computed(() => ['login', 'register', 'forgot-password', 'logi
 const previewing = computed(() => !!calendar.previewEvent.value);
 // A stored false is never replaced by a browser-global setting. Wait for the
 // authenticated profile to avoid flashing another account's background.
-const normalPatternEnabled = computed(() => !authStore.isAuthenticated ||
-  (!authStore.profileHydrationPending && authStore.user?.normalPatternEnabled !== false));
+const normalPatternEnabled = computed(() => !previewing.value && (
+  !authStore.isAuthenticated ||
+  (!authStore.profileHydrationPending && authStore.user?.seasonalThemesEnabled !== true &&
+    authStore.user?.normalPatternEnabled !== false)
+));
 
 const activeEvent = computed(() => {
   return calendar.previewEvent.value

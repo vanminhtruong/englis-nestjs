@@ -6,8 +6,9 @@
     :aria-busy="saving"
     :aria-labelledby="labelId"
     :aria-describedby="descriptionId"
-    :disabled="saving"
-    class="grid min-h-[44px] shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait disabled:opacity-60"
+    :disabled="saving || locked"
+    :class="saving ? 'cursor-wait' : locked ? 'cursor-not-allowed' : undefined"
+    class="grid min-h-[44px] shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:opacity-60"
     @click="$emit('change', !enabled)"
   >
     <span
@@ -29,6 +30,6 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ enabled: boolean; saving: boolean; labelId: string; descriptionId: string; seasonal?: boolean }>()
+defineProps<{ enabled: boolean; saving: boolean; labelId: string; descriptionId: string; seasonal?: boolean; locked?: boolean }>()
 defineEmits<{ change: [enabled: boolean] }>()
 </script>

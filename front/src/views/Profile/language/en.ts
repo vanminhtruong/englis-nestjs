@@ -2,7 +2,7 @@ export default {
   normalPattern: {
     "title": "Normal background pattern",
     "description": "Show or hide the light-flow artwork in normal light and dark mode. Theme colors and holiday decorations are unchanged.",
-    "deferred": "This setting takes effect when the normal theme returns.",
+    "locked": "Turn off special occasions and exit any preview to change the normal background pattern.",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "saved": "Background pattern preference saved.",

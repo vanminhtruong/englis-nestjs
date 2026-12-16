@@ -50,7 +50,8 @@
 
       <ProfileNormalPattern
         v-if="profile && !loading"
-        :enabled="profile.normalPatternEnabled !== false"
+        :enabled="profile.normalPatternEnabled !== false && !normalPatternLocked"
+        :locked="normalPatternLocked"
         :saving="savingNormalPattern || savingSeasonalThemes"
         @change="handleNormalPattern"
       />
@@ -129,6 +130,7 @@ const {
   savingSeasonalThemes,
   handleSeasonalThemes,
   savingNormalPattern,
+  normalPatternLocked,
   handleNormalPattern,
 } = useProfileHandle(profile, form, setProfile, setLoading, setSaving);
 

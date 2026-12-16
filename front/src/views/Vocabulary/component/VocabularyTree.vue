@@ -1020,7 +1020,7 @@ watch([activeId, activePin], ([id, pinned], [previousId, previousPin]) => {
 }
 
 
-.reader-pager { flex:none; min-width:0; margin:0; padding:.5rem 0 .125rem; border-top:1px solid var(--tree-line); }
+.reader-pager { flex:none; min-width:0; margin:0; padding:.5rem 0 .125rem; }
 .tree-reader > .reader-content { display:contents; }
 .diagram-inspector {
   position:fixed; z-index:48; inset-inline-end:max(1.25rem,var(--frame-side,0px)); bottom:max(5.7rem,env(safe-area-inset-bottom));

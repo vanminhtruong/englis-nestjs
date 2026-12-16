@@ -76,8 +76,16 @@ describe('Normal background pattern preference', () => {
       const read = (token: string) => http.get('/auth/me').set('Authorization', 'Bearer ' + token);
       await http.put('/auth/profile').send({ normalPatternEnabled: false }).expect(401);
       for (const invalid of [null, 0, 1, 'false', {}, []]) await update({ normalPatternEnabled: invalid }).expect(400);
-      expect((await update({ theme: 'dark', seasonalThemesEnabled: true }).expect(200)).body).toMatchObject({ normalPatternEnabled: true, seasonalThemesEnabled: true, theme: 'dark' });
-      expect((await update({ normalPatternEnabled: false, id: second.user.id }).expect(200)).body).toMatchObject({ id: first.user.id, normalPatternEnabled: false, seasonalThemesEnabled: true, theme: 'dark' });
+      await update({ seasonalThemesEnabled: true, normalPatternEnabled: false, theme: 'dark' }).expect(409);
+      expect((await read(first.token).expect(200)).body).toMatchObject({ normalPatternEnabled: true, seasonalThemesEnabled: false, theme: 'light' });
+      expect((await update({ normalPatternEnabled: false, id: second.user.id }).expect(200)).body).toMatchObject({ id: first.user.id, normalPatternEnabled: false, seasonalThemesEnabled: false });
+      expect((await update({ theme: 'dark', seasonalThemesEnabled: true }).expect(200)).body).toMatchObject({ normalPatternEnabled: false, seasonalThemesEnabled: true, theme: 'dark' });
+      const notificationCount = events.emitProfileUpdated.mock.calls.length;
+      for (const normalPatternEnabled of [true, false]) {
+        const rejected = await update({ normalPatternEnabled }).expect(409);
+        expect(rejected.body.message).toBe('NORMAL_PATTERN_LOCKED');
+      }
+      expect(events.emitProfileUpdated).toHaveBeenCalledTimes(notificationCount);
       expect(events.emitProfileUpdated).toHaveBeenLastCalledWith(first.user.id, expect.objectContaining({ normalPatternEnabled: false, seasonalThemesEnabled: true }));
       expect((await read(second.token).expect(200)).body).toMatchObject({ normalPatternEnabled: true, seasonalThemesEnabled: false });
       expect((await read(first.token).expect(200)).body.normalPatternEnabled).toBe(false);
@@ -86,6 +94,11 @@ describe('Normal background pattern preference', () => {
       expect((await update({ fullName: 'Renamed' }).expect(200)).body.normalPatternEnabled).toBe(false);
       expect((await update({ seasonalThemesEnabled: false }).expect(200)).body.normalPatternEnabled).toBe(false);
       expect((await update({ normalPatternEnabled: true }).expect(200)).body).toMatchObject({ normalPatternEnabled: true, seasonalThemesEnabled: false, theme: 'dark' });
+      expect((await update({ seasonalThemesEnabled: true }).expect(200)).body.normalPatternEnabled).toBe(true);
+      await update({ normalPatternEnabled: false }).expect(409);
+      expect((await update({ seasonalThemesEnabled: false }).expect(200)).body.normalPatternEnabled).toBe(true);
+      await update({ seasonalThemesEnabled: true }).expect(200);
+      expect((await update({ seasonalThemesEnabled: false, normalPatternEnabled: true }).expect(200)).body).toMatchObject({ normalPatternEnabled: true, seasonalThemesEnabled: false });
       expect((await users.findById(first.user.id))?.normalPatternEnabled).toBe(true);
     } finally {
       await app?.close();

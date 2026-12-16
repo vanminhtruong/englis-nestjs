@@ -1,5 +1,6 @@
 import { profileService } from '../../service/profile.service'
-import { ref, type Ref } from 'vue'
+import { computed, inject, ref, type Ref } from 'vue'
+import { seasonalCalendarKey } from '../../../../composables/useSeasonalCalendar'
 import type { UserProfile } from '../../interface/profile.interface'
 import { useToast } from '../../../../composables/useToast'
 import { useAuthStore } from '../../../../stores/auth.store'
@@ -18,6 +19,11 @@ export function useProfileHandle(
   const { t } = useI18n()
   const savingSeasonalThemes = ref(false)
   const savingNormalPattern = ref(false)
+  const calendar = inject(seasonalCalendarKey)
+  const normalPatternLocked = computed(() =>
+    authStore.user?.seasonalThemesEnabled === true || profile.value?.seasonalThemesEnabled === true ||
+    Boolean(calendar?.previewEvent.value),
+  )
 
   const loadProfile = async () => {
     setLoading(true)
@@ -74,7 +80,7 @@ export function useProfileHandle(
   }
 
   const handleNormalPattern = async (enabled: boolean) => {
-    if (!profile.value || savingNormalPattern.value || savingSeasonalThemes.value) return
+    if (!profile.value || normalPatternLocked.value || savingNormalPattern.value || savingSeasonalThemes.value) return
     const userId = profile.value.id
     savingNormalPattern.value = true
     try {
@@ -147,6 +153,7 @@ export function useProfileHandle(
     savingSeasonalThemes,
     handleSeasonalThemes,
     savingNormalPattern,
+    normalPatternLocked,
     handleNormalPattern,
   }
 }

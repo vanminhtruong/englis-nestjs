@@ -2,7 +2,7 @@ export default {
   normalPattern: {
     "title": "普通背景图案",
     "description": "显示或隐藏普通浅色和深色模式中的流光背景图案。不影响主题颜色或节日装饰。",
-    "deferred": "返回普通主题后生效。",
+    "locked": "关闭节日主题并退出预览后，即可更改普通背景图案。",
     "enabled": "已开启",
     "disabled": "已关闭",
     "saved": "已保存背景图案设置。",
