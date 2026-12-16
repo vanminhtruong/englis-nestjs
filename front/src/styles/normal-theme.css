@@ -294,7 +294,10 @@ body[data-normal-theme] :is([data-seasonal-dialog], [data-seasonal-dropdown], .m
   backdrop-filter: none;
 }
 body[data-normal-theme] :is(.seasonal-header,.seasonal-footer) { background: var(--normal-surface); }
-body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]) {
+/* Plain authentication headings use solid normal-ink, not gradient text.
+   Their background shorthand resets background-clip; exclude them from
+   the shared gradient rule so it cannot paint a rectangular fill. */
+body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]):where(:not(.auth-layout:not([data-auth-season]) .auth-card h1)) {
   background-image: linear-gradient(105deg, var(--normal-title-start), var(--normal-title-end));
 }
 .dark body[data-normal-theme] :is(.seasonal-content,.seasonal-footer,.seasonal-header,[data-seasonal-dialog],[data-seasonal-dropdown]) :is([class~="dark:text-white/50"],[class~="dark:text-white/60"],[class~="dark:text-gray-500"],[class~="text-gray-500"]):not(:disabled,[aria-disabled="true"],[class~="opacity-40"],[class~="opacity-50"],[data-normal-surface="art"] *),
@@ -626,7 +629,7 @@ html:not(.dark) body[data-normal-theme] {
   --practice-three: #10b981;
   --practice-four: #ec4899;
 }
-html:not(.dark) body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]) {
+html:not(.dark) body[data-normal-theme] .seasonal-content .bg-clip-text:is([class~="from-primary-500"],[class~="from-primary-600"],[class~="from-secondary-500"]):is([class~="to-secondary-500"],[class~="to-primary-500"],[class~="to-primary-600"],[class~="to-secondary-600"]):where(:not(.auth-layout:not([data-auth-season]) .auth-card h1)) {
   background-image: var(--normal-title-fill);
 }
 /* The hero copy intentionally remains solid for readability over Flow. */
