@@ -31,6 +31,7 @@
         :disabled="loadingPracticeData"
         data-seasonal-card
         :data-practice-mode="mode.key"
+        :data-testid="mode.key === 'multiple_choice' ? 'practice-mode-quiz' : undefined"
         class="mode-card"
         :class="[
           `mode-${mode.key}`,

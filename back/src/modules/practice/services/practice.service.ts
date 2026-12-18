@@ -32,6 +32,9 @@ export class PracticeService {
   ) { }
 
   async submitPractice(userId: string, submitDto: SubmitPracticeDto) {
+    if (submitDto.practiceType === PracticeType.MULTIPLE_CHOICE) {
+      throw new BadRequestException('Quiz answers must be submitted through the quiz session');
+    }
     if (submitDto.practiceType === PracticeType.PRONUNCIATION) {
       const write = this.pronunciationWrites.then(() => this.submitPronunciation(userId, submitDto));
       this.pronunciationWrites = write.catch(() => undefined);
@@ -69,9 +72,6 @@ export class PracticeService {
     switch (submitDto.practiceType) {
       case 'flashcard':
         historyAction = HistoryAction.PRACTICE_FLASHCARD;
-        break;
-      case 'multiple_choice':
-        historyAction = HistoryAction.PRACTICE_MULTIPLE_CHOICE;
         break;
       case 'typing':
         historyAction = HistoryAction.PRACTICE_TYPING;
@@ -167,6 +167,9 @@ export class PracticeService {
   }
 
   async saveIncompletePractice(userId: string, dto: SaveIncompletePracticeDto) {
+    if (dto.practiceType === PracticeType.MULTIPLE_CHOICE) {
+      throw new BadRequestException('Quiz answers are saved individually through the quiz session');
+    }
     if (dto.practiceType === PracticeType.PRONUNCIATION) {
       throw new BadRequestException('Pronunciation attempts are submitted individually');
     }
@@ -210,9 +213,6 @@ export class PracticeService {
       switch (dto.practiceType) {
         case 'flashcard':
           historyAction = HistoryAction.PRACTICE_FLASHCARD;
-          break;
-        case 'multiple_choice':
-          historyAction = HistoryAction.PRACTICE_MULTIPLE_CHOICE;
           break;
         case 'typing':
           historyAction = HistoryAction.PRACTICE_TYPING;

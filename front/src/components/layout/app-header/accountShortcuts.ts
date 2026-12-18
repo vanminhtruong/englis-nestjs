@@ -1,3 +1,5 @@
+export const vocabularyAuditPinId = 'vocabulary-audit' as const
+
 export const accountLinks = [
   { to: '/profile', label: 'profile', icon: 'profile', path: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM6 20a6 6 0 0 1 12 0' },
   { to: '/voice-settings', label: 'voiceSettings', icon: 'voice', path: 'M5 3v18m14-18v18M8 5h8v4H8zM8 11h8v4H8zM8 17h3v4H8z' },
@@ -5,6 +7,7 @@ export const accountLinks = [
   { to: '/forgotten-words', label: 'forgottenWords', icon: 'review', path: 'M4 4h11a3 3 0 0 1 3 3v3M4 4v15a2 2 0 0 0 2 2h5M4 17h7m3-3a4 4 0 1 1-1 4m1-7v3h3' },
   { to: '/history', label: 'history', icon: 'history', path: 'M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z' },
   { to: '/learning-progress', label: 'learningProgress', icon: 'progress', path: 'M22 12h-4l-3 9L9 3l-3 9H2' },
+  { to: '/history/vocabulary', label: vocabularyAuditPinId, icon: 'history', path: 'M4 5v5h5M4.4 10a8.5 8.5 0 1 1 .4 5M12 8v5l3 2' },
 ] as const
 
 export type LinkId = typeof accountLinks[number]['label']
@@ -97,7 +100,8 @@ export function pickShortcuts(state: Shortcuts, path: string) {
   const context = menuContext(path)
   const preferred = defaults[context === 'home' ? state.home : context]
   const current = path.replace(/\/+$/, '')
-  const candidates = accountLinks.filter(link => link.to !== current)
+  // Vocabulary audit only enters the collapsed menu when explicitly pinned.
+  const candidates = accountLinks.filter(link => link.to !== current && link.label !== vocabularyAuditPinId)
   // Context defaults break ties. More recent selections carry more weight within the bounded history.
   const order = [...new Set<LinkId>([...preferred, ...accountLinks.map(link => link.label)])]
   candidates.sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label))

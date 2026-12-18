@@ -92,6 +92,7 @@ export default {
   },
 
   header: {
+    vocabularyAudit: "Lịch sử từ vựng",
     accountMenu: {
       label: "Menu tài khoản",
       shortcuts: "Lối tắt",

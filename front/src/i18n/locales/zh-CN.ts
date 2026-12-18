@@ -87,6 +87,7 @@ export default {
   },
 
   header: {
+    vocabularyAudit: "词汇活动记录",
     accountMenu: {
       label: "账户菜单",
       shortcuts: "快捷入口",

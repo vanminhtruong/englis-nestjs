@@ -84,7 +84,7 @@ test('Account menu: two pins, server persistence and responsive header',{timeout
  };
  const expanded=async(panel)=>{
   await click(panel+' .account-toggle');
-  await wait("document.querySelectorAll("+JSON.stringify(panel+" .account-pin") +").length===6",'one pin control for each shortcut');
+  await wait("document.querySelectorAll("+JSON.stringify(panel+" .account-pin") +").length===7",'one pin control for each shortcut, including vocabulary audit');
   assert.equal(await ev("document.querySelectorAll("+JSON.stringify(panel+" .account-pin-choice")+").length"),0,'no always-visible slot choices');
  };
  const pinTrigger=(panel,path)=>panel+' li:has(a[href="'+path+'"]) .account-pin';

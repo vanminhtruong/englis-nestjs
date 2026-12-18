@@ -107,6 +107,30 @@ export async function auditDateGroupDisclosure({ evaluate }) {
     await pause(350);
     checks.quickReopen = triggerExpanded() && categories().length === 18 &&
       panel.querySelectorAll('[data-vocabulary-layout="compact"]').length === 1;
+    // The sticky vocabulary menu must stay clickable over an elevated date row.
+    const navToggle = document.querySelector('header nav button[aria-expanded][aria-haspopup]');
+    if (navToggle?.getClientRects().length) {
+      const card = trigger.closest('.date-group-scroll-surface');
+      card.querySelector('[data-date-group-topic]').click();
+      const editor = await wait(() => card.querySelector('.date-group-editor'));
+      window.scrollBy({ top: card.getBoundingClientRect().top - 100, behavior: 'instant' });
+      await pause(480);
+      navToggle.click();
+      const menuLink = await wait(() => navToggle.parentElement.querySelector('a[href="/vocabulary/by-date"]'));
+      await pause(240);
+      const links = [...(menuLink?.parentElement.querySelectorAll('a') || [])];
+      const rowRect = card.getBoundingClientRect();
+      const overRow = links.map(link => {
+        const rect = link.getBoundingClientRect();
+        return { link, x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+      }).filter(({x,y}) => x > rowRect.left && x < rowRect.right && y > rowRect.top && y < rowRect.bottom);
+      checks.dateRowOverlapsMenu = !!editor && getComputedStyle(card).zIndex === '50' && overRow.length > 0;
+      checks.vocabularyMenuAboveDateRow = checks.dateRowOverlapsMenu &&
+        overRow.every(({link,x,y}) => link.contains(document.elementFromPoint(x,y)));
+      navToggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      checks.vocabularyMenuClosesOnEscape = navToggle.getAttribute('aria-expanded') === 'false' ||
+        !!await wait(() => navToggle.getAttribute('aria-expanded') === 'false');
+    }
     return { checks, openingSteps, closingSteps: visualSteps(closing.opacity), reopenSteps, initialCards,
       openingFirstFrameMs: opening.firstFrameMs, categoryFirstFrameMs: categoryOpening.firstFrameMs,
       largestOpeningFrameGapMs: opening.largestFrameGap, largestCategoryFrameGapMs: categoryOpening.largestFrameGap,

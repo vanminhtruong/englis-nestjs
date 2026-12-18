@@ -3,6 +3,8 @@ import { VocabularyRepository } from '../repositories/vocabulary.repository';
 import { CreateVocabularyDto } from '../dto/create-vocabulary.dto';
 import { UpdateVocabularyDto } from '../dto/update-vocabulary.dto';
 import { HistoryService } from '../../history/services/history.service';
+import { vocabularyAuditChanges } from '../../history/vocabulary-audit';
+import { captureVocabularyAuditImages } from '../../history/vocabulary-audit-images';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { UserRepository } from '../../auth/repositories/user.repository';
 
@@ -33,7 +35,11 @@ export class VocabularyCrudService {
           userId,
           vocabularyId: saved.id,
           action: HistoryAction.VOCABULARY_CREATED,
-          metadata: { word: saved.word, translation: saved.meaning },
+          metadata: {
+            word: saved.word, translation: saved.meaning, originalVocabularyId: saved.id,
+            changes: vocabularyAuditChanges(undefined, saved),
+            imageSnapshots: captureVocabularyAuditImages(undefined, saved.image),
+          },
           description: `Created vocabulary: ${saved.word}`,
         });
       },
@@ -56,6 +62,9 @@ export class VocabularyCrudService {
             newWord: saved.word,
             oldTranslation: previous?.meaning,
             newTranslation: saved.meaning,
+            originalVocabularyId: saved.id,
+            changes: vocabularyAuditChanges(previous, saved),
+            imageSnapshots: captureVocabularyAuditImages(previous?.image, saved.image),
           },
           description: `Updated vocabulary: ${saved.word}`,
         });
@@ -72,7 +81,11 @@ export class VocabularyCrudService {
       history = await this.historyService.recordInTransaction(manager, {
         userId,
         action: HistoryAction.VOCABULARY_DELETED,
-        metadata: { word: deleted.word, translation: deleted.meaning },
+        metadata: {
+          word: deleted.word, translation: deleted.meaning, originalVocabularyId: deleted.id,
+          changes: vocabularyAuditChanges(deleted),
+          imageSnapshots: captureVocabularyAuditImages(deleted.image),
+        },
         description: `Deleted vocabulary: ${deleted.word}`,
       });
       await this.userRepository.decrementTotalWords(userId, manager);

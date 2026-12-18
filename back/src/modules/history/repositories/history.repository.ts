@@ -1,8 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
+import { runSqliteWrite } from '../../../common/sqlite-writer';
 import { History, HistoryAction } from '../../../entities/history.entity';
 import { CreateHistoryDto } from '../dto/create-history.dto';
+import {
+  vocabularyAuditActions, vocabularyAuditDetails, vocabularyAuditSearchText,
+} from '../vocabulary-audit';
+import type { VocabularyAuditQuery } from '../vocabulary-audit';
+import { listVocabularyAuditImagePreview, loadVocabularyAuditImage } from '../vocabulary-audit-images';
+import type { AuditImageSide } from '../vocabulary-audit-images';
+
+const auditSearchConnections = new WeakSet<object>();
 
 @Injectable()
 export class HistoryRepository {
@@ -13,7 +22,10 @@ export class HistoryRepository {
 
   async create(createHistoryDto: CreateHistoryDto, manager?: EntityManager): Promise<History> {
     const repository = manager?.getRepository(History) ?? this.repository;
-    return repository.save(repository.create(createHistoryDto));
+    // Transactional vocabulary history keeps millisecond precision instead of SQLite's seconds-only default.
+    return repository.save(repository.create({
+      ...createHistoryDto, ...(manager ? { createdAt: new Date() } : {}),
+    }));
   }
 
   async findByUser(userId: string): Promise<History[]> {
@@ -44,6 +56,84 @@ export class HistoryRepository {
 
     const [items, total] = await qb.getManyAndCount()
     return { items, total }
+  }
+
+  async findVocabularyAudit(userId: string, filter: VocabularyAuditQuery) {
+    const { page, limit, action, search, from, until } = filter;
+    const qb = this.repository.createQueryBuilder('history')
+      .select(['history.id', 'history.vocabularyId', 'history.action', 'history.createdAt', 'history.metadata'])
+      .where('history.userId = :userId', { userId })
+      .andWhere('history.action IN (:...auditActions)', { auditActions: action ? [action] : vocabularyAuditActions });
+    if (from) qb.andWhere('history.createdAt >= :auditFrom', { auditFrom: from });
+    if (until) qb.andWhere('history.createdAt < :auditUntil', { auditUntil: until });
+    if (search) {
+      const connection = this.repository.manager.connection;
+      const sqlite = connection.options.type === 'better-sqlite3'
+        ? (connection.driver as {
+          databaseConnection?: { function?: (name: string, options: { deterministic: boolean },
+            impl: typeof vocabularyAuditSearchText) => void };
+        }).databaseConnection : undefined;
+      if (sqlite?.function) {
+        if (!auditSearchConnections.has(sqlite)) {
+          sqlite.function('vocabmaster_audit_search', { deterministic: true }, vocabularyAuditSearchText);
+          auditSearchConnections.add(sqlite);
+        }
+        qb.andWhere('instr(vocabmaster_audit_search(history.metadata), :auditSearch) > 0', { auditSearch: search });
+      } else {
+        qb.andWhere("instr(lower(coalesce(history.metadata, '')), :auditSearch) > 0", { auditSearch: search });
+      }
+    }
+    const [rows, total] = await qb.orderBy('history.createdAt', 'DESC').addOrderBy('history.id', 'DESC')
+      .skip((page - 1) * limit).take(limit).getManyAndCount();
+    return {
+      data: rows.map(row => {
+        const { originalVocabularyId, changes, ...details } = vocabularyAuditDetails(row.metadata);
+        return {
+          id: row.id, vocabularyId: row.vocabularyId ?? originalVocabularyId,
+          action: row.action, createdAt: row.createdAt.toISOString(), ...details,
+          changes: changes.map(change => change.field === 'image' ? {
+            ...change, imagePreview: {
+              before: listVocabularyAuditImagePreview(row.metadata, row.id, 'before', change.before),
+              after: listVocabularyAuditImagePreview(row.metadata, row.id, 'after', change.after),
+            },
+          } : change),
+        };
+      }),
+      meta: { page, limit, total, pageCount: Math.ceil(total / limit) || 1 },
+    };
+  }
+
+  async findVocabularyAuditImage(userId: string, id: string, side: AuditImageSide) {
+    const row = await this.repository.findOne({
+      where: { id, userId, action: In([...vocabularyAuditActions]) },
+      select: { metadata: true },
+    });
+    return row ? loadVocabularyAuditImage(row.metadata, side) : undefined;
+  }
+
+  async deleteVocabularyAudit(userId: string, ids?: string[]): Promise<number> {
+    // Only an omitted selection (the dedicated clear route) means all. An empty
+    // selection is never interpreted as all, including from internal callers.
+    const unique = ids === undefined ? undefined : [...new Set(ids.map(id => id.toLowerCase()))];
+    if (unique?.length === 0) return 0;
+    const source = this.repository.manager.connection;
+    return runSqliteWrite(source, () => source.transaction(async manager => {
+      const scoped = { userId, action: In([...vocabularyAuditActions]) };
+      if (unique === undefined) {
+        const result = await manager.delete(History, scoped);
+        return result.affected ?? 0;
+      }
+      let count = 0;
+      // Each query stays below SQLite parameter limits; the whole selection
+      // succeeds or rolls back together under the shared write coordinator.
+      for (let offset = 0; offset < unique.length; offset += 400) {
+        const result = await manager.delete(History, {
+          ...scoped, id: In(unique.slice(offset, offset + 400)),
+        });
+        count += result.affected ?? 0;
+      }
+      return count;
+    }));
   }
 
   async getStatistics(userId: string) {

@@ -72,7 +72,7 @@ describe('Account menu pins', () => {
       const update = (payload: object) => http.put('/auth/profile').set('Authorization', 'Bearer ' + first.token).send(payload);
       const read = (token: string) => http.get('/auth/me').set('Authorization', 'Bearer ' + token);
       await http.put('/auth/profile').send({ accountMenuPins: ['profile'] }).expect(401);
-      for (const invalid of [null, 'profile', {}, [5], ['unknown'], ['profile', 'profile'], [null, 'unknown'], [null, 5], [null, null, null], ['profile', 'favorites', 'history']]) {
+      for (const invalid of [null, 'profile', {}, [5], ['unknown'], ['profile', 'profile'], ['vocabulary-audit', 'vocabulary-audit'], [null, 'unknown'], [null, 5], [null, null, null], ['profile', 'favorites', 'history']]) {
         await update({ accountMenuPins: invalid }).expect(400);
       }
       const pair = ['voiceSettings', 'history'];
@@ -92,6 +92,14 @@ describe('Account menu pins', () => {
       expect((await users.findById(first.user.id))?.accountMenuPins).toEqual([null, 'favorites']);
       expect((await update({ accountMenuPins: [null, null] }).expect(200)).body.accountMenuPins).toEqual([null, null]);
       expect((await update({ accountMenuPins: ['history'] }).expect(200)).body.accountMenuPins).toEqual(['history']);
+      const auditOnlyInSlotTwo = [null, 'vocabulary-audit'];
+      expect((await update({ accountMenuPins: auditOnlyInSlotTwo }).expect(200)).body.accountMenuPins).toEqual(auditOnlyInSlotTwo);
+      expect((await read(first.token).expect(200)).body.accountMenuPins).toEqual(auditOnlyInSlotTwo);
+      const auditAndExisting = ['vocabulary-audit', 'history'];
+      expect((await update({ accountMenuPins: auditAndExisting }).expect(200)).body.accountMenuPins).toEqual(auditAndExisting);
+      expect((await http.post('/auth/login').send(credentials).expect(201)).body.user.accountMenuPins).toEqual(auditAndExisting);
+      expect((await users.findById(first.user.id))?.accountMenuPins).toEqual(auditAndExisting);
+      expect((await read(second.token).expect(200)).body.accountMenuPins).toBeNull();
       expect((await update({ accountMenuPins: [] }).expect(200)).body.accountMenuPins).toEqual([]);
       expect((await read(first.token).expect(200)).body.accountMenuPins).toEqual([]);
       expect((await users.findById(first.user.id))?.theme).toBe('dark');

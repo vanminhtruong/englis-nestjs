@@ -57,7 +57,7 @@
           :class="{ 'bg-primary-50 dark:bg-primary-900/20': modelValue.action === 'practice_multiple_choice' }"
           @click="selectAction('practice_multiple_choice')"
         >
-          Multiple Choice
+          {{ t('history.practiceTypes.multiple_choice') }}
         </button>
         <button
           type="button"
@@ -171,7 +171,7 @@ const actionLabel = computed(() => {
     case 'vocabulary_updated': return 'Updated'
     case 'vocabulary_deleted': return 'Deleted'
     case 'practice_flashcard': return 'Flashcard'
-    case 'practice_multiple_choice': return 'Multiple Choice'
+    case 'practice_multiple_choice': return t('history.practiceTypes.multiple_choice')
     case 'practice_typing': return 'Typing'
     case 'practice_listening': return 'Listening'
     case 'practice_pronunciation': return t('history.practiceTypes.pronunciation')

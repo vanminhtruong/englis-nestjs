@@ -92,6 +92,7 @@ export default {
   },
 
   header: {
+    vocabularyAudit: "어휘 활동 기록",
     accountMenu: {
       label: "계정 메뉴",
       shortcuts: "바로가기",

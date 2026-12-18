@@ -1,6 +1,6 @@
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, Validate, ValidateIf, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
 
-const accountMenuLinks = ['profile', 'voiceSettings', 'favorites', 'forgottenWords', 'history', 'learningProgress'];
+const accountMenuLinks = ['profile', 'voiceSettings', 'favorites', 'forgottenWords', 'history', 'vocabulary-audit', 'learningProgress'];
 
 @ValidatorConstraint({ name: 'distinctAccountMenuPins', async: false })
 class DistinctAccountMenuPins implements ValidatorConstraintInterface {

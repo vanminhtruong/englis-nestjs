@@ -216,18 +216,11 @@ export class VocabularyWebSocketGateway
   }
 
   emitHistoryCreated(history: any) {
-    this.server.emit('history:created', {
-      ...history,
-      timestamp: new Date(),
-    });
+    this.emitToUser(history.userId, 'history:created', history);
   }
 
   emitHistoryDeleted(historyId: string, userId: string) {
-    this.server.emit('history:deleted', {
-      historyId,
-      userId,
-      timestamp: new Date(),
-    });
+    this.emitToUser(userId, 'history:deleted', { historyId, userId });
   }
 
   emitProfileUpdated(userId: string, profile: any) {

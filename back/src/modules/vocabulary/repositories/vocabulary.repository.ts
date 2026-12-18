@@ -19,7 +19,7 @@ import { PracticeType } from '../../../entities/practice-history.entity';
 type VocabularyWriteEffect = (
   manager: EntityManager,
   vocabulary: Vocabulary,
-  previous?: Pick<Vocabulary, 'word' | 'meaning'>,
+  previous?: Vocabulary,
 ) => Promise<void>;
 
 @Injectable()
@@ -254,7 +254,7 @@ export class VocabularyRepository {
       const contentChanged = Object.entries(data).some(([field, value]) =>
         JSON.stringify(vocabulary[field as keyof Vocabulary]) !== JSON.stringify(value),
       );
-      const previous = { word: vocabulary.word, meaning: vocabulary.meaning };
+      const previous = afterSave ? { ...vocabulary } : undefined;
       const beforeIds = (vocabulary.categories ?? []).map(category => category.id);
       Object.assign(vocabulary, data);
 

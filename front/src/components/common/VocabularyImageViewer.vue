@@ -63,6 +63,7 @@
                 <img
                   :src="src"
                   :alt="alt"
+                  :referrerpolicy="referrerPolicy"
                   :style="imageStyle"
                   class="max-w-full max-h-[80vh] select-none"
                   @wheel.prevent="handleWheel"
@@ -91,6 +92,7 @@ const props = defineProps<{
   src: string
   alt?: string
   title?: string
+  referrerPolicy?: ReferrerPolicy
 }>()
 
 const emit = defineEmits<{

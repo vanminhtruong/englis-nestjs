@@ -21,6 +21,16 @@ const HARDCODED_PRACTICE_MODES: PracticeModeEntity[] = [
     sortOrder: 1,
   },
   {
+    id: "multiple_choice",
+    key: "multiple_choice",
+    name: "multipleChoice",
+    description: "multipleChoice",
+    icon: "📝",
+    color: "from-primary-500 to-secondary-500",
+    isActive: true,
+    sortOrder: 8,
+  },
+  {
     id: "typing",
     key: "typing",
     name: "typing", // translation key: practice.typing

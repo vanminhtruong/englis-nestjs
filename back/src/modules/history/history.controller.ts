@@ -1,7 +1,12 @@
 import {
   Controller,
   BadRequestException,
+  NotFoundException,
+  ParseUUIDPipe,
+  StreamableFile,
   Get,
+  Header,
+  HttpCode,
   Delete,
   Post,
   Param,
@@ -12,6 +17,8 @@ import {
 } from '@nestjs/common';
 import { HistoryAction } from '../../entities/history.entity';
 import { HistoryService } from './services/history.service';
+import { parseVocabularyAuditQuery } from './vocabulary-audit';
+import { DeleteVocabularyAuditDto } from './dto/delete-vocabulary-audit.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('history')
@@ -42,6 +49,40 @@ export class HistoryController {
         pageCount: Math.ceil(result.total / l) || 1,
       },
     };
+  }
+
+  @Get('vocabulary-audit')
+  @Header('Cache-Control', 'private, no-store')
+  getVocabularyAudit(@Request() req, @Query() query: Record<string, unknown>) {
+    return this.historyService.findVocabularyAudit(req.user.id, parseVocabularyAuditQuery(query));
+  }
+
+  @Get('vocabulary-audit/:id/image/:side')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Content-Security-Policy', "default-src 'none'; sandbox")
+  async getVocabularyAuditImage(
+    @Request() req,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Param('side') side: string,
+  ) {
+    if (side !== 'before' && side !== 'after') throw new NotFoundException('Audit image unavailable');
+    const image = await this.historyService.findVocabularyAuditImage(req.user.id, id, side);
+    if (!image) throw new NotFoundException('Audit image unavailable');
+    return new StreamableFile(image.bytes, { type: image.type, disposition: 'inline' });
+  }
+
+  @Post('vocabulary-audit/delete-many')
+  @HttpCode(200)
+  async deleteVocabularyAuditSelection(@Request() req, @Body() dto: DeleteVocabularyAuditDto) {
+    const count = await this.historyService.deleteVocabularyAuditSelection(req.user.id, dto.ids);
+    return { count };
+  }
+
+  @Delete('vocabulary-audit/all')
+  async deleteAllVocabularyAudit(@Request() req) {
+    const count = await this.historyService.deleteAllVocabularyAudit(req.user.id);
+    return { count };
   }
 
   @Get('selection-ids')

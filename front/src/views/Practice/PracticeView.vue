@@ -8,9 +8,17 @@
         :trigger-key="practiceState.answerEffectKey.value"
       />
 
+      <PracticeQuizSession
+        v-if="quizSession"
+        :session="quizSession"
+        :paused="practiceState.showExitConfirmModal.value"
+        @exit="exitQuiz"
+        @replay="replayQuiz"
+      />
+
       <!-- Practice Mode Selection -->
       <PracticeModeSelection
-        v-if="
+        v-else-if="
           gameModalOpen || (!practiceState.isStarted.value && !practiceState.showDateSelection.value && !selectedMode)
         "
         :practice-modes="practiceState.practiceModes.value"
@@ -104,6 +112,7 @@
         v-if="!gameModalOpen && !isBallShootingMode"
         :show="practiceState.showExitConfirmModal.value"
         :pronunciation="practiceState.session.mode === 'pronunciation'"
+        :quiz="!!quizSession"
         @confirm="confirmExit"
         @cancel="practiceState.showExitConfirmModal.value = false"
       />
@@ -137,6 +146,8 @@ import { usePracticeI18n } from "./composable/manager-i18n/usePracticeI18n";
 import { useBallShootingGame } from "./composable/manager-game/useBallShootingGame";
 import { useSnakeGame } from "./composable/manager-game/useSnakeGame";
 import PracticeGameModal from "./component/PracticeGameModal.vue";
+import { startQuiz, type QuizSession } from "./service/practiceQuiz.service";
+import { quizError } from "./composable/manager-handle/usePracticeQuiz";
 
 // Async Components
 const PracticeModeSelection = defineAsyncComponent(
@@ -145,6 +156,7 @@ const PracticeModeSelection = defineAsyncComponent(
 const DateSelection = defineAsyncComponent(() => import("./component/DateSelection.vue"));
 const PracticeStartSetup = defineAsyncComponent(() => import("./component/PracticeStartSetup.vue"));
 const PracticeSession = defineAsyncComponent(() => import("./component/PracticeSession.vue"));
+const PracticeQuizSession = defineAsyncComponent(() => import("./component/PracticeQuizSession.vue"));
 const PronunciationSession = defineAsyncComponent(() => import("./component/PronunciationSession.vue"));
 const AnswerEffect = defineAsyncComponent(() => import("../../components/AnswerEffect.vue"));
 const ExitConfirmationModal = defineAsyncComponent(
@@ -223,6 +235,55 @@ const selectedTabName = computed(() => activeTab.value?.name ?? t("practice.setu
 const selectedTabIcon = computed(() => activeTab.value?.icon ?? null);
 const loadingTabs = ref(true);
 const tabsError = ref(false);
+const quizSession = ref<QuizSession | null>(null);
+const lastQuizByTab = new Map<string | null, { firstId: string; sessionId: string }>();
+let quizRequest = 0;
+let quizQuantity: number | "all" = 10;
+
+function cancelQuizStart() {
+  quizRequest++;
+  if (selectedMode.value?.key === "multiple_choice") practiceState.loadingPracticeData.value = false;
+}
+
+async function beginQuiz(quantity: number | "all") {
+  const id = ++quizRequest;
+  const tabId = selectedTabId.value;
+  const previousRound = lastQuizByTab.get(tabId);
+  quizQuantity = quantity;
+  practiceState.loadingPracticeData.value = true;
+  practiceHandle.practiceError.value = "";
+  try {
+    const round = await startQuiz({
+      tabId: tabId ?? undefined,
+      limit: quantity,
+      previousFirstId: previousRound?.firstId,
+      previousSessionId: previousRound?.sessionId,
+    });
+    if (id !== quizRequest) return;
+    const first = round.questions[0];
+    if (!first) {
+      practiceHandle.practiceError.value = t("practice.quizNoEligible");
+      return;
+    }
+    lastQuizByTab.set(tabId, { firstId: first.vocabularyId, sessionId: round.sessionId });
+    quizSession.value = round;
+    window.scrollTo({ top: 0, behavior: "auto" });
+  } catch (error) {
+    if (id === quizRequest) practiceHandle.practiceError.value = t(quizError(error, "start"));
+  } finally {
+    if (id === quizRequest) practiceState.loadingPracticeData.value = false;
+  }
+}
+
+function exitQuiz(confirm: boolean) {
+  if (confirm) practiceState.showExitConfirmModal.value = true;
+  else backToModes();
+}
+
+function replayQuiz() {
+  quizSession.value = null;
+  return beginQuiz(quizQuantity);
+}
 
 async function loadPracticeTabs() {
   loadingTabs.value = true;
@@ -265,6 +326,7 @@ function openPracticeSetup(mode: PracticeModeItem) {
 }
 
 function selectPracticeTab(tabId: string | null) {
+  cancelQuizStart();
   practiceHandle.cancelPendingPractice();
   selectedTabId.value = tabId;
   practiceHandle.practiceError.value = "";
@@ -282,6 +344,10 @@ async function beginSelectedPractice(quantity: number | 'all' = 10) {
     return;
   }
   if (!isAvailablePracticeMode(mode)) return;
+  if (mode === "multiple_choice") {
+    await beginQuiz(quantity);
+    return;
+  }
   const started = await practiceHandle.handleStartPractice(
     mode,
     selectedTabId.value,
@@ -325,13 +391,16 @@ function confirmGameExit() {
 }
 
 function backToModes() {
+  cancelQuizStart();
+  quizSession.value = null;
+  practiceState.showExitConfirmModal.value = false;
   practiceHandle.backToModeSelection();
   selectedMode.value = null;
   practiceHandle.practiceError.value = "";
 }
 
 async function confirmExit() {
-  if (practiceState.session.mode === "pronunciation") {
+  if (quizSession.value || practiceState.session.mode === "pronunciation") {
     practiceState.showExitConfirmModal.value = false;
     backToModes();
     return;
@@ -344,5 +413,8 @@ async function confirmExit() {
 onMounted(() => {
   void loadPracticeTabs();
 });
-onBeforeUnmount(practiceHandle.cancelPendingPractice);
+onBeforeUnmount(() => {
+  cancelQuizStart();
+  practiceHandle.cancelPendingPractice();
+});
 </script>

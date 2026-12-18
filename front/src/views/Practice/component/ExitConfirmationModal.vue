@@ -19,7 +19,7 @@
           class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4 mb-6"
         >
           <p class="text-sm text-yellow-800 dark:text-yellow-200">
-            {{ t(pronunciation ? "practice.pronunciationPractice.exitWarning" : "practice.exitConfirmation.warning") }}
+            {{ t(quiz ? "practice.quizExitWarning" : pronunciation ? "practice.pronunciationPractice.exitWarning" : "practice.exitConfirmation.warning") }}
           </p>
         </div>
 
@@ -50,6 +50,7 @@ const { t } = useI18n();
 defineProps<{
   show: boolean;
   pronunciation?: boolean;
+  quiz?: boolean;
   embedded?: boolean;
 }>();
 

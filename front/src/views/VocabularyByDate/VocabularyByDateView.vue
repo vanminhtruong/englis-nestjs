@@ -41,7 +41,7 @@
       </div>
 
       <!-- Date Groups -->
-      <div v-else class="space-y-4 sm:space-y-6">
+      <div v-else class="isolate space-y-4 sm:space-y-6">
         <DateGroupCard
           v-for="group in handle.paginatedVocabularies.value"
           :key="group.date"

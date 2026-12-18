@@ -215,6 +215,7 @@
           type="button"
           :disabled="loading || loadingTabs || (mode.key === 'practice_by_date' ? selectedCount === 0 : !quantityReady)"
           class="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary-500 to-secondary-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:from-primary-600 hover:to-secondary-600 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:w-auto"
+          :data-testid="mode.key === 'multiple_choice' ? 'practice-quiz-start' : undefined"
           @click="emit('start', quantity)"
         >
           <span
@@ -288,6 +289,7 @@ const quantity = ref<number | 'all'>(10);
 const quantityReady = ref(false);
 
 const modeNames: Record<string, string> = {
+  multiple_choice: "practice.multipleChoice",
   flashcard: "practice.flashcard",
   typing: "practice.typing",
   pronunciation: "practice.pronunciationTraining",
@@ -297,6 +299,7 @@ const modeNames: Record<string, string> = {
   snake: "practice.snakeGame",
 };
 const modeDescriptions: Record<string, string> = {
+  multiple_choice: "practice.modeDescriptions.multipleChoice",
   flashcard: "practice.modeDescriptions.flashcard",
   typing: "practice.modeDescriptions.typing",
   pronunciation: "practice.modeDescriptions.pronunciation",

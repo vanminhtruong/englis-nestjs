@@ -57,6 +57,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/history/vocabulary',
+      name: 'vocabulary-audit',
+      component: () => import('../views/History/VocabularyAuditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('../views/Profile/ProfileView.vue'),

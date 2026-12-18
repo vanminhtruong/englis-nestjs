@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { PracticeHistory } from '../../entities/practice-history.entity';
 import { PracticeController } from './practice.controller';
 import { PracticeService } from './services/practice.service';
+import { PracticeQuizService } from './services/practice-quiz.service';
 import { PracticeHistoryRepository } from './repositories/practice-history.repository';
 import { VocabularyModule } from '../vocabulary/vocabulary.module';
 import { AuthModule } from '../auth/auth.module';
@@ -18,7 +19,7 @@ import { HistoryModule } from '../history/history.module';
     forwardRef(() => HistoryModule),
   ],
   controllers: [PracticeController],
-  providers: [PracticeService, PracticeHistoryRepository],
+  providers: [PracticeService, PracticeHistoryRepository, PracticeQuizService],
   exports: [PracticeService],
 })
 export class PracticeModule { }

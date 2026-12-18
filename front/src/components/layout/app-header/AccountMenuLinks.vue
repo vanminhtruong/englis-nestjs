@@ -6,7 +6,7 @@
       </span>
       <button
         type="button" class="account-toggle inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-white/10"
-        :aria-expanded="allOpen" :aria-controls="listId" @click="allOpen = !allOpen"
+        data-testid="account-menu-expand" :aria-expanded="allOpen" :aria-controls="listId" @click="allOpen = !allOpen"
       >
         {{ t(allOpen ? 'header.accountMenu.collapse' : 'header.accountMenu.showAll') }}
         <SeasonalHeaderIcon kind="chevron" :size="14" :expanded="allOpen">
@@ -22,6 +22,7 @@
         <RouterLink
           :to="item.to" class="account-link flex min-w-0 flex-1 rounded-lg text-sm font-medium leading-snug text-gray-700 hover:bg-primary-50 hover:text-primary-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-primary-400"
           :class="allOpen ? 'min-h-11 items-center gap-3 py-2 pl-3 pr-1' : 'account-tile h-full flex-col items-start gap-2 border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-white/10 dark:bg-white/5'"
+          :data-testid="item.label === vocabularyAuditPinId ? 'vocabulary-audit-menu' : undefined"
           @click="choose(item.label, $event)"
         >
           <span class="account-symbol" aria-hidden="true">
@@ -31,7 +32,7 @@
               </svg>
             </SeasonalHeaderIcon>
           </span>
-          <span class="break-words">{{ t('header.' + item.label) }}</span>
+          <span class="break-words">{{ linkLabel(item.label) }}</span>
         </RouterLink>
         <button v-if="allOpen" type="button"
           class="account-pin grid h-11 w-11 shrink-0 place-items-center rounded-lg text-gray-500 hover:bg-primary-50 dark:text-gray-400 dark:hover:bg-white/10"
@@ -83,7 +84,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth.store'
 import SeasonalHeaderIcon from './SeasonalHeaderIcon.vue'
-import { accountLinks, decodeShortcuts, historyLimit, menuContext, normalizePins, pickShortcuts, pinSlots, toggleShortcutPin, type LinkId, type PinSlot, type Shortcuts } from './accountShortcuts'
+import { accountLinks, decodeShortcuts, historyLimit, menuContext, normalizePins, pickShortcuts, pinSlots, toggleShortcutPin, vocabularyAuditPinId, type LinkId, type PinSlot, type Shortcuts } from './accountShortcuts'
 import { pendingAccountPins, saveAccountPins } from './accountShortcutPreferences'
 import { useToast } from '@/composables/useToast'
 
@@ -137,10 +138,16 @@ function update(change: (latest: Shortcuts) => Shortcuts) {
   }
 }
 
+function linkLabel(id: LinkId) {
+  return t(id === vocabularyAuditPinId ? 'header.vocabularyAudit' : 'header.' + id)
+}
+
 function choose(to: LinkId, event: MouseEvent) {
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  const from = menuContext(route.path)
-  update(latest => ({ ...latest, recent: [{ from, to }, ...latest.recent].slice(0, historyLimit) }))
+  if (to !== vocabularyAuditPinId) {
+    const from = menuContext(route.path)
+    update(latest => ({ ...latest, recent: [{ from, to }, ...latest.recent].slice(0, historyLimit) }))
+  }
   emit('close')
 }
 
@@ -175,7 +182,7 @@ function dismissPinOnOutside(event: MouseEvent) {
 }
 
 function pinTriggerLabel(id: LinkId) {
-  const item = t('header.' + id)
+  const item = linkLabel(id)
   const slot = pins.value.indexOf(id) + 1
   return slot ? t('header.accountMenu.editPinned', { item, slot }) : t('header.accountMenu.choosePinSlot', { item })
 }
@@ -187,7 +194,7 @@ function togglePin(id: LinkId, slot: PinSlot) {
 
 function pinLabel(id: LinkId, slot: PinSlot) {
   return t(pins.value[slot] === id ? 'header.accountMenu.unpin' : 'header.accountMenu.pin',
-    { item: t('header.' + id), slot: slot + 1 })
+    { item: linkLabel(id), slot: slot + 1 })
 }
 
 function dismiss() {

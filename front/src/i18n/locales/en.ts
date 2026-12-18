@@ -91,6 +91,7 @@ export default {
   },
 
   header: {
+    vocabularyAudit: "Vocabulary activity",
     accountMenu: {
       label: "Account menu",
       shortcuts: "Shortcuts",

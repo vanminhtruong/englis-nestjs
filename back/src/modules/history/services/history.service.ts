@@ -3,6 +3,8 @@ import { History, HistoryAction } from '../../../entities/history.entity';
 import { EntityManager } from 'typeorm';
 import { HistoryRepository } from '../repositories/history.repository';
 import { CreateHistoryDto } from '../dto/create-history.dto';
+import type { VocabularyAuditQuery } from '../vocabulary-audit';
+import type { AuditImageSide } from '../vocabulary-audit-images';
 import { VocabularyWebSocketGateway } from '../../websocket/websocket.gateway';
 
 @Injectable()
@@ -33,6 +35,32 @@ export class HistoryService {
 
   async findByUserPaginated(userId: string, page: number, limit: number, filter: { action?: HistoryAction; from?: Date } = {}) {
     return this.historyRepository.findByUserPaginated(userId, page, limit, filter);
+  }
+
+  findVocabularyAudit(userId: string, query: VocabularyAuditQuery) {
+    return this.historyRepository.findVocabularyAudit(userId, query);
+  }
+
+  findVocabularyAuditImage(userId: string, id: string, side: AuditImageSide) {
+    return this.historyRepository.findVocabularyAuditImage(userId, id, side);
+  }
+
+  async deleteVocabularyAuditSelection(userId: string, ids: string[]) {
+    const count = await this.historyRepository.deleteVocabularyAudit(userId, ids);
+    this.notifyVocabularyAuditDeletion(userId, count);
+    return count;
+  }
+
+  async deleteAllVocabularyAudit(userId: string) {
+    const count = await this.historyRepository.deleteVocabularyAudit(userId);
+    this.notifyVocabularyAuditDeletion(userId, count);
+    return count;
+  }
+
+  private notifyVocabularyAuditDeletion(userId: string, count: number) {
+    if (count) this.websocketGateway.emitToUser(userId, 'history:deleted', {
+      historyId: '', userId, count, bulk: true, scope: 'vocabulary-audit',
+    });
   }
 
   async getStatistics(userId: string) {

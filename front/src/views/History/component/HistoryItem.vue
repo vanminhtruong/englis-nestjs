@@ -89,7 +89,9 @@
               >
                 {{ history.action === "practice_pronunciation"
                   ? $t("history.practiceTypes.pronunciation")
-                  : history.action.replace("_", " ") }}
+                  : history.action === "practice_multiple_choice"
+                    ? $t("history.practiceTypes.multiple_choice")
+                    : history.action.replace("_", " ") }}
 
               </span>
               <span
